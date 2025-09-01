@@ -39,9 +39,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const login = async (email: string, password: string) => {
+    console.log("Logging in with", email, password)
     try {
       // Replace with your actual API endpoint
-      const response = await fetch("/api/auth/login", {
+      const response = await fetch("http://localhost:4000/auth/login", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -50,15 +51,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       })
 
       if (!response.ok) {
-        throw new Error("Invalid credentials")
+        console.error("Login failed with status", response.status)
+        throw new Error("Invalid credential s")
       }
 
       const data = await response.json()
 
+      console.log("Login successful, received data:", data)
+
       setToken(data.token)
       setUser(data.user)
 
-      localStorage.setItem("auth_token", data.token)
+      localStorage.setItem("auth_token", data.access_token)
       localStorage.setItem("auth_user", JSON.stringify(data.user))
     } catch (error) {
       throw error
