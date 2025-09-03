@@ -3,14 +3,25 @@
 import { ProtectedRoute } from "@/components/auth/protected-route"
 import { AuthenticatedHeader } from "@/components/auth/authenticated-header"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Progress } from "@/components/ui/progress"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Input } from "@/components/ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
-import { DollarSign, TrendingUp, Clock, Award, Ticket, Search, ChevronDown, ChevronUp } from "lucide-react"
+import {
+  DollarSign,
+  TrendingUp,
+  Clock,
+  Award,
+  Ticket,
+  Search,
+  ChevronDown,
+  ChevronUp,
+  Users,
+  Calendar,
+  Trophy,
+} from "lucide-react"
 import { BuyTicketsModal } from "@/components/tickets/buy-tickets-modal"
 import { useState } from "react"
 
@@ -158,6 +169,37 @@ export default function Dashboard() {
     return []
   }
 
+  const getTournamentInfo = () => {
+    if (selectedTournament.id === "1") {
+      return {
+        teams: [
+          { name: "River Plate", logo: "🔴", wins: 8, draws: 3, losses: 2 },
+          { name: "Boca Juniors", logo: "🔵", wins: 7, draws: 4, losses: 2 },
+          { name: "Racing Club", logo: "⚪", wins: 6, draws: 5, losses: 2 },
+          { name: "Independiente", logo: "🔴", wins: 6, draws: 3, losses: 4 },
+          { name: "San Lorenzo", logo: "🔵", wins: 5, draws: 4, losses: 4 },
+          { name: "Estudiantes", logo: "⚪", wins: 4, draws: 6, losses: 3 },
+        ],
+        upcomingRounds: [
+          { round: "Fecha 16", date: "2024-03-20", matches: 6 },
+          { round: "Fecha 17", date: "2024-03-27", matches: 6 },
+          { round: "Fecha 18", date: "2024-04-03", matches: 6 },
+        ],
+      }
+    }
+    return {
+      teams: [
+        { name: "San Lorenzo", logo: "🏀", wins: 5, draws: 0, losses: 2 },
+        { name: "Boca", logo: "🔵", wins: 4, draws: 0, losses: 3 },
+        { name: "River", logo: "🔴", wins: 3, draws: 0, losses: 4 },
+      ],
+      upcomingRounds: [
+        { round: "Fecha 9", date: "2024-03-22", matches: 4 },
+        { round: "Fecha 10", date: "2024-03-29", matches: 4 },
+      ],
+    }
+  }
+
   const toggleRound = (roundName: string) => {
     setOpenRounds((prev) => ({
       ...prev,
@@ -175,7 +217,42 @@ export default function Dashboard() {
             <div className="flex justify-between items-start">
               <div className="flex-1">
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">¡Bienvenido, Juan!</h1>
-                <p className="text-gray-600 mb-4">Gestiona tus predicciones y revisa tu rendimiento</p>
+                <p className="text-gray-600 mb-6">Gestiona tus predicciones y revisa tu rendimiento</p>
+
+                <div className="mb-6 p-4 bg-white rounded-lg border">
+                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Buscar Nuevos Torneos</h3>
+                  <p className="text-sm text-gray-600 mb-4">Encuentra y únete a otros torneos disponibles</p>
+
+                  <div className="relative mb-4">
+                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
+                    <Input
+                      placeholder="Buscar por nombre de torneo o liga..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+
+                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredAvailableTournaments.map((tournament) => (
+                      <Card key={tournament.id} className="p-4">
+                        <div className="space-y-2">
+                          <h4 className="font-medium">{tournament.name}</h4>
+                          <p className="text-sm text-gray-600">{tournament.league_name}</p>
+                          <div className="flex justify-between text-sm">
+                            <span>Costo: ${tournament.prediction_cost}</span>
+                            <span>
+                              {tournament.current_participants}/{tournament.max_participants}
+                            </span>
+                          </div>
+                          <Button size="sm" className="w-full">
+                            Unirse
+                          </Button>
+                        </div>
+                      </Card>
+                    ))}
+                  </div>
+                </div>
 
                 {/* Tournament Selector */}
                 <div className="flex items-center space-x-4">
@@ -202,18 +279,19 @@ export default function Dashboard() {
                       </SelectContent>
                     </Select>
                   </div>
+
+                  <BuyTicketsModal selectedTournament={selectedTournament}>
+                    <Button className="flex items-center space-x-2">
+                      <Ticket className="h-4 w-4" />
+                      <span>Comprar Tickets</span>
+                    </Button>
+                  </BuyTicketsModal>
                 </div>
               </div>
-
-              <BuyTicketsModal tournaments={[selectedTournament]}>
-                <Button className="flex items-center space-x-2">
-                  <Ticket className="h-4 w-4" />
-                  <span>Comprar Tickets</span>
-                </Button>
-              </BuyTicketsModal>
             </div>
           </div>
 
+          {/* Existing cards section */}
           <div className="grid md:grid-cols-4 gap-6 mb-8">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -265,10 +343,11 @@ export default function Dashboard() {
           <Tabs defaultValue="predicciones" className="space-y-6">
             <TabsList className="grid w-full grid-cols-2">
               <TabsTrigger value="predicciones">Predicciones</TabsTrigger>
-              <TabsTrigger value="buscar">Buscar Torneos</TabsTrigger>
+              <TabsTrigger value="info">Info del Torneo</TabsTrigger>
             </TabsList>
 
             <TabsContent value="predicciones" className="space-y-6">
+              {/* Existing predictions content */}
               <div className="mb-4">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">{selectedTournament.name}</h3>
                 <p className="text-sm text-gray-600">{selectedTournament.league_name}</p>
@@ -375,53 +454,93 @@ export default function Dashboard() {
               </div>
             </TabsContent>
 
-            <TabsContent value="buscar" className="space-y-6">
-              <div className="mb-6">
-                <h3 className="text-lg font-semibold text-gray-900 mb-2">Buscar Nuevos Torneos</h3>
-                <p className="text-sm text-gray-600 mb-4">Encuentra y únete a otros torneos disponibles</p>
-
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                  <Input
-                    placeholder="Buscar por nombre de torneo o liga..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
+            <TabsContent value="info" className="space-y-6">
+              <div className="mb-4">
+                <h3 className="text-lg font-semibold text-gray-900 mb-2">Información del Torneo</h3>
+                <p className="text-sm text-gray-600">
+                  {selectedTournament.name} - {selectedTournament.league_name}
+                </p>
               </div>
 
-              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-                {filteredAvailableTournaments.map((tournament) => {
-                  return (
-                    <Card key={tournament.id}>
-                      <CardHeader>
-                        <CardTitle className="text-lg">{tournament.name}</CardTitle>
-                        <CardDescription>{tournament.league_name}</CardDescription>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="space-y-3">
-                          <div className="flex justify-between">
-                            <span className="text-sm text-gray-600">Costo por predicción:</span>
-                            <span className="font-medium">${tournament.prediction_cost}</span>
+              <div className="grid md:grid-cols-2 gap-6">
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Users className="h-5 w-5" />
+                      Equipos Participantes
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {getTournamentInfo().teams.map((team, index) => (
+                        <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div className="flex items-center gap-3">
+                            <span className="text-2xl">{team.logo}</span>
+                            <span className="font-medium">{team.name}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span className="text-sm text-gray-600">Participantes:</span>
-                            <span className="font-medium">
-                              {tournament.current_participants}/{tournament.max_participants}
-                            </span>
+                          <div className="text-sm text-gray-600">
+                            {team.wins}G {team.draws > 0 ? `${team.draws}E ` : ""}
+                            {team.losses}P
                           </div>
-                          <Progress
-                            value={(tournament.current_participants / tournament.max_participants) * 100}
-                            className="h-2"
-                          />
                         </div>
-                        <Button className="w-full mt-4">Unirse al Torneo</Button>
-                      </CardContent>
-                    </Card>
-                  )
-                })}
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Calendar className="h-5 w-5" />
+                      Próximas Fechas
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="space-y-3">
+                      {getTournamentInfo().upcomingRounds.map((round, index) => (
+                        <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
+                          <div>
+                            <div className="font-medium">{round.round}</div>
+                            <div className="text-sm text-gray-600">{round.matches} partidos</div>
+                          </div>
+                          <div className="text-sm text-gray-600">{round.date}</div>
+                        </div>
+                      ))}
+                    </div>
+                  </CardContent>
+                </Card>
               </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Trophy className="h-5 w-5" />
+                    Estadísticas del Torneo
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-center">
+                    <div>
+                      <div className="text-2xl font-bold text-blue-600">{selectedTournament.total_participants}</div>
+                      <div className="text-sm text-gray-600">Participantes</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-green-600">${selectedTournament.prediction_cost}</div>
+                      <div className="text-sm text-gray-600">Costo por Fecha</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-purple-600">15</div>
+                      <div className="text-sm text-gray-600">Fechas Totales</div>
+                    </div>
+                    <div>
+                      <div className="text-2xl font-bold text-orange-600">
+                        ${Math.round(selectedTournament.prediction_cost * selectedTournament.total_participants * 0.8)}
+                      </div>
+                      <div className="text-sm text-gray-600">Premio por Fecha</div>
+                    </div>
+                  </div>
+                </CardContent>
+              </Card>
             </TabsContent>
           </Tabs>
         </div>

@@ -8,7 +8,6 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Ticket, CreditCard, Wallet } from "lucide-react"
 
 interface Tournament {
@@ -19,21 +18,19 @@ interface Tournament {
 }
 
 interface BuyTicketsModalProps {
-  tournaments: Tournament[]
+  selectedTournament: Tournament
   children: React.ReactNode
 }
 
-export function BuyTicketsModal({ tournaments, children }: BuyTicketsModalProps) {
-  const [selectedTournament, setSelectedTournament] = useState<string>("")
+export function BuyTicketsModal({ selectedTournament, children }: BuyTicketsModalProps) {
   const [quantity, setQuantity] = useState(1)
   const [paymentMethod, setPaymentMethod] = useState<string>("")
   const [isLoading, setIsLoading] = useState(false)
 
-  const selectedTournamentData = tournaments.find((t) => t.id === selectedTournament)
-  const totalCost = selectedTournamentData ? selectedTournamentData.prediction_cost * quantity : 0
+  const totalCost = selectedTournament.prediction_cost * quantity
 
   const handlePurchase = async () => {
-    if (!selectedTournament || !paymentMethod) return
+    if (!paymentMethod) return
 
     setIsLoading(true)
     // Simular compra
@@ -41,7 +38,6 @@ export function BuyTicketsModal({ tournaments, children }: BuyTicketsModalProps)
     setIsLoading(false)
 
     // Reset form
-    setSelectedTournament("")
     setQuantity(1)
     setPaymentMethod("")
   }
@@ -58,25 +54,14 @@ export function BuyTicketsModal({ tournaments, children }: BuyTicketsModalProps)
         </DialogHeader>
 
         <div className="space-y-4">
-          {/* Tournament Selection */}
-          <div className="space-y-2">
-            <Label htmlFor="tournament">Seleccionar Torneo</Label>
-            <Select value={selectedTournament} onValueChange={setSelectedTournament}>
-              <SelectTrigger>
-                <SelectValue placeholder="Elige un torneo" />
-              </SelectTrigger>
-              <SelectContent>
-                {tournaments.map((tournament) => (
-                  <SelectItem key={tournament.id} value={tournament.id}>
-                    <div className="flex flex-col">
-                      <span className="font-medium">{tournament.name}</span>
-                      <span className="text-sm text-gray-500">{tournament.league_name}</span>
-                    </div>
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </div>
+          <Card className="bg-blue-50 border-blue-200">
+            <CardContent className="pt-4">
+              <div className="text-center">
+                <h3 className="font-semibold text-lg">{selectedTournament.name}</h3>
+                <p className="text-sm text-gray-600">{selectedTournament.league_name}</p>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Quantity */}
           <div className="space-y-2">
@@ -92,27 +77,25 @@ export function BuyTicketsModal({ tournaments, children }: BuyTicketsModalProps)
           </div>
 
           {/* Tournament Info */}
-          {selectedTournamentData && (
-            <Card className="bg-gray-50">
-              <CardHeader className="pb-2">
-                <CardTitle className="text-sm">Detalles del Torneo</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span>Costo por predicción:</span>
-                  <span className="font-medium">${selectedTournamentData.prediction_cost}</span>
-                </div>
-                <div className="flex justify-between text-sm">
-                  <span>Cantidad:</span>
-                  <span className="font-medium">{quantity} tickets</span>
-                </div>
-                <div className="flex justify-between text-sm font-semibold border-t pt-2">
-                  <span>Total:</span>
-                  <span className="text-green-600">${totalCost}</span>
-                </div>
-              </CardContent>
-            </Card>
-          )}
+          <Card className="bg-gray-50">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-sm">Detalles de la Compra</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2">
+              <div className="flex justify-between text-sm">
+                <span>Costo por ticket:</span>
+                <span className="font-medium">${selectedTournament.prediction_cost}</span>
+              </div>
+              <div className="flex justify-between text-sm">
+                <span>Cantidad:</span>
+                <span className="font-medium">{quantity} tickets</span>
+              </div>
+              <div className="flex justify-between text-sm font-semibold border-t pt-2">
+                <span>Total:</span>
+                <span className="text-green-600">${totalCost}</span>
+              </div>
+            </CardContent>
+          </Card>
 
           {/* Payment Method */}
           <div className="space-y-2">
@@ -138,11 +121,7 @@ export function BuyTicketsModal({ tournaments, children }: BuyTicketsModalProps)
           </div>
 
           {/* Purchase Button */}
-          <Button
-            onClick={handlePurchase}
-            disabled={!selectedTournament || !paymentMethod || isLoading}
-            className="w-full"
-          >
+          <Button onClick={handlePurchase} disabled={!paymentMethod || isLoading} className="w-full">
             {isLoading ? "Procesando..." : `Comprar ${quantity} Ticket${quantity > 1 ? "s" : ""}`}
           </Button>
         </div>
