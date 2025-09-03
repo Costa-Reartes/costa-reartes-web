@@ -10,7 +10,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
-import { Trophy, DollarSign, Ticket, LogOut, User, Settings } from "lucide-react"
+import { Trophy, DollarSign, Ticket, LogOut, User, Settings, Search } from "lucide-react"
 import { useAuth } from "@/lib/auth"
 import Link from "next/link"
 import { useRouter } from "next/navigation"
@@ -47,6 +47,19 @@ export function AuthenticatedHeader({
             <Trophy className="h-8 w-8 text-green-600" />
             <span className="text-2xl font-bold text-gray-900">{title}</span>
           </Link>
+
+          <nav className="hidden md:flex items-center space-x-6">
+            <Link href="/dashboard" className="text-gray-700 hover:text-green-600 font-medium transition-colors">
+              Dashboard
+            </Link>
+            <Link
+              href="/buscar-torneos"
+              className="flex items-center space-x-2 text-gray-700 hover:text-green-600 font-medium transition-colors"
+            >
+              <Search className="h-4 w-4" />
+              <span>Buscar Torneos</span>
+            </Link>
+          </nav>
 
           <div className="flex items-center space-x-4">
             {showTickets && (
@@ -89,6 +102,12 @@ export function AuthenticatedHeader({
                   <Link href="/dashboard" className="cursor-pointer">
                     <User className="mr-2 h-4 w-4" />
                     <span>Mi Dashboard</span>
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild>
+                  <Link href="/buscar-torneos" className="cursor-pointer">
+                    <Search className="mr-2 h-4 w-4" />
+                    <span>Buscar Torneos</span>
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
