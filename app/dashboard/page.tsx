@@ -7,7 +7,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Input } from "@/components/ui/input"
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
 import {
   DollarSign,
@@ -15,7 +14,6 @@ import {
   Clock,
   Award,
   Ticket,
-  Search,
   ChevronDown,
   ChevronUp,
   Users,
@@ -91,14 +89,7 @@ const mockAvailableTournaments = [
 
 export default function Dashboard() {
   const [selectedTournament, setSelectedTournament] = useState(mockUserTournaments[0])
-  const [searchQuery, setSearchQuery] = useState("")
   const [openRounds, setOpenRounds] = useState<{ [key: string]: boolean }>({ "Fecha 15": true })
-
-  const filteredAvailableTournaments = mockAvailableTournaments.filter(
-    (tournament) =>
-      tournament.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tournament.league_name.toLowerCase().includes(searchQuery.toLowerCase()),
-  )
 
   const getPredictionsByRound = () => {
     if (selectedTournament.id === "1") {
@@ -219,44 +210,9 @@ export default function Dashboard() {
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">¡Bienvenido, Juan!</h1>
                 <p className="text-gray-600 mb-6">Gestiona tus predicciones y revisa tu rendimiento</p>
 
-                <div className="mb-6 p-4 bg-white rounded-lg border">
-                  <h3 className="text-lg font-semibold text-gray-900 mb-2">Buscar Nuevos Torneos</h3>
-                  <p className="text-sm text-gray-600 mb-4">Encuentra y únete a otros torneos disponibles</p>
-
-                  <div className="relative mb-4">
-                    <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400 h-4 w-4" />
-                    <Input
-                      placeholder="Buscar por nombre de torneo o liga..."
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      className="pl-10"
-                    />
-                  </div>
-
-                  <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredAvailableTournaments.map((tournament) => (
-                      <Card key={tournament.id} className="p-4">
-                        <div className="space-y-2">
-                          <h4 className="font-medium">{tournament.name}</h4>
-                          <p className="text-sm text-gray-600">{tournament.league_name}</p>
-                          <div className="flex justify-between text-sm">
-                            <span>Costo: ${tournament.prediction_cost}</span>
-                            <span>
-                              {tournament.current_participants}/{tournament.max_participants}
-                            </span>
-                          </div>
-                          <Button size="sm" className="w-full">
-                            Unirse
-                          </Button>
-                        </div>
-                      </Card>
-                    ))}
-                  </div>
-                </div>
-
                 {/* Tournament Selector */}
-                <div className="flex items-center space-x-4">
-                  <div className="flex items-center space-x-2">
+                <div className="flex items-center justify-between mb-6">
+                  <div className="flex items-center space-x-4">
                     <Select
                       value={selectedTournament.id}
                       onValueChange={(value) => {
@@ -278,14 +234,21 @@ export default function Dashboard() {
                         ))}
                       </SelectContent>
                     </Select>
+
+                    <BuyTicketsModal selectedTournament={selectedTournament}>
+                      <Button className="flex items-center space-x-2">
+                        <Ticket className="h-4 w-4" />
+                        <span>Comprar Tickets</span>
+                      </Button>
+                    </BuyTicketsModal>
                   </div>
 
-                  <BuyTicketsModal selectedTournament={selectedTournament}>
-                    <Button className="flex items-center space-x-2">
-                      <Ticket className="h-4 w-4" />
-                      <span>Comprar Tickets</span>
-                    </Button>
-                  </BuyTicketsModal>
+                  <Button variant="outline" asChild>
+                    <a href={`/torneo/${selectedTournament.id}`} className="flex items-center space-x-2">
+                      <Trophy className="h-4 w-4" />
+                      <span>Ver Torneo</span>
+                    </a>
+                  </Button>
                 </div>
               </div>
             </div>
