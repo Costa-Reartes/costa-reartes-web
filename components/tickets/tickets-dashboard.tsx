@@ -34,20 +34,44 @@ const mockTournaments = [
   {
     id: "1",
     name: "Fútbol Masculino Primera División",
-    prediction_cost: 50,
     league_name: "Liga Deportiva del Sur",
+    prediction_cost: 50,
+    tickets_available: 2,
+    total_earnings: 850,
+    current_rank: 7,
+    total_participants: 156,
+    accuracy: 68,
+    total_predictions: 15,
+    points: 45,
+    isActive: true,
   },
   {
     id: "2",
-    name: "Vóley Femenino Segunda División",
-    prediction_cost: 30,
-    league_name: "Liga Regional Norte",
+    name: "Básquet Masculino Liga A",
+    league_name: "Liga Metropolitana",
+    prediction_cost: 75,
+    tickets_available: 1,
+    total_earnings: 400,
+    current_rank: 12,
+    total_participants: 203,
+    accuracy: 62,
+    total_predictions: 12,
+    points: 32,
+    isActive: true,
   },
   {
     id: "3",
-    name: "Básquet Masculino Liga A",
-    prediction_cost: 75,
-    league_name: "Liga Metropolitana",
+    name: "Vóley Femenino Liga Nacional",
+    league_name: "Liga Nacional de Vóley",
+    prediction_cost: 40,
+    tickets_available: 0,
+    total_earnings: 0,
+    current_rank: null,
+    total_participants: 89,
+    accuracy: 0,
+    total_predictions: 0,
+    points: 0,
+    isActive: false,
   },
 ]
 
@@ -64,7 +88,7 @@ export function TicketsDashboard() {
           <h1 className="text-3xl font-bold text-gray-900">Mis Tickets</h1>
           <p className="text-gray-600">Gestiona tus tickets para hacer predicciones</p>
         </div>
-        <BuyTicketsModal tournaments={mockTournaments}>
+        <BuyTicketsModal tournament={mockTournaments[0]}>
           <Button className="flex items-center space-x-2">
             <Plus className="h-4 w-4" />
             <span>Comprar Tickets</span>
@@ -139,7 +163,7 @@ export function TicketsDashboard() {
             <Ticket className="h-12 w-12 text-gray-400 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No tienes tickets</h3>
             <p className="text-gray-600 mb-4">Compra tickets para empezar a hacer predicciones</p>
-            <BuyTicketsModal tournaments={mockTournaments}>
+            <BuyTicketsModal tournament={mockTournaments[0]}>
               <Button>Comprar Primer Ticket</Button>
             </BuyTicketsModal>
           </CardContent>

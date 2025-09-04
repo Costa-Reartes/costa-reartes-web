@@ -43,14 +43,22 @@ const mockAvailableTickets = [
   },
 ]
 
-const mockTournaments = [
+const mockTournament = 
   {
     id: "1",
     name: "Fútbol Masculino Primera División",
-    prediction_cost: 50,
     league_name: "Liga Deportiva del Sur",
-  },
-]
+    prediction_cost: 50,
+    tickets_available: 2,
+    total_earnings: 850,
+    current_rank: 7,
+    total_participants: 156,
+    accuracy: 68,
+    total_predictions: 15,
+    points: 45,
+    isActive: true,
+  }
+
 
 export function PredictionFormWithTickets({
   matches,
@@ -134,7 +142,7 @@ export function PredictionFormWithTickets({
               <Ticket className="h-12 w-12 text-gray-400 mx-auto mb-4" />
               <h3 className="text-lg font-medium text-gray-900 mb-2">No tienes tickets disponibles</h3>
               <p className="text-gray-600 mb-4">Necesitas comprar tickets para hacer predicciones en este torneo</p>
-              <BuyTicketsModal tournaments={mockTournaments}>
+              <BuyTicketsModal tournament={mockTournament}>
                 <Button className="flex items-center space-x-2">
                   <Plus className="h-4 w-4" />
                   <span>Comprar Tickets</span>

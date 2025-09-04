@@ -18,16 +18,16 @@ interface Tournament {
 }
 
 interface BuyTicketsModalProps {
-  selectedTournament: Tournament
+  tournament: Tournament
   children: React.ReactNode
 }
 
-export function BuyTicketsModal({ selectedTournament, children }: BuyTicketsModalProps) {
+export function BuyTicketsModal({ tournament, children }: BuyTicketsModalProps) {
   const [quantity, setQuantity] = useState(1)
   const [paymentMethod, setPaymentMethod] = useState<string>("")
   const [isLoading, setIsLoading] = useState(false)
 
-  const totalCost = selectedTournament.prediction_cost * quantity
+  const totalCost = tournament.prediction_cost * quantity
 
   const handlePurchase = async () => {
     if (!paymentMethod) return
@@ -57,8 +57,8 @@ export function BuyTicketsModal({ selectedTournament, children }: BuyTicketsModa
           <Card className="bg-blue-50 border-blue-200">
             <CardContent className="pt-4">
               <div className="text-center">
-                <h3 className="font-semibold text-lg">{selectedTournament.name}</h3>
-                <p className="text-sm text-gray-600">{selectedTournament.league_name}</p>
+                <h3 className="font-semibold text-lg">{tournament.name}</h3>
+                <p className="text-sm text-gray-600">{tournament.league_name}</p>
               </div>
             </CardContent>
           </Card>
@@ -84,7 +84,7 @@ export function BuyTicketsModal({ selectedTournament, children }: BuyTicketsModa
             <CardContent className="space-y-2">
               <div className="flex justify-between text-sm">
                 <span>Costo por ticket:</span>
-                <span className="font-medium">${selectedTournament.prediction_cost}</span>
+                <span className="font-medium">${tournament.prediction_cost}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>Cantidad:</span>

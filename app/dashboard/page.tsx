@@ -235,20 +235,20 @@ export default function Dashboard() {
                       </SelectContent>
                     </Select>
 
-                    <BuyTicketsModal selectedTournament={selectedTournament}>
+                    <Button variant="outline" asChild>
+                      <a href={`/torneo/${selectedTournament.id}`} className="flex items-center space-x-2">
+                        <Trophy className="h-4 w-4" />
+                        <span>Ver Torneo</span>
+                      </a>
+                    </Button>
+                    
+                  </div>
+                  <BuyTicketsModal tournament={selectedTournament}>
                       <Button className="flex items-center space-x-2">
                         <Ticket className="h-4 w-4" />
                         <span>Comprar Tickets</span>
                       </Button>
                     </BuyTicketsModal>
-                  </div>
-
-                  <Button variant="outline" asChild>
-                    <a href={`/torneo/${selectedTournament.id}`} className="flex items-center space-x-2">
-                      <Trophy className="h-4 w-4" />
-                      <span>Ver Torneo</span>
-                    </a>
-                  </Button>
                 </div>
               </div>
             </div>
