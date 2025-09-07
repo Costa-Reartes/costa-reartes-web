@@ -104,94 +104,179 @@ export default function Dashboard() {
           round: "Fecha 15",
           status: "pending",
           closesIn: "2 horas",
-          ranking: null,
-          correctPredictions: 0,
-          exactPredictions: 0,
-          totalPredictions: 3,
-          matches: [
+          predictions: [
             {
-              match: "River vs Boca",
-              prediction: "River 2-1",
-              result: null,
+              id: "pred_1",
+              predictionNumber: 1,
+              status: "pending",
+              ranking: null,
               points: null,
+              prize: null,
+              correctPredictions: 0,
+              exactPredictions: 0,
+              totalPredictions: 3,
+              matches: [
+                {
+                  match: "River vs Boca",
+                  prediction: "River 2-1",
+                  result: null,
+                  points: null,
+                },
+                {
+                  match: "Racing vs Independiente",
+                  prediction: "Empate 1-1",
+                  result: null,
+                  points: null,
+                },
+                {
+                  match: "San Lorenzo vs Estudiantes",
+                  prediction: "San Lorenzo 1-0",
+                  result: null,
+                  points: null,
+                },
+              ],
             },
             {
-              match: "Racing vs Independiente",
-              prediction: "Empate 1-1",
-              result: null,
+              id: "pred_2",
+              predictionNumber: 2,
+              status: "pending",
+              ranking: null,
               points: null,
-            },
-            {
-              match: "San Lorenzo vs Estudiantes",
-              prediction: "San Lorenzo 1-0",
-              result: null,
-              points: null,
+              prize: null,
+              correctPredictions: 0,
+              exactPredictions: 0,
+              totalPredictions: 3,
+              matches: [
+                {
+                  match: "River vs Boca",
+                  prediction: "Boca 1-0",
+                  result: null,
+                  points: null,
+                },
+                {
+                  match: "Racing vs Independiente",
+                  prediction: "Racing 2-1",
+                  result: null,
+                  points: null,
+                },
+                {
+                  match: "San Lorenzo vs Estudiantes",
+                  prediction: "Empate 0-0",
+                  result: null,
+                  points: null,
+                },
+              ],
             },
           ],
         },
         {
           round: "Fecha 14",
           status: "completed",
-          points: 7,
-          prize: "$105",
-          ranking: 3,
-          correctPredictions: 2,
-          exactPredictions: 2,
-          totalPredictions: 3,
-          matches: [
+          predictions: [
             {
-              match: "Barcelona vs Real Madrid",
-              prediction: "Barcelona 2-1",
-              result: "Barcelona 2-1",
-              points: 3,
+              id: "pred_3",
+              predictionNumber: 1,
+              status: "completed",
+              points: 7,
+              prize: "$105",
+              ranking: 3,
+              correctPredictions: 2,
+              exactPredictions: 2,
+              totalPredictions: 3,
+              matches: [
+                {
+                  match: "Barcelona vs Real Madrid",
+                  prediction: "Barcelona 2-1",
+                  result: "Barcelona 2-1",
+                  points: 3,
+                },
+                {
+                  match: "Atlético vs Valencia",
+                  prediction: "Atlético 1-0",
+                  result: "Atlético 2-0",
+                  points: 1,
+                },
+                {
+                  match: "Sevilla vs Betis",
+                  prediction: "Sevilla 2-0",
+                  result: "Sevilla 2-0",
+                  points: 3,
+                },
+              ],
             },
             {
-              match: "Atlético vs Valencia",
-              prediction: "Atlético 1-0",
-              result: "Atlético 2-0",
-              points: 1,
-            },
-            {
-              match: "Sevilla vs Betis",
-              prediction: "Sevilla 2-0",
-              result: "Sevilla 2-0",
-              points: 3,
+              id: "pred_4",
+              predictionNumber: 2,
+              status: "completed",
+              points: 4,
+              prize: "$60",
+              ranking: 7,
+              correctPredictions: 1,
+              exactPredictions: 1,
+              totalPredictions: 3,
+              matches: [
+                {
+                  match: "Barcelona vs Real Madrid",
+                  prediction: "Real Madrid 1-0",
+                  result: "Barcelona 2-1",
+                  points: 0,
+                },
+                {
+                  match: "Atlético vs Valencia",
+                  prediction: "Atlético 2-0",
+                  result: "Atlético 2-0",
+                  points: 3,
+                },
+                {
+                  match: "Sevilla vs Betis",
+                  prediction: "Empate 1-1",
+                  result: "Sevilla 2-0",
+                  points: 1,
+                },
+              ],
             },
           ],
         },
         {
           round: "Fecha 13",
           status: "completed",
-          points: 3,
-          prize: "$45",
-          ranking: 8,
-          correctPredictions: 1,
-          exactPredictions: 0,
-          totalPredictions: 4,
-          matches: [
+          predictions: [
             {
-              match: "Valencia vs Madrid",
-              prediction: "Valencia 1-0",
-              result: "Valencia 1-0",
-              points: 1,
-            },
-            {
-              match: "Betis vs Sevilla",
-              prediction: "Betis 2-1",
-              result: "Empate 1-1",
-              points: 0,
-            },
-            {
-              match: "Athletic vs Real Sociedad",
-              prediction: "Athletic 1-0",
-              result: "Real Sociedad 2-0",
-              points: 0,
-            },
-            {
-              match: "Celta vs Villarreal",
-              prediction: "Celta 2-0",
-              result: "Villarreal 1-0",
-              points: 0,
+              id: "pred_5",
+              predictionNumber: 1,
+              status: "completed",
+              points: 3,
+              prize: "$45",
+              ranking: 8,
+              correctPredictions: 1,
+              exactPredictions: 0,
+              totalPredictions: 4,
+              matches: [
+                {
+                  match: "Valencia vs Madrid",
+                  prediction: "Valencia 1-0",
+                  result: "Valencia 1-0",
+                  points: 1,
+                },
+                {
+                  match: "Betis vs Sevilla",
+                  prediction: "Betis 2-1",
+                  result: "Empate 1-1",
+                  points: 0,
+                },
+                {
+                  match: "Athletic vs Real Sociedad",
+                  prediction: "Athletic 1-0",
+                  result: "Real Sociedad 2-0",
+                  points: 0,
+                },
+                {
+                  match: "Celta vs Villarreal",
+                  prediction: "Celta 2-0",
+                  result: "Villarreal 1-0",
+                  points: 0,
+                },
+              ],
             },
           ],
         },
@@ -202,22 +287,31 @@ export default function Dashboard() {
           round: "Fecha 8",
           status: "pending",
           closesIn: "3 horas",
-          ranking: null,
-          correctPredictions: 0,
-          exactPredictions: 0,
-          totalPredictions: 2,
-          matches: [
+          predictions: [
             {
-              match: "San Lorenzo vs Estudiantes",
-              prediction: "San Lorenzo 85-78",
-              result: null,
+              id: "pred_6",
+              predictionNumber: 1,
+              status: "pending",
+              ranking: null,
               points: null,
-            },
-            {
-              match: "Boca vs River",
-              prediction: "Boca 82-79",
-              result: null,
-              points: null,
+              prize: null,
+              correctPredictions: 0,
+              exactPredictions: 0,
+              totalPredictions: 2,
+              matches: [
+                {
+                  match: "San Lorenzo vs Estudiantes",
+                  prediction: "San Lorenzo 85-78",
+                  result: null,
+                  points: null,
+                },
+                {
+                  match: "Boca vs River",
+                  prediction: "Boca 82-79",
+                  result: null,
+                  points: null,
+                },
+              ],
             },
           ],
         },
@@ -387,6 +481,9 @@ export default function Dashboard() {
                             <div className="flex items-center gap-2">
                               <Clock className="h-5 w-5" />
                               <CardTitle>{round.round}</CardTitle>
+                              <Badge variant="secondary" className="ml-2">
+                                {round.predictions.length} predicción{round.predictions.length !== 1 ? "es" : ""}
+                              </Badge>
                               {openRounds[round.round] ? (
                                 <ChevronUp className="h-4 w-4" />
                               ) : (
@@ -401,43 +498,72 @@ export default function Dashboard() {
                               ) : (
                                 <>
                                   <Badge variant="outline" className="text-green-600 border-green-600">
-                                    +{round.points} pts
-                                  </Badge>
-                                  <Badge variant="outline" className="text-purple-600 border-purple-600">
-                                    #{round.ranking}
+                                    +{round.predictions.reduce((sum, pred) => sum + (pred.points || 0), 0)} pts total
                                   </Badge>
                                   <Badge variant="outline" className="text-blue-600 border-blue-600">
-                                    {round.prize}
+                                    $
+                                    {round.predictions.reduce(
+                                      (sum, pred) => sum + Number.parseFloat(pred.prize?.replace("$", "") || "0"),
+                                      0,
+                                    )}{" "}
+                                    total
                                   </Badge>
                                 </>
                               )}
                             </div>
                           </div>
-                          {round.status === "completed" && (
-                            <div className="text-sm text-gray-600 mt-2">
-                              {round.correctPredictions}/{round.totalPredictions} correctas • {round.exactPredictions}{" "}
-                              exactas
-                            </div>
-                          )}
                         </CardHeader>
                       </CollapsibleTrigger>
                       <CollapsibleContent>
                         <CardContent>
-                          <div className="space-y-3">
-                            {round.matches.map((match, matchIndex) => (
-                              <div key={matchIndex} className="flex items-center justify-between p-3 border rounded-lg">
-                                <div>
-                                  <div className="font-medium">{match.match}</div>
-                                  <div className="text-sm text-green-600">Tu predicción: {match.prediction}</div>
-                                  {match.result && (
-                                    <div className="text-sm text-gray-600">Resultado: {match.result}</div>
+                          <div className="space-y-6">
+                            {round.predictions.map((prediction, predIndex) => (
+                              <div key={prediction.id} className="border rounded-lg p-4 bg-gray-50">
+                                <div className="flex items-center justify-between mb-4">
+                                  <div className="flex items-center gap-2">
+                                    <h4 className="font-semibold">Predicción #{prediction.predictionNumber}</h4>
+                                    {prediction.status === "completed" && (
+                                      <div className="text-sm text-gray-600">
+                                        {prediction.correctPredictions}/{prediction.totalPredictions} correctas •{" "}
+                                        {prediction.exactPredictions} exactas
+                                      </div>
+                                    )}
+                                  </div>
+                                  {prediction.status === "completed" && (
+                                    <div className="flex items-center gap-2">
+                                      <Badge variant="outline" className="text-green-600 border-green-600">
+                                        +{prediction.points} pts
+                                      </Badge>
+                                      <Badge variant="outline" className="text-purple-600 border-purple-600">
+                                        #{prediction.ranking}
+                                      </Badge>
+                                      <Badge variant="outline" className="text-blue-600 border-blue-600">
+                                        {prediction.prize}
+                                      </Badge>
+                                    </div>
                                   )}
                                 </div>
-                                {match.points !== undefined && (
-                                  <Badge variant="outline" className="text-green-600 border-green-600">
-                                    +{match.points} pts
-                                  </Badge>
-                                )}
+                                <div className="space-y-3">
+                                  {prediction.matches.map((match, matchIndex) => (
+                                    <div
+                                      key={matchIndex}
+                                      className="flex items-center justify-between p-3 border rounded-lg bg-white"
+                                    >
+                                      <div>
+                                        <div className="font-medium">{match.match}</div>
+                                        <div className="text-sm text-green-600">Tu predicción: {match.prediction}</div>
+                                        {match.result && (
+                                          <div className="text-sm text-gray-600">Resultado: {match.result}</div>
+                                        )}
+                                      </div>
+                                      {match.points !== undefined && match.points !== null && (
+                                        <Badge variant="outline" className="text-green-600 border-green-600">
+                                          +{match.points} pts
+                                        </Badge>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
                               </div>
                             ))}
                           </div>
@@ -609,12 +735,23 @@ export default function Dashboard() {
                         <div key={index} className="grid grid-cols-4 gap-4 items-center py-2 border-b border-gray-100">
                           <span className="font-medium">{round.round}</span>
                           <Badge variant="outline" className="w-fit text-green-600 border-green-600">
-                            +{round.points} pts
+                            +{round.predictions.reduce((sum, pred) => sum + (pred.points || 0), 0)} pts total
                           </Badge>
                           <Badge variant="outline" className="w-fit text-purple-600 border-purple-600">
-                            #{round.ranking}
+                            #
+                            {round.predictions.reduce(
+                              (minRank, pred) => pred.ranking || minRank,
+                              Number.POSITIVE_INFINITY,
+                            )}
                           </Badge>
-                          <span className="font-medium text-blue-600">{round.prize}</span>
+                          <span className="font-medium text-blue-600">
+                            $
+                            {round.predictions.reduce(
+                              (sum, pred) => sum + Number.parseFloat(pred.prize?.replace("$", "") || "0"),
+                              0,
+                            )}{" "}
+                            total
+                          </span>
                         </div>
                       ))}
                     {getPredictionsByRound().filter((round) => round.status === "completed").length === 0 && (
