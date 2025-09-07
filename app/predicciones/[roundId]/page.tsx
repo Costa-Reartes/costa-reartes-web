@@ -6,8 +6,18 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { Badge } from "@/components/ui/badge"
-import { ArrowLeft, Clock, Ticket } from "lucide-react"
+import { ArrowLeft, Clock, Target, Ticket, CreditCard, CheckCircle, AlertCircle } from "lucide-react"
 import { useState } from "react"
+import { Label } from "@/components/ui/label"
+import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 
 const mockMatches = [
   {
@@ -31,10 +41,28 @@ const mockMatches = [
 ]
 
 export default function PredictionPage({ params }: { params: { roundId: string } }) {
-  const [predictions, setPredictions] = useState<{ [key: string]: { home: string; away: string } }>({})
-  const [selectedTicket, setSelectedTicket] = useState<string>("")
+  const initialPredictions = mockMatches.reduce(
+    (acc, match) => {
+      acc[match.id] = { home_team: "", away_team: "" }
+      return acc
+    },
+    {} as { [key: string]: { home_team: string; away_team: string } },
+  )
 
-  const handlePredictionChange = (matchId: string, team: "home" | "away", value: string) => {
+  const [predictions, setPredictions] = useState<{ [key: string]: { home_team: string; away_team: string } }>(
+    initialPredictions,
+  )
+  const [paymentMethod, setPaymentMethod] = useState<"tickets" | "card">("tickets")
+  const [showCardForm, setShowCardForm] = useState(false)
+  const [cardForm, setCardForm] = useState({
+    number: "",
+    expiry: "",
+    cvv: "",
+    name: "",
+  })
+  const [processing, setProcessing] = useState(false)
+
+  const handlePredictionChange = (matchId: string, team: "home_team" | "away_team", value: string) => {
     setPredictions((prev) => ({
       ...prev,
       [matchId]: {
@@ -44,17 +72,38 @@ export default function PredictionPage({ params }: { params: { roundId: string }
     }))
   }
 
-  const handleSubmit = () => {
-    console.log("Predictions submitted:", predictions)
-    console.log("Selected ticket:", selectedTicket)
+  const handleTicketPayment = async () => {
+    setProcessing(true)
+    // Simulate API call
+    setTimeout(() => {
+      setProcessing(false)
+      alert("¡Predicción confirmada con tickets!")
+    }, 2000)
   }
+
+  const handleCardPayment = async () => {
+    if (!cardForm.number || !cardForm.expiry || !cardForm.cvv || !cardForm.name) {
+      alert("Por favor completa todos los campos de la tarjeta")
+      return
+    }
+
+    setProcessing(true)
+    // Simulate API call
+    setTimeout(() => {
+      setProcessing(false)
+      setShowCardForm(false)
+      alert("¡Predicción confirmada con tarjeta!")
+    }, 3000)
+  }
+
+  const canSubmit = Object.values(predictions).every((pred) => pred.home_team !== "" && pred.away_team !== "")
 
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
         <AuthenticatedHeader />
 
-        <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
             <Button variant="ghost" asChild className="mb-4">
               <a href="/dashboard" className="flex items-center space-x-2">
@@ -77,115 +126,196 @@ export default function PredictionPage({ params }: { params: { roundId: string }
             </div>
           </div>
 
-          <div className="space-y-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center space-x-2">
-                  <Ticket className="h-5 w-5" />
-                  <span>Seleccionar Ticket</span>
-                </CardTitle>
-                <CardDescription>Elige un ticket para hacer tu predicción ($50 por ticket)</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="grid grid-cols-2 gap-4">
-                  {[1, 2].map((ticket) => (
-                    <div
-                      key={ticket}
-                      className={`p-4 border-2 rounded-lg cursor-pointer transition-colors ${
-                        selectedTicket === `ticket-${ticket}`
-                          ? "border-green-500 bg-green-50"
-                          : "border-gray-200 hover:border-gray-300"
-                      }`}
-                      onClick={() => setSelectedTicket(`ticket-${ticket}`)}
-                    >
-                      <div className="text-center">
-                        <Ticket className="h-8 w-8 mx-auto mb-2 text-gray-600" />
-                        <div className="font-medium">Ticket #{ticket}</div>
-                        <div className="text-sm text-gray-600">Disponible</div>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle>Partidos de la Fecha</CardTitle>
-                <CardDescription>Predice el resultado de cada partido</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-6">
+          <div className="grid lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2">
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Target className="h-5 w-5" />
+                    Partidos de la Fecha
+                  </CardTitle>
+                  <CardDescription>Ingresa tus predicciones para cada partido</CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-6">
                   {mockMatches.map((match) => (
                     <div key={match.id} className="border rounded-lg p-4">
                       <div className="flex items-center justify-between mb-4">
                         <div className="text-lg font-medium">
                           {match.home_team} vs {match.away_team}
                         </div>
-                        <div className="text-sm text-gray-600">
-                          {new Date(match.scheduled_at).toLocaleDateString()} -{" "}
-                          {new Date(match.scheduled_at).toLocaleTimeString()}
-                        </div>
+                        <Badge variant="outline">{match.scheduled_at}</Badge>
                       </div>
-
                       <div className="grid grid-cols-3 gap-4 items-center">
-                        <div className="text-center">
-                          <div className="font-medium mb-2">{match.home_team}</div>
+                        <div>
+                          <Label htmlFor={`${match.id}-home`}>{match.home_team}</Label>
                           <Input
+                            id={`${match.id}-home`}
                             type="number"
-                            placeholder="0"
                             min="0"
-                            className="text-center"
-                            value={predictions[match.id]?.home || ""}
-                            onChange={(e) => handlePredictionChange(match.id, "home", e.target.value)}
+                            max="10"
+                            placeholder="0"
+                            value={predictions[match.id as keyof typeof predictions].home_team}
+                            onChange={(e) => handlePredictionChange(match.id, "home_team", e.target.value)}
+                            className="text-center text-lg font-bold"
                           />
                         </div>
-
-                        <div className="text-center text-2xl font-bold text-gray-400">VS</div>
-
-                        <div className="text-center">
-                          <div className="font-medium mb-2">{match.away_team}</div>
+                        <div className="text-center text-2xl font-bold text-gray-400">-</div>
+                        <div>
+                          <Label htmlFor={`${match.id}-away`}>{match.away_team}</Label>
                           <Input
+                            id={`${match.id}-away`}
                             type="number"
-                            placeholder="0"
                             min="0"
-                            className="text-center"
-                            value={predictions[match.id]?.away || ""}
-                            onChange={(e) => handlePredictionChange(match.id, "away", e.target.value)}
+                            max="10"
+                            placeholder="0"
+                            value={predictions[match.id as keyof typeof predictions].away_team}
+                            onChange={(e) => handlePredictionChange(match.id, "away_team", e.target.value)}
+                            className="text-center text-lg font-bold"
                           />
                         </div>
                       </div>
                     </div>
                   ))}
-                </div>
-              </CardContent>
-            </Card>
+                </CardContent>
+              </Card>
+            </div>
 
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex justify-between items-center mb-4">
-                  <div>
-                    <div className="text-lg font-medium">Resumen de Predicción</div>
-                    <div className="text-sm text-gray-600">
-                      {Object.keys(predictions).length} de {mockMatches.length} partidos completados
+            <div>
+              <Card>
+                <CardHeader>
+                  <CardTitle>Confirmar Predicción</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-6">
+                  <div className="space-y-4">
+                    <h4 className="font-medium">Método de Pago</h4>
+                    <RadioGroup
+                      value={paymentMethod}
+                      onValueChange={(value) => setPaymentMethod(value as "tickets" | "card")}
+                    >
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50">
+                        <RadioGroupItem value="tickets" id="tickets" />
+                        <Label htmlFor="tickets" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <Ticket className="h-4 w-4 text-green-600" />
+                          <span>Usar Tickets</span>
+                          <Badge variant="outline" className="ml-auto">
+                            5 disponibles
+                          </Badge>
+                        </Label>
+                      </div>
+                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50">
+                        <RadioGroupItem value="card" id="card" />
+                        <Label htmlFor="card" className="flex items-center gap-2 cursor-pointer flex-1">
+                          <CreditCard className="h-4 w-4 text-blue-600" />
+                          <span>Pagar con Tarjeta</span>
+                        </Label>
+                      </div>
+                    </RadioGroup>
+                  </div>
+
+                  {paymentMethod === "tickets" ? (
+                    <Button
+                      className="w-full"
+                      size="lg"
+                      onClick={handleTicketPayment}
+                      disabled={!canSubmit || processing}
+                    >
+                      {processing ? (
+                        <>
+                          <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                          Procesando...
+                        </>
+                      ) : (
+                        <>
+                          <Ticket className="h-4 w-4 mr-2" />
+                          Confirmar con Tickets
+                        </>
+                      )}
+                    </Button>
+                  ) : (
+                    <Dialog open={showCardForm} onOpenChange={setShowCardForm}>
+                      <DialogTrigger asChild>
+                        <Button className="w-full" size="lg" disabled={!canSubmit}>
+                          <CreditCard className="h-4 w-4 mr-2" />
+                          Pagar con Tarjeta
+                        </Button>
+                      </DialogTrigger>
+                      <DialogContent className="sm:max-w-md">
+                        <DialogHeader>
+                          <DialogTitle>Datos de la Tarjeta</DialogTitle>
+                          <DialogDescription>
+                            Ingresa los datos de tu tarjeta para completar el pago de $50
+                          </DialogDescription>
+                        </DialogHeader>
+                        <div className="space-y-4">
+                          <div>
+                            <Label htmlFor="card-name">Nombre del titular</Label>
+                            <Input
+                              id="card-name"
+                              placeholder="Juan Pérez"
+                              value={cardForm.name}
+                              onChange={(e) => setCardForm((prev) => ({ ...prev, name: e.target.value }))}
+                            />
+                          </div>
+                          <div>
+                            <Label htmlFor="card-number">Número de tarjeta</Label>
+                            <Input
+                              id="card-number"
+                              placeholder="1234 5678 9012 3456"
+                              value={cardForm.number}
+                              onChange={(e) => setCardForm((prev) => ({ ...prev, number: e.target.value }))}
+                            />
+                          </div>
+                          <div className="grid grid-cols-2 gap-4">
+                            <div>
+                              <Label htmlFor="card-expiry">Vencimiento</Label>
+                              <Input
+                                id="card-expiry"
+                                placeholder="MM/AA"
+                                value={cardForm.expiry}
+                                onChange={(e) => setCardForm((prev) => ({ ...prev, expiry: e.target.value }))}
+                              />
+                            </div>
+                            <div>
+                              <Label htmlFor="card-cvv">CVV</Label>
+                              <Input
+                                id="card-cvv"
+                                placeholder="123"
+                                value={cardForm.cvv}
+                                onChange={(e) => setCardForm((prev) => ({ ...prev, cvv: e.target.value }))}
+                              />
+                            </div>
+                          </div>
+                          <Button className="w-full" onClick={handleCardPayment} disabled={processing}>
+                            {processing ? (
+                              <>
+                                <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                                Procesando pago...
+                              </>
+                            ) : (
+                              <>
+                                <CheckCircle className="h-4 w-4 mr-2" />
+                                Confirmar Pago ($50)
+                              </>
+                            )}
+                          </Button>
+                        </div>
+                      </DialogContent>
+                    </Dialog>
+                  )}
+
+                  {!canSubmit && (
+                    <div className="flex items-center gap-2 text-amber-600 text-sm">
+                      <AlertCircle className="h-4 w-4" />
+                      <span>Completa todas las predicciones para continuar</span>
                     </div>
-                  </div>
-                  <div className="text-right">
-                    <div className="text-2xl font-bold">$50</div>
-                    <div className="text-sm text-gray-600">Costo total</div>
-                  </div>
-                </div>
+                  )}
 
-                <Button
-                  className="w-full"
-                  size="lg"
-                  disabled={!selectedTicket || Object.keys(predictions).length !== mockMatches.length}
-                  onClick={handleSubmit}
-                >
-                  Confirmar Predicción
-                </Button>
-              </CardContent>
-            </Card>
+                  <div className="text-xs text-gray-500 text-center">
+                    Las predicciones se cierran automáticamente 30 minutos antes del primer partido
+                  </div>
+                </CardContent>
+              </Card>
+            </div>
           </div>
         </div>
       </div>
