@@ -71,8 +71,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const register = async (email: string, password: string, firstName: string, lastName: string) => {
     try {
-      // Replace with your actual API endpoint
-      const response = await fetch("/api/auth/register", {
+      console.log("Registering with", email, firstName, lastName)
+      const response = await fetch("http://localhost:4000/auth/register", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -80,8 +80,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         body: JSON.stringify({
           email,
           password,
-          first_name: firstName,
-          last_name: lastName,
+          firstName,
+          lastName,
         }),
       })
 
