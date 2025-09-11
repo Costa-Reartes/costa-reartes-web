@@ -5,6 +5,7 @@ import { createContext, useContext, useEffect, useState, type ReactNode } from "
 interface User {
   id: string
   email: string
+  isAdmin: boolean
   first_name: string
   last_name: string
   avatar_url?: string

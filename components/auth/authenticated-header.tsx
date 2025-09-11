@@ -38,6 +38,15 @@ export function AuthenticatedHeader() {
             <span className="text-2xl font-bold text-gray-900">ProdeApp</span>
           </Link>
           <div className="flex justify-start gap-5">
+            {useAuth().user?.isAdmin && (
+              <Link
+                href="/admin"
+                className="flex items-center space-x-2 text-gray-700 hover:text-green-600 font-medium transition-colors"
+              >
+                <Settings className="h-4 w-4" />
+                <span>Admin</span>
+              </Link>
+            )}
             <Link
               href="/buscar-torneos"
               className="flex items-center space-x-2 text-gray-700 hover:text-green-600 font-medium transition-colors"
