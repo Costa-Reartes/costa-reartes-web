@@ -1,15 +1,16 @@
-"use client"
+"use client";
 
-import { ProtectedRoute } from "@/components/auth/protected-route"
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Badge } from "@/components/ui/badge"
-import { Search, Users, Trophy, Calendar, DollarSign } from "lucide-react"
-import { useState } from "react"
+import { ProtectedRoute } from "@/components/auth/protected-route";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Badge } from "@/components/ui/badge";
+import { Search, Users, Trophy, Calendar, DollarSign } from "lucide-react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 
-const mockAvailableTournaments = [
+const tournaments = [
   {
     id: "4",
     name: "Tenis ATP Masters",
@@ -20,7 +21,8 @@ const mockAvailableTournaments = [
     current_participants: 234,
     start_date: "2024-04-01",
     status: "open",
-    description: "Torneo de tenis profesional con los mejores jugadores del circuito ATP",
+    description:
+      "Torneo de tenis profesional con los mejores jugadores del circuito ATP",
   },
   {
     id: "5",
@@ -32,7 +34,8 @@ const mockAvailableTournaments = [
     current_participants: 67,
     start_date: "2024-03-25",
     status: "open",
-    description: "Campeonato regional de hockey sobre césped masculino y femenino",
+    description:
+      "Campeonato regional de hockey sobre césped masculino y femenino",
   },
   {
     id: "6",
@@ -70,24 +73,66 @@ const mockAvailableTournaments = [
     status: "open",
     description: "Torneo metropolitano de vóley mixto",
   },
-]
+];
+
+interface TournamentResponse {
+  id: string;
+  name: string;
+  league: {
+    id: string;
+    name: string;
+  };
+  sport: {
+    id: string;
+    name: string;
+  };
+  prediction_cost: number;
+  current_participants: number;
+  start_date: string; // ISO-8601 string
+  status: "UPCOMING" | "ACTIVE" | "FINISHED";
+  description: string;
+}
 
 export default function BuscarTorneos() {
-  const [searchQuery, setSearchQuery] = useState("")
-  const [selectedSport, setSelectedSport] = useState("all")
+  const [tournaments, setTournaments] = useState<TournamentResponse[]>([]);
 
-  const filteredTournaments = mockAvailableTournaments.filter((tournament) => {
+  useEffect(() => {
+    const fetchTournaments = async () => {
+      const res = await fetch("http://localhost:4000/tournament/search", {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      });
+      const data: TournamentResponse[] = await res.json();
+      setTournaments(data);
+    };
+
+    fetchTournaments();
+  }, []);
+
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSport, setSelectedSport] = useState("all");
+
+  const filteredTournaments = tournaments.filter((tournament) => {
     const matchesSearch =
       tournament.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tournament.league_name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      tournament.sport.toLowerCase().includes(searchQuery.toLowerCase())
+      tournament.league.name
+        .toLowerCase()
+        .includes(searchQuery.toLowerCase()) ||
+      tournament.sport.name.toLowerCase().includes(searchQuery.toLowerCase());
 
-    const matchesSport = selectedSport === "all" || tournament.sport === selectedSport
+    const matchesSport =
+      selectedSport === "all" || tournament.sport.name === selectedSport;
 
-    return matchesSearch && matchesSport
-  })
+    return matchesSearch && matchesSport;
+  });
 
-  const sports = ["all", ...Array.from(new Set(mockAvailableTournaments.map((t) => t.sport)))]
+  const sports = [
+    "all",
+    ...Array.from(new Set(tournaments.map((t) => t.sport.name))),
+  ];
 
   return (
     <ProtectedRoute>
@@ -96,8 +141,12 @@ export default function BuscarTorneos() {
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Buscar Torneos</h1>
-            <p className="text-gray-600">Encuentra y únete a nuevos torneos disponibles</p>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Buscar Torneos
+            </h1>
+            <p className="text-gray-600">
+              Encuentra y únete a nuevos torneos disponibles
+            </p>
           </div>
 
           {/* Search and Filters */}
@@ -129,26 +178,41 @@ export default function BuscarTorneos() {
           {/* Tournament Results */}
           <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredTournaments.map((tournament) => (
-              <Card key={tournament.id} className="hover:shadow-lg transition-shadow">
+              <Card
+                key={tournament.id}
+                className="hover:shadow-lg transition-shadow"
+              >
                 <CardHeader>
                   <div className="flex items-start justify-between">
                     <div className="flex-1">
-                      <CardTitle className="text-lg mb-1">{tournament.name}</CardTitle>
-                      <p className="text-sm text-gray-600 mb-2">{tournament.league_name}</p>
+                      <CardTitle className="text-lg mb-1">
+                        {tournament.name}
+                      </CardTitle>
+                      <p className="text-sm text-gray-600 mb-2">
+                        {tournament.league.name}
+                      </p>
                       <Badge variant="secondary" className="mb-3">
-                        {tournament.sport}
+                        {tournament.sport.name}
                       </Badge>
                     </div>
                     <Badge
-                      variant={tournament.status === "open" ? "default" : "secondary"}
-                      className={tournament.status === "open" ? "bg-green-600" : ""}
+                      variant={
+                        tournament.status === "ACTIVE" ? "default" : "secondary"
+                      }
+                      className={
+                        tournament.status === "ACTIVE" ? "bg-green-600" : ""
+                      }
                     >
-                      {tournament.status === "open" ? "Abierto" : "Próximamente"}
+                      {tournament.status === "ACTIVE"
+                        ? "Abierto"
+                        : "Próximamente"}
                     </Badge>
                   </div>
                 </CardHeader>
                 <CardContent>
-                  <p className="text-sm text-gray-600 mb-4">{tournament.description}</p>
+                  <p className="text-sm text-gray-600 mb-4">
+                    {tournament.description}
+                  </p>
 
                   <div className="space-y-3 mb-4">
                     <div className="flex items-center justify-between text-sm">
@@ -156,7 +220,9 @@ export default function BuscarTorneos() {
                         <DollarSign className="h-4 w-4 text-gray-400" />
                         <span>Costo por fecha</span>
                       </div>
-                      <span className="font-medium">${tournament.prediction_cost}</span>
+                      <span className="font-medium">
+                        ${tournament.prediction_cost}
+                      </span>
                     </div>
 
                     <div className="flex items-center justify-between text-sm">
@@ -165,7 +231,7 @@ export default function BuscarTorneos() {
                         <span>Participantes</span>
                       </div>
                       <span className="font-medium">
-                        {tournament.current_participants}/{tournament.max_participants}
+                        {tournament.current_participants}/{100}
                       </span>
                     </div>
 
@@ -174,7 +240,9 @@ export default function BuscarTorneos() {
                         <Calendar className="h-4 w-4 text-gray-400" />
                         <span>Inicio</span>
                       </div>
-                      <span className="font-medium">{tournament.start_date}</span>
+                      <span className="font-medium">
+                        {tournament.start_date}
+                      </span>
                     </div>
                   </div>
 
@@ -182,13 +250,20 @@ export default function BuscarTorneos() {
                     <div
                       className="bg-blue-600 h-2 rounded-full"
                       style={{
-                        width: `${(tournament.current_participants / tournament.max_participants) * 100}%`,
+                        width: `${
+                          (tournament.current_participants / 100) * 100
+                        }%`,
                       }}
                     ></div>
                   </div>
 
-                  <Button className="w-full" disabled={tournament.status !== "open"}>
-                    {tournament.status === "open" ? "Unirse al Torneo" : "Próximamente"}
+                  <Button
+                    className="w-full"
+                    disabled={tournament.status !== "ACTIVE"}
+                  >
+                    <Link href={`/torneo/${tournament.id}`}>
+                      Iniciar Sesión
+                    </Link>
                   </Button>
                 </CardContent>
               </Card>
@@ -198,12 +273,16 @@ export default function BuscarTorneos() {
           {filteredTournaments.length === 0 && (
             <div className="text-center py-12">
               <Trophy className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-              <h3 className="text-lg font-medium text-gray-900 mb-2">No se encontraron torneos</h3>
-              <p className="text-gray-600">Intenta con otros términos de búsqueda o filtros</p>
+              <h3 className="text-lg font-medium text-gray-900 mb-2">
+                No se encontraron torneos
+              </h3>
+              <p className="text-gray-600">
+                Intenta con otros términos de búsqueda o filtros
+              </p>
             </div>
           )}
         </div>
       </div>
     </ProtectedRoute>
-  )
+  );
 }
