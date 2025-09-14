@@ -17,27 +17,9 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog"
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
-import { Calendar } from "@/components/ui/calendar"
-import {
-  Plus,
-  Settings,
-  Users,
-  DollarSign,
-  Target,
-  Edit,
-  Eye,
-  BarChart3,
-  Clock,
-  Upload,
-  Save,
-  Trash2,
-  CalendarIcon,
-} from "lucide-react"
+import { Plus, Settings, Users, DollarSign, Target, Edit, Eye, BarChart3, Clock, Upload, Save } from "lucide-react"
 import { useState } from "react"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
-import { ne } from "drizzle-orm"
+import Link from "next/link"
 
 type Match = {
   id: number
@@ -60,7 +42,9 @@ export default function AdminDashboard() {
   const [isResultsModalOpen, setIsResultsModalOpen] = useState(false)
   const [isEditTeamModalOpen, setIsEditTeamModalOpen] = useState(false)
 
-  const [matches, setMatches] = useState<Match[]>([{ id: 1, homeTeam: "", awayTeam: "", date: new Date, datePopoverOpen: false }])
+  const [matches, setMatches] = useState<Match[]>([
+    { id: 1, homeTeam: "", awayTeam: "", date: new Date(), datePopoverOpen: false },
+  ])
   const [editingRound, setEditingRound] = useState<Round>()
   const [predictionCloseDate, setPredictionCloseDate] = useState<Date>()
   const [closeDatePopoverOpen, setCloseDatePopoverOpen] = useState(false)
@@ -86,19 +70,28 @@ export default function AdminDashboard() {
     id: 15,
     matches: [
       {
-        id: 1, homeTeam: "River Plate", awayTeam: "Boca Juniors", hasResult: false,
+        id: 1,
+        homeTeam: "River Plate",
+        awayTeam: "Boca Juniors",
+        hasResult: false,
         date: new Date("2024-01-20T18:00:00"),
-        datePopoverOpen: false
+        datePopoverOpen: false,
       },
       {
-        id: 2, homeTeam: "Racing Club", awayTeam: "Independiente", hasResult: true,
+        id: 2,
+        homeTeam: "Racing Club",
+        awayTeam: "Independiente",
+        hasResult: true,
         date: new Date("2024-01-21T20:00:00"),
-        datePopoverOpen: false
+        datePopoverOpen: false,
       },
       {
-        id: 3, homeTeam: "San Lorenzo", awayTeam: "Huracán", hasResult: false,
+        id: 3,
+        homeTeam: "San Lorenzo",
+        awayTeam: "Huracán",
+        hasResult: false,
         date: new Date("2024-01-22T18:00:00"),
-        datePopoverOpen: false
+        datePopoverOpen: false,
       },
     ],
   }
@@ -117,7 +110,7 @@ export default function AdminDashboard() {
     setMatches([...matches, { id: newId, homeTeam: "", awayTeam: "", date: new Date(), datePopoverOpen: false }])
   }
 
-  const removeMatch = (matchId:number) => {
+  const removeMatch = (matchId: number) => {
     setMatches(matches.filter((match) => match.id !== matchId))
   }
 
@@ -151,7 +144,7 @@ export default function AdminDashboard() {
     return maxCloseDate
   }
 
-  const openEditModal = (roundData:Round) => {
+  const openEditModal = (roundData: Round) => {
     setEditingRound(roundData)
     if (roundData) {
       setMatches(
@@ -279,243 +272,12 @@ export default function AdminDashboard() {
             <TabsContent value="fechas" className="space-y-6">
               <div className="flex justify-between items-center">
                 <h2 className="text-2xl font-bold">Gestión de Fechas - {selectedTournamentData?.name}</h2>
-                <Dialog
-                  open={isNewDateModalOpen}
-                  onOpenChange={(open) => {
-                    setIsNewDateModalOpen(open)
-                    if (!open) resetModal()
-                  }}
-                >
-                  <DialogTrigger asChild>
-                    <Button>
-                      <Plus className="h-4 w-4 mr-2" />
-                      Nueva Fecha
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-                    <DialogHeader>
-                      <DialogTitle>
-                        {editingRound ? `Editar Fecha ${editingRound.id}` : "Crear Nueva Fecha"}
-                      </DialogTitle>
-                      <DialogDescription>
-                        {editingRound
-                          ? "Modifica los enfrentamientos de la fecha"
-                          : "Configura los enfrentamientos para la próxima fecha"}
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="grid gap-6 py-4">
-                      <div className="grid grid-cols-2 gap-4">
-                        <div className="grid gap-2">
-                          <Label htmlFor="round-number">Número de Fecha</Label>
-                          <Input id="round-number" type="number" placeholder="16" />
-                        </div>
-                        <div className="grid gap-2">
-                          <Label htmlFor="round-name">Nombre (opcional)</Label>
-                          <Input id="round-name" placeholder="Ej: Fecha 16" />
-                        </div>
-                      </div>
-
-                      <div className="grid gap-2">
-                        <Label>Cierre de predicciones</Label>
-                        <Popover open={closeDatePopoverOpen} onOpenChange={setCloseDatePopoverOpen}>
-                          <PopoverTrigger asChild>
-                            <Button variant="outline" className="justify-start text-left font-normal bg-transparent">
-                              <CalendarIcon className="mr-2 h-4 w-4" />
-                              {predictionCloseDate ? (
-                                format(predictionCloseDate, "PPP 'a las' HH:mm", { locale: es })
-                              ) : (
-                                <span>Seleccionar fecha y hora</span>
-                              )}
-                            </Button>
-                          </PopoverTrigger>
-                          <PopoverContent className="w-auto p-0" align="start">
-                            <Calendar
-                              mode="single"
-                              selected={predictionCloseDate}
-                              onSelect={(date) => {
-                                if (date) {
-                                  const maxDate = calculateMaxCloseDate()
-                                  if (maxDate && date > maxDate) {
-                                    alert(
-                                      `La fecha de cierre no puede ser posterior al ${format(maxDate, "PPP 'a las' HH:mm", { locale: es })}`,
-                                    )
-                                    return
-                                  }
-                                  setPredictionCloseDate(date)
-                                  setCloseDatePopoverOpen(false)
-                                }
-                              }}
-                              disabled={(date) => {
-                                const maxDate = calculateMaxCloseDate()
-                                return maxDate ? date > maxDate : false
-                              }}
-                              initialFocus
-                            />
-                          </PopoverContent>
-                        </Popover>
-                        {calculateMaxCloseDate() && (
-                          <p className="text-xs text-gray-600">
-                            Máximo: {format(calculateMaxCloseDate(), "PPP 'a las' HH:mm", { locale: es })}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="space-y-4">
-                        <Label>Enfrentamientos</Label>
-                        {matches.map((match, index) => (
-                          <div key={match.id} className="grid grid-cols-8 gap-2 items-center p-3 border rounded-lg">
-                            <Select
-                              value={match.homeTeam}
-                              onValueChange={(value) => updateMatch(match.id, "homeTeam", value)}
-                              disabled={editingRound && match.hasResult}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Equipo Local" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {getAvailableTeams(match.id)
-                                  .concat(
-                                    match.homeTeam
-                                      ? [allTeams.find((t) => t.id === match.homeTeam)].filter(
-                                          (team): team is { id: string; name: string } => team !== undefined
-                                        )
-                                      : []
-                                  )
-                                  .map((team) => (
-                                    <SelectItem key={team.id} value={team.id}>
-                                      {team.name}
-                                    </SelectItem>
-                                  ))}
-                              </SelectContent>
-                            </Select>
-
-                            <span className="text-center text-sm font-medium">vs</span>
-
-                            <Select
-                              value={match.awayTeam}
-                              onValueChange={(value) => updateMatch(match.id, "awayTeam", value)}
-                              disabled={editingRound && match.hasResult}
-                            >
-                              <SelectTrigger>
-                                <SelectValue placeholder="Equipo Visitante" />
-                              </SelectTrigger>
-                              <SelectContent>
-                                {getAvailableTeams(match.id)
-                                  .concat(
-                                    match.awayTeam
-                                      ? [allTeams.find((t) => t.id === match.awayTeam)].filter(
-                                          (team): team is { id: string; name: string } => team !== undefined
-                                        )
-                                      : []
-                                  )
-                                  .filter(Boolean)
-                                  .filter((team) => team.id !== match.homeTeam)
-                                  .map((team) => (
-                                    <SelectItem key={team.id} value={team.id}>
-                                      {team.name}
-                                    </SelectItem>
-                                  ))}
-                              </SelectContent>
-                            </Select>
-
-                            <div className="col-span-2">
-                              <Popover
-                                open={match.datePopoverOpen}
-                                onOpenChange={(open) => updateMatch(match.id, "datePopoverOpen", open)}
-                              >
-                                <PopoverTrigger asChild>
-                                  <Button
-                                    variant="outline"
-                                    className="w-full justify-start text-left font-normal bg-transparent"
-                                    disabled={editingRound && match.hasResult}
-                                  >
-                                    <CalendarIcon className="mr-2 h-4 w-4" />
-                                    {match.date ? (
-                                      format(new Date(match.date), "dd/MM/yyyy", { locale: es })
-                                    ) : (
-                                      <span>Fecha</span>
-                                    )}
-                                  </Button>
-                                </PopoverTrigger>
-                                <PopoverContent className="w-auto p-0" align="start">
-                                  <Calendar
-                                    mode="single"
-                                    selected={match.date ? new Date(match.date) : undefined}
-                                    onSelect={(date) => {
-                                      if (date) {
-                                        updateMatch(match.id, "date", date.toISOString())
-                                      }
-                                      updateMatch(match.id, "datePopoverOpen", false)
-                                    }}
-                                    disabled={(date) => date < new Date()}
-                                    initialFocus
-                                  />
-                                </PopoverContent>
-                              </Popover>
-                            </div>
-
-                            <Input type="time" className="col-span-1" disabled={editingRound && match.hasResult} />
-
-                            {matches.length > 1 && (
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => removeMatch(match.id)}
-                                disabled={editingRound && match.hasResult}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            )}
-
-                            {editingRound && match.hasResult && (
-                              <div className="col-span-1 text-xs text-green-600 font-medium">Con resultado</div>
-                            )}
-                          </div>
-                        ))}
-
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={addMatch}
-                          disabled={!canEnableAddButton() || !canAddMatch()}
-                        >
-                          <Plus className="h-4 w-4 mr-2" />
-                          Agregar Partido
-                        </Button>
-
-                        {!canAddMatch() && (
-                          <p className="text-xs text-red-600">
-                            No hay suficientes equipos disponibles para agregar más partidos
-                          </p>
-                        )}
-                      </div>
-                    </div>
-                    <div className="flex gap-2">
-                      <Button className="flex-1">{editingRound ? "Guardar Cambios" : "Crear Fecha"}</Button>
-                      <Button
-                        variant="outline"
-                        onClick={() => {
-                          editingRound ? setIsEditDateModalOpen(false) : setIsNewDateModalOpen(false)
-                          resetModal()
-                        }}
-                      >
-                        Cancelar
-                      </Button>
-                    </div>
-                  </DialogContent>
-                </Dialog>
-
-                <Dialog
-                  open={isEditDateModalOpen}
-                  onOpenChange={(open) => {
-                    setIsEditDateModalOpen(open)
-                    if (!open) resetModal()
-                  }}
-                >
-                  <DialogContent className="sm:max-w-[800px] max-h-[90vh] overflow-y-auto">
-                    {/* Same content as new date modal but with editing logic */}
-                  </DialogContent>
-                </Dialog>
+                <Link href={`/admin/fechas/crear?tournamentId=${selectedTournament}`}>
+                  <Button>
+                    <Plus className="h-4 w-4 mr-2" />
+                    Nueva Fecha
+                  </Button>
+                </Link>
               </div>
 
               <div className="space-y-4">
@@ -531,10 +293,12 @@ export default function AdminDashboard() {
                         <Badge variant="default" className="bg-green-600">
                           Abierta
                         </Badge>
-                        <Button variant="outline" size="sm" onClick={() => openEditModal(openRound)}>
-                          <Edit className="h-4 w-4 mr-1" />
-                          Editar
-                        </Button>
+                        <Link href={`/admin/fechas/crear?edit=true&roundId=15&tournamentId=${selectedTournament}`}>
+                          <Button variant="outline" size="sm">
+                            <Edit className="h-4 w-4 mr-1" />
+                            Editar
+                          </Button>
+                        </Link>
                         <Dialog open={isResultsModalOpen} onOpenChange={setIsResultsModalOpen}>
                           <DialogTrigger asChild>
                             <Button size="sm">
@@ -605,10 +369,12 @@ export default function AdminDashboard() {
                       </div>
                       <div className="flex items-center gap-2">
                         <Badge variant="outline">Programada</Badge>
-                        <Button variant="outline" size="sm" onClick={() => openEditModal({ id: 16, matches: [] })}>
-                          <Edit className="h-4 w-4 mr-1" />
-                          Editar
-                        </Button>
+                        <Link href={`/admin/fechas/crear?edit=true&roundId=16&tournamentId=${selectedTournament}`}>
+                          <Button variant="outline" size="sm">
+                            <Edit className="h-4 w-4 mr-1" />
+                            Editar
+                          </Button>
+                        </Link>
                       </div>
                     </div>
                   </CardHeader>
