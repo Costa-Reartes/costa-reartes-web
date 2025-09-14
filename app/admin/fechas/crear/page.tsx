@@ -222,6 +222,33 @@ export default function CreateEditRoundPage() {
 
     return maxEndDate;
   };
+  // helper dentro del componente
+  const getDropdownTeams = (match: Match, side: "home" | "away"): Team[] => {
+    // equipos libres respecto a otros partidos
+    const available = getAvailableTeams(match.id);
+
+    // id del equipo opuesto en este match (puede ser "")
+    const opponentId = side === "home" ? match.awayTeam : match.homeTeam;
+
+    // excluir el equipo opuesto (para evitar que seleccionen el mismo en ambos lados)
+    const filtered = available.filter((t) => t.id !== opponentId);
+
+    // asegurarnos de incluir el equipo actualmente seleccionado en este lado
+    const currentId = side === "home" ? match.homeTeam : match.awayTeam;
+    if (currentId) {
+      const current = allTeams.find((t) => t.id === currentId);
+      if (current && !filtered.some((t) => t.id === current.id)) {
+        filtered.push(current);
+      }
+    }
+
+    // devolver en un orden predecible: current primero (si existe), luego el resto ordenado por name
+    const current = filtered.find((t) => t.id === currentId);
+    const others = filtered
+      .filter((t) => t.id !== currentId)
+      .sort((a, b) => a.name.localeCompare(b.name));
+    return current ? [current, ...others] : others;
+  };
 
   const handleSave = async () => {
     if (!canSave()) return;
@@ -542,22 +569,7 @@ export default function CreateEditRoundPage() {
                         <SelectValue placeholder="Equipo Local" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Array.from(
-                          new Map(
-                            getAvailableTeams(match.id)
-                              .concat(
-                                match.homeTeam &&
-                                  allTeams.find((t) => t.id === match.homeTeam)
-                                  ? [
-                                      allTeams.find(
-                                        (t) => t.id === match.homeTeam
-                                      )!,
-                                    ]
-                                  : []
-                              )
-                              .map((team) => [team.id, team]) // key = id, value = team
-                          ).values()
-                        ).map((team) => (
+                        {getDropdownTeams(match, "home").map((team) => (
                           <SelectItem key={team.id} value={team.id}>
                             {team.name}
                           </SelectItem>
@@ -582,23 +594,7 @@ export default function CreateEditRoundPage() {
                         <SelectValue placeholder="Equipo Visitante" />
                       </SelectTrigger>
                       <SelectContent>
-                        {Array.from(
-                          new Map(
-                            getAvailableTeams(match.id)
-                              .filter((team) => team.id !== match.homeTeam) // 👈 evita elegir el mismo que el local
-                              .concat(
-                                match.awayTeam &&
-                                  allTeams.find((t) => t.id === match.awayTeam)
-                                  ? [
-                                      allTeams.find(
-                                        (t) => t.id === match.awayTeam
-                                      )!,
-                                    ]
-                                  : []
-                              )
-                              .map((team) => [team.id, team])
-                          ).values()
-                        ).map((team) => (
+                        {getDropdownTeams(match, "away").map((team) => (
                           <SelectItem key={team.id} value={team.id}>
                             {team.name}
                           </SelectItem>
