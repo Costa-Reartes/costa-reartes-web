@@ -21,151 +21,16 @@ import { Plus, Settings, Users, DollarSign, Target, Edit, Eye, BarChart3, Clock,
 import { useState } from "react"
 import Link from "next/link"
 
-type Match = {
-  id: number
-  homeTeam: string
-  awayTeam: string
-  date: Date
-  datePopoverOpen: boolean
-  hasResult?: boolean
-}
-
-type Round = {
-  id: number
-  matches: Match[]
-}
-
 export default function AdminDashboard() {
   const [selectedTournament, setSelectedTournament] = useState("torneo-1")
-  const [isEditDateModalOpen, setIsEditDateModalOpen] = useState(false)
-  const [isNewDateModalOpen, setIsNewDateModalOpen] = useState(false)
   const [isResultsModalOpen, setIsResultsModalOpen] = useState(false)
   const [isEditTeamModalOpen, setIsEditTeamModalOpen] = useState(false)
-
-  const [matches, setMatches] = useState<Match[]>([
-    { id: 1, homeTeam: "", awayTeam: "", date: new Date(), datePopoverOpen: false },
-  ])
-  const [editingRound, setEditingRound] = useState<Round>()
-  const [predictionCloseDate, setPredictionCloseDate] = useState<Date>()
-  const [closeDatePopoverOpen, setCloseDatePopoverOpen] = useState(false)
 
   const adminTournaments = [
     { id: "torneo-1", name: "Fútbol Primera División", league: "Liga Deportiva del Sur" },
     { id: "torneo-2", name: "Básquet Liga A", league: "Liga Metropolitana" },
     { id: "torneo-3", name: "Vóley Femenino", league: "Liga Regional Norte" },
   ]
-
-  const allTeams = [
-    { id: "river", name: "River Plate" },
-    { id: "boca", name: "Boca Juniors" },
-    { id: "racing", name: "Racing Club" },
-    { id: "independiente", name: "Independiente" },
-    { id: "san-lorenzo", name: "San Lorenzo" },
-    { id: "huracan", name: "Huracán" },
-    { id: "estudiantes", name: "Estudiantes" },
-    { id: "gimnasia", name: "Gimnasia" },
-  ]
-
-  const openRound: Round = {
-    id: 15,
-    matches: [
-      {
-        id: 1,
-        homeTeam: "River Plate",
-        awayTeam: "Boca Juniors",
-        hasResult: false,
-        date: new Date("2024-01-20T18:00:00"),
-        datePopoverOpen: false,
-      },
-      {
-        id: 2,
-        homeTeam: "Racing Club",
-        awayTeam: "Independiente",
-        hasResult: true,
-        date: new Date("2024-01-21T20:00:00"),
-        datePopoverOpen: false,
-      },
-      {
-        id: 3,
-        homeTeam: "San Lorenzo",
-        awayTeam: "Huracán",
-        hasResult: false,
-        date: new Date("2024-01-22T18:00:00"),
-        datePopoverOpen: false,
-      },
-    ],
-  }
-
-  const getAvailableTeams = (currentMatchId: number | null) => {
-    const usedTeams = matches
-      .filter((match) => match.id !== currentMatchId)
-      .flatMap((match) => [match.homeTeam, match.awayTeam])
-      .filter((team) => team !== "")
-
-    return allTeams.filter((team) => !usedTeams.includes(team.id))
-  }
-
-  const addMatch = () => {
-    const newId = Math.max(...matches.map((m) => m.id)) + 1
-    setMatches([...matches, { id: newId, homeTeam: "", awayTeam: "", date: new Date(), datePopoverOpen: false }])
-  }
-
-  const removeMatch = (matchId: number) => {
-    setMatches(matches.filter((match) => match.id !== matchId))
-  }
-
-  const updateMatch = (matchId: number, field: string, value: string | boolean | Date) => {
-    setMatches(matches.map((match) => (match.id === matchId ? { ...match, [field]: value } : match)))
-  }
-
-  const canAddMatch = () => {
-    const availableTeams = getAvailableTeams(null)
-    return availableTeams.length >= 2
-  }
-
-  const isMatchComplete = (match: Match) => {
-    return match.homeTeam && match.awayTeam && match.date
-  }
-
-  const canEnableAddButton = () => {
-    return matches.every((match) => isMatchComplete(match))
-  }
-
-  const calculateMaxCloseDate = () => {
-    const matchDates = matches.map((match) => match.date.getTime())
-
-    if (matchDates.length === 0) return new Date()
-
-    const earliestMatch = new Date(Math.min(...matchDates))
-    const maxCloseDate = new Date(earliestMatch)
-    maxCloseDate.setDate(maxCloseDate.getDate() - 1)
-    maxCloseDate.setHours(23, 59, 59, 999)
-
-    return maxCloseDate
-  }
-
-  const openEditModal = (roundData: Round) => {
-    setEditingRound(roundData)
-    if (roundData) {
-      setMatches(
-        roundData.matches.map((match, index) => ({
-          id: index + 1,
-          homeTeam: match.homeTeam,
-          awayTeam: match.awayTeam,
-          date: match.date || null,
-          datePopoverOpen: false,
-          hasResult: match.hasResult || false,
-        })),
-      )
-    }
-    setIsEditDateModalOpen(true)
-  }
-
-  const resetModal = () => {
-    setMatches([{ id: 1, homeTeam: "", awayTeam: "", date: new Date(), datePopoverOpen: false }])
-    setEditingRound(undefined)
-    setPredictionCloseDate(undefined)
-  }
 
   const selectedTournamentData = adminTournaments.find((t) => t.id === selectedTournament)
 
