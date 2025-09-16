@@ -45,6 +45,12 @@ import {
 import { useState, useEffect } from "react";
 import Link from "next/link";
 
+interface AdminTournament {
+  id: string;
+  tournamentName: string;
+  leagueName: string;
+}
+
 interface TournamentStats {
   totalParticipants: number;
   weeklyGrowth: number;
@@ -120,9 +126,12 @@ interface TournamentReport {
 }
 
 export default function AdminDashboard() {
-  const [selectedTournament, setSelectedTournament] = useState(
-    "e54ca233-8170-4201-982f-04c900cf8776"
+  const [adminTournaments, setAdminTournaments] = useState<AdminTournament[]>(
+    []
   );
+  const [isLoadingPage, setIsLoadingPage] = useState(true);
+
+  const [selectedTournament, setSelectedTournament] = useState<string>();
   const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
   const [isEditTeamModalOpen, setIsEditTeamModalOpen] = useState(false);
 
@@ -144,27 +153,36 @@ export default function AdminDashboard() {
 
   const [activeTab, setActiveTab] = useState("fechas");
 
-  const adminTournaments = [
-    {
-      id: "e54ca233-8170-4201-982f-04c900cf8776",
-      name: "Fútbol Primera División",
-      league: "Liga Deportiva del Sur",
-    },
-    {
-      id: "e54ca233-8170-4201-982f-04c900cf8773",
-      name: "Básquet Liga A",
-      league: "Liga Metropolitana",
-    },
-    {
-      id: "e44ca233-8170-4201-982f-04c900cf8773",
-      name: "Vóley Femenino",
-      league: "Liga Regional Norte",
-    },
-  ];
-
   const selectedTournamentInfo = adminTournaments.find(
     (t) => t.id === selectedTournament
   );
+
+  const fetchAdminTournaments = async () => {
+    setIsLoadingPage(true);
+
+    const tournamentsResponse = await fetch(
+      "http://localhost:4000/tournament/admin",
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      }
+    );
+
+    if (!tournamentsResponse.ok) throw new Error("Error al cargar torneos");
+
+    const tournaments: AdminTournament[] = await tournamentsResponse.json();
+    console.log("Fetched admin tournaments:", tournaments);
+
+    setAdminTournaments(tournaments);
+
+    if (tournaments.length > 0) {
+      setSelectedTournament(tournaments[0].id);
+    }
+
+    setIsLoadingPage(false);
+  };
 
   const fetchStats = async (tournamentId: string) => {
     setIsLoadingStats(true);
@@ -274,6 +292,10 @@ export default function AdminDashboard() {
   };
 
   useEffect(() => {
+    fetchAdminTournaments();
+  }, []);
+
+  useEffect(() => {
     if (selectedTournament) {
       setActiveTab("fechas");
       fetchStats(selectedTournament);
@@ -282,7 +304,7 @@ export default function AdminDashboard() {
       setTeamsData([]);
       setUsersData([]);
       setReportsSummary(null);
-      setReportsRounds([])
+      setReportsRounds([]);
     }
   }, [selectedTournament]);
 
@@ -304,6 +326,19 @@ export default function AdminDashboard() {
         break;
     }
   }, [activeTab, selectedTournament]);
+
+  if (isLoadingPage) {
+  return (
+    <ProtectedRoute>
+      <div className="min-h-screen flex items-center justify-center bg-gray-50">
+        <div className="flex flex-col items-center gap-4 text-gray-600">
+          <Loader2 className="h-8 w-8 animate-spin" />
+          <p>Cargando panel de administración...</p>
+        </div>
+      </div>
+    </ProtectedRoute>
+  );
+}
 
   return (
     <ProtectedRoute>
@@ -343,12 +378,12 @@ export default function AdminDashboard() {
                     <SelectValue placeholder="Selecciona un torneo" />
                   </SelectTrigger>
                   <SelectContent>
-                    {adminTournaments.map((tournament) => (
-                      <SelectItem key={tournament.id} value={tournament.id}>
+                    {adminTournaments.map(({id, tournamentName, leagueName}) => (
+                      <SelectItem key={id} value={id}>
                         <div>
-                          <div className="font-medium">{tournament.name}</div>
+                          <div className="font-medium">{tournamentName}</div>
                           <div className="text-sm text-gray-500">
-                            {tournament.league}
+                            {leagueName}
                           </div>
                         </div>
                       </SelectItem>
@@ -451,7 +486,7 @@ export default function AdminDashboard() {
                 <TabsContent value="fechas" className="space-y-6">
                   <div className="flex justify-between items-center">
                     <h2 className="text-2xl font-bold">
-                      Gestión de Fechas - {selectedTournamentInfo?.name}
+                      Gestión de Fechas - {selectedTournamentInfo?.tournamentName}
                     </h2>
                     <Link
                       href={`/admin/fechas/crear?tournamentId=${selectedTournament}`}
@@ -652,7 +687,7 @@ export default function AdminDashboard() {
                 <TabsContent value="equipos" className="space-y-6">
                   <div className="flex justify-between items-center">
                     <h2 className="text-2xl font-bold">
-                      Equipos - {selectedTournamentInfo?.name}
+                      Equipos - {selectedTournamentInfo?.tournamentName}
                     </h2>
                     <Button>
                       <Plus className="h-4 w-4 mr-2" />
@@ -824,7 +859,7 @@ export default function AdminDashboard() {
                 <TabsContent value="usuarios" className="space-y-6">
                   <div className="flex justify-between items-center">
                     <h2 className="text-2xl font-bold">
-                      Usuarios - {selectedTournamentInfo?.name}
+                      Usuarios - {selectedTournamentInfo?.tournamentName}
                     </h2>
                   </div>
 
