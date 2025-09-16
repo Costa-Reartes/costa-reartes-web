@@ -45,40 +45,6 @@ import {
 import { useState, useEffect } from "react";
 import Link from "next/link";
 
-const mockAPIs = {
-  reports: {
-    "e54ca233-8170-4201-982f-04c900cf8776": [
-      {
-        tournament: "Fútbol Primera División",
-        round: 14,
-        collected: "$7,800",
-        distributed: "$6,240",
-        winners: 12,
-        date: "2024-01-15",
-      },
-    ],
-    "e54ca233-8170-4201-982f-04c900cf8773": [
-      {
-        tournament: "Básquet Liga A",
-        round: 11,
-        collected: "$10,150",
-        distributed: "$8,120",
-        winners: 8,
-        date: "2024-01-14",
-      },
-    ],
-    "e44ca233-8170-4201-982f-04c900cf8773": [
-      {
-        tournament: "Vóley Femenino",
-        round: 8,
-        collected: "$5,200",
-        distributed: "$4,160",
-        winners: 6,
-        date: "2024-01-13",
-      },
-    ],
-  },
-};
 interface TournamentStats {
   totalParticipants: number;
   weeklyGrowth: number;
@@ -90,9 +56,9 @@ interface TournamentStats {
 }
 
 enum RoundStatus {
-  PENDING = 'PENDING',
-  COMPLETED = 'COMPLETED',
-  IN_PROGRESS = 'IN_PROGRESS',
+  PENDING = "PENDING",
+  COMPLETED = "COMPLETED",
+  IN_PROGRESS = "IN_PROGRESS",
 }
 interface TournamentRound {
   id: number;
@@ -129,9 +95,34 @@ interface UserLeaderboardEntry {
   totalWins: number;
   predictionAccuracy: string;
 }
+interface TournamentReportSummary {
+  totalCollected: number; // Total recaudado en el período
+  totalDistributed: number; // Total entregado en premios
+  platformCommission: number; // Comisión de la plataforma
+  netBalance: number; // Balance neto (recaudado - distribuido)
+  activeUsers: number; // Cantidad de usuarios activos
+  avgPredictionsPerUser: number; // Promedio de predicciones por usuario
+  retentionRate: number; // Tasa de retención %
+  avgPredictionAccuracy: number; // Precisión promedio %
+}
+
+interface TournamentRoundReport {
+  name: string;
+  status: RoundStatus;
+  collected: number;
+  distributed: number;
+  winners: number;
+}
+
+interface TournamentReport {
+  summary: TournamentReportSummary;
+  rounds: TournamentRoundReport[];
+}
 
 export default function AdminDashboard() {
-  const [selectedTournament, setSelectedTournament] = useState("e54ca233-8170-4201-982f-04c900cf8776");
+  const [selectedTournament, setSelectedTournament] = useState(
+    "e54ca233-8170-4201-982f-04c900cf8776"
+  );
   const [isResultsModalOpen, setIsResultsModalOpen] = useState(false);
   const [isEditTeamModalOpen, setIsEditTeamModalOpen] = useState(false);
 
@@ -145,7 +136,11 @@ export default function AdminDashboard() {
   const [roundsData, setRoundsData] = useState<TournamentRound[]>([]);
   const [teamsData, setTeamsData] = useState<TeamStanding[]>([]);
   const [usersData, setUsersData] = useState<UserLeaderboardEntry[]>([]);
-  const [reportsData, setReportsData] = useState(mockAPIs.reports["e54ca233-8170-4201-982f-04c900cf8776"]);
+  const [reportsSummary, setReportsSummary] =
+    useState<TournamentReportSummary | null>(null);
+  const [reportsRounds, setReportsRounds] = useState<TournamentRoundReport[]>(
+    []
+  );
 
   const [activeTab, setActiveTab] = useState("fechas");
 
@@ -155,8 +150,16 @@ export default function AdminDashboard() {
       name: "Fútbol Primera División",
       league: "Liga Deportiva del Sur",
     },
-    { id: "e54ca233-8170-4201-982f-04c900cf8773", name: "Básquet Liga A", league: "Liga Metropolitana" },
-    { id: "e44ca233-8170-4201-982f-04c900cf8773", name: "Vóley Femenino", league: "Liga Regional Norte" },
+    {
+      id: "e54ca233-8170-4201-982f-04c900cf8773",
+      name: "Básquet Liga A",
+      league: "Liga Metropolitana",
+    },
+    {
+      id: "e44ca233-8170-4201-982f-04c900cf8773",
+      name: "Vóley Femenino",
+      league: "Liga Regional Norte",
+    },
   ];
 
   const selectedTournamentInfo = adminTournaments.find(
@@ -187,7 +190,7 @@ export default function AdminDashboard() {
   const fetchRounds = async (tournamentId: string) => {
     if (roundsData && roundsData.length > 0) return; // Ya tiene data
     setIsLoadingRounds(true);
-    
+
     const roundsResponse = await fetch(
       `http://localhost:4000/tournament/${tournamentId}/rounds`,
       {
@@ -201,8 +204,7 @@ export default function AdminDashboard() {
 
     console.log("Fetched rounds:", rounds);
 
-    setRoundsData(
-rounds    );
+    setRoundsData(rounds);
     setIsLoadingRounds(false);
   };
 
@@ -223,14 +225,14 @@ rounds    );
 
     console.log("Fetched teams:", teams);
 
-      setTeamsData(teams);
+    setTeamsData(teams);
     setIsLoadingTeams(false);
   };
 
   const fetchUsers = async (tournamentId: string) => {
     if (usersData && usersData.length > 0) return; // Ya tiene data
     setIsLoadingUsers(true);
-   
+
     const usersResponse = await fetch(
       `http://localhost:4000/tournament/${tournamentId}/user-leaderboard`,
       {
@@ -248,12 +250,26 @@ rounds    );
   };
 
   const fetchReports = async (tournamentId: string) => {
-    if (reportsData && reportsData.length > 0) return; // Ya tiene data
+    if (reportsSummary && reportsRounds.length) return;
     setIsLoadingReports(true);
-    await new Promise((resolve) => setTimeout(resolve, 700));
-    setReportsData(
-      mockAPIs.reports[tournamentId as keyof typeof mockAPIs.reports]
+
+    const response = await fetch(
+      `http://localhost:4000/tournament/${tournamentId}/reports`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      }
     );
+
+    if (!response.ok) throw new Error("Error al cargar reportes");
+
+    const data: TournamentReport = await response.json();
+    console.log("Fetched reports:", data);
+
+    setReportsSummary(data.summary);
+    setReportsRounds(data.rounds);
     setIsLoadingReports(false);
   };
 
@@ -265,7 +281,8 @@ rounds    );
       setRoundsData([]);
       setTeamsData([]);
       setUsersData([]);
-      setReportsData([]);
+      setReportsSummary(null);
+      setReportsRounds([])
     }
   }, [selectedTournament]);
 
@@ -602,7 +619,7 @@ rounds    );
                                     </DialogContent>
                                   </Dialog>
                                 )}
-                                {round.status === RoundStatus.COMPLETED&& (
+                                {round.status === RoundStatus.COMPLETED && (
                                   <Button variant="outline" size="sm" disabled>
                                     <Eye className="h-4 w-4 mr-1" />
                                     Ver Resultados
@@ -686,7 +703,9 @@ rounds    );
                                   <td className="p-2">
                                     <div className="flex items-center gap-2">
                                       <img
-                                        src={team.teamLogoUrl|| "/placeholder.svg"}
+                                        src={
+                                          team.teamLogoUrl || "/placeholder.svg"
+                                        }
                                         alt={team.teamName}
                                         className="w-6 h-6"
                                       />
@@ -695,13 +714,27 @@ rounds    );
                                       </span>
                                     </div>
                                   </td>
-                                  <td className="text-center p-2">{team.matchesPlayed}</td>
-                                  <td className="text-center p-2">{team.matchesWon}</td>
-                                  <td className="text-center p-2">{team.matchesDrawn}</td>
-                                  <td className="text-center p-2">{team.matchesLost}</td>
-                                  <td className="text-center p-2">{team.goalsFor}</td>
-                                  <td className="text-center p-2">{team.goalsAgainst}</td>
-                                  <td className="text-center p-2">{team.goalDifference}</td>
+                                  <td className="text-center p-2">
+                                    {team.matchesPlayed}
+                                  </td>
+                                  <td className="text-center p-2">
+                                    {team.matchesWon}
+                                  </td>
+                                  <td className="text-center p-2">
+                                    {team.matchesDrawn}
+                                  </td>
+                                  <td className="text-center p-2">
+                                    {team.matchesLost}
+                                  </td>
+                                  <td className="text-center p-2">
+                                    {team.goalsFor}
+                                  </td>
+                                  <td className="text-center p-2">
+                                    {team.goalsAgainst}
+                                  </td>
+                                  <td className="text-center p-2">
+                                    {team.goalDifference}
+                                  </td>
                                   <td className="text-center p-2 font-bold">
                                     {team.points}
                                   </td>
@@ -818,7 +851,9 @@ rounds    );
                               className="flex items-center justify-between p-4 border rounded-lg"
                             >
                               <div>
-                                <div className="font-medium">{user.fullName}</div>
+                                <div className="font-medium">
+                                  {user.fullName}
+                                </div>
                                 <div className="text-sm text-gray-600">
                                   {user.emailAddress}
                                 </div>
@@ -882,20 +917,28 @@ rounds    );
                           <CardContent className="space-y-4">
                             <div className="flex justify-between">
                               <span>Total recaudado:</span>
-                              <span className="font-medium">$45,230</span>
+                              <span className="font-medium">
+                                ${reportsSummary?.totalCollected}
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span>Premios entregados:</span>
-                              <span className="font-medium">$36,184</span>
+                              <span className="font-medium">
+                                ${reportsSummary?.totalDistributed}
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span>Comisión plataforma (20%):</span>
-                              <span className="font-medium">$9,046</span>
+                              <span className="font-medium">
+                                ${reportsSummary?.platformCommission}
+                              </span>
                             </div>
                             <div className="border-t pt-2">
                               <div className="flex justify-between font-bold">
                                 <span>Balance neto:</span>
-                                <span className="text-green-600">+$9,046</span>
+                                <span className="text-green-600">
+                                  +${reportsSummary?.netBalance}
+                                </span>
                               </div>
                             </div>
                           </CardContent>
@@ -911,19 +954,27 @@ rounds    );
                           <CardContent className="space-y-4">
                             <div className="flex justify-between">
                               <span>Usuarios activos:</span>
-                              <span className="font-medium">487</span>
+                              <span className="font-medium">
+                                {reportsSummary?.activeUsers}
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span>Predicciones promedio por usuario:</span>
-                              <span className="font-medium">12.3</span>
+                              <span className="font-medium">
+                                {reportsSummary?.avgPredictionsPerUser}
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span>Tasa de retención:</span>
-                              <span className="font-medium">78%</span>
+                              <span className="font-medium">
+                                {reportsSummary?.retentionRate}%
+                              </span>
                             </div>
                             <div className="flex justify-between">
                               <span>Precisión promedio:</span>
-                              <span className="font-medium">64%</span>
+                              <span className="font-medium">
+                                {reportsSummary?.avgPredictionAccuracy}%
+                              </span>
                             </div>
                           </CardContent>
                         </Card>
@@ -938,18 +989,35 @@ rounds    );
                         </CardHeader>
                         <CardContent>
                           <div className="space-y-4">
-                            {reportsData.map((report, index) => (
+                            {reportsRounds.map((report, index) => (
                               <div
                                 key={index}
                                 className="flex items-center justify-between p-4 border rounded-lg"
                               >
                                 <div>
                                   <div className="font-medium">
-                                    {report.tournament} - Fecha {report.round}
+                                    {report.name}
                                   </div>
-                                  <div className="text-sm text-gray-600">
-                                    {report.date}
-                                  </div>
+                                  <Badge
+                                    variant={
+                                      report.status === RoundStatus.IN_PROGRESS
+                                        ? "default"
+                                        : report.status === RoundStatus.PENDING
+                                        ? "outline"
+                                        : "secondary"
+                                    }
+                                    className={
+                                      report.status === RoundStatus.IN_PROGRESS
+                                        ? "bg-green-600"
+                                        : ""
+                                    }
+                                  >
+                                    {report.status === RoundStatus.IN_PROGRESS
+                                      ? "Abierta"
+                                      : report.status === RoundStatus.PENDING
+                                      ? "Programada"
+                                      : "Cerrada"}
+                                  </Badge>
                                 </div>
                                 <div className="flex items-center space-x-6 text-sm">
                                   <div className="text-center">
