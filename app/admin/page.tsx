@@ -44,6 +44,7 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
 
 interface AdminTournament {
   id: string;
@@ -57,8 +58,8 @@ interface TournamentStats {
   monthlyRevenue: number;
   revenueGrowth: number;
   predictionCost: number;
-  nextCloseTime: string;
-  nextCloseRound: string;
+  nextCloseTime?: string;
+  nextCloseRoundName?: string;
 }
 
 enum RoundStatus {
@@ -328,17 +329,17 @@ export default function AdminDashboard() {
   }, [activeTab, selectedTournament]);
 
   if (isLoadingPage) {
-  return (
-    <ProtectedRoute>
-      <div className="min-h-screen flex items-center justify-center bg-gray-50">
-        <div className="flex flex-col items-center gap-4 text-gray-600">
-          <Loader2 className="h-8 w-8 animate-spin" />
-          <p>Cargando panel de administración...</p>
+    return (
+      <ProtectedRoute>
+        <div className="min-h-screen flex items-center justify-center bg-gray-50">
+          <div className="flex flex-col items-center gap-4 text-gray-600">
+            <Loader2 className="h-8 w-8 animate-spin" />
+            <p>Cargando panel de administración...</p>
+          </div>
         </div>
-      </div>
-    </ProtectedRoute>
-  );
-}
+      </ProtectedRoute>
+    );
+  }
 
   return (
     <ProtectedRoute>
@@ -378,16 +379,18 @@ export default function AdminDashboard() {
                     <SelectValue placeholder="Selecciona un torneo" />
                   </SelectTrigger>
                   <SelectContent>
-                    {adminTournaments.map(({id, tournamentName, leagueName}) => (
-                      <SelectItem key={id} value={id}>
-                        <div>
-                          <div className="font-medium">{tournamentName}</div>
-                          <div className="text-sm text-gray-500">
-                            {leagueName}
+                    {adminTournaments.map(
+                      ({ id, tournamentName, leagueName }) => (
+                        <SelectItem key={id} value={id}>
+                          <div>
+                            <div className="font-medium">{tournamentName}</div>
+                            <div className="text-sm text-gray-500">
+                              {leagueName}
+                            </div>
                           </div>
-                        </div>
-                      </SelectItem>
-                    ))}
+                        </SelectItem>
+                      )
+                    )}
                   </SelectContent>
                 </Select>
               </div>
@@ -460,14 +463,10 @@ export default function AdminDashboard() {
                     </CardTitle>
                     <Clock className="h-4 w-4 text-muted-foreground" />
                   </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">
-                      {statsData?.nextCloseTime}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      {statsData?.nextCloseRound}
-                    </p>
-                  </CardContent>
+                  <NextCloseTimeCard
+                    nextCloseTime={statsData?.nextCloseTime}
+                    nextCloseRoundName={statsData?.nextCloseRoundName}
+                  />{" "}
                 </Card>
               </div>
 
@@ -486,7 +485,8 @@ export default function AdminDashboard() {
                 <TabsContent value="fechas" className="space-y-6">
                   <div className="flex justify-between items-center">
                     <h2 className="text-2xl font-bold">
-                      Gestión de Fechas - {selectedTournamentInfo?.tournamentName}
+                      Gestión de Fechas -{" "}
+                      {selectedTournamentInfo?.tournamentName}
                     </h2>
                     <Link
                       href={`/admin/fechas/crear?tournamentId=${selectedTournament}`}
