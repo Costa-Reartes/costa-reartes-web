@@ -68,7 +68,7 @@ enum RoundStatus {
   IN_PROGRESS = "IN_PROGRESS",
 }
 interface TournamentRound {
-  id: number;
+  id: string;
   name: string;
   status: RoundStatus;
   matches: number;
