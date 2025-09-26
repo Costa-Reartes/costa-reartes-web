@@ -27,11 +27,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog"
-import { ArrowLeft, Edit, Plus, Trash2, Trophy, Users, Building, DollarSign, Eye } from "lucide-react"
+import { ArrowLeft, Edit, Plus, Trash2, Trophy, Users, Building, DollarSign } from "lucide-react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 
 // Mock data types
 interface League {
@@ -95,6 +95,7 @@ interface TournamentStatus {
 export default function LeagueDetailPage() {
   const params = useParams()
   const leagueId = params.id as string
+  const router = useRouter()
 
   const [league, setLeague] = useState<League | null>(null)
   const [tournaments, setTournaments] = useState<Tournament[]>([])
@@ -241,22 +242,7 @@ export default function LeagueDetailPage() {
 
   // League handlers
   const handleEditLeague = () => {
-    if (league) {
-      setLeagueForm({
-        id: league.id,
-        name: league.name,
-        description: league.description || "",
-        logoUrl: league.logoUrl || "",
-        website: league.website || "",
-        contactEmail: league.contactEmail || "",
-        contactPhone: league.contactPhone || "",
-        address: league.address || "",
-        region: league.region || "",
-        country: league.country || "",
-        isActive: league.isActive,
-      })
-      setIsLeagueModalOpen(true)
-    }
+    router.push(`/superadmin/liga/${leagueId}/editar`)
   }
 
   const handleSaveLeague = () => {
@@ -329,6 +315,10 @@ export default function LeagueDetailPage() {
     }))
   }
 
+  const handleTournamentClick = (tournamentId: string) => {
+    router.push(`/superadmin/torneo/${tournamentId}`)
+  }
+
   if (!league) {
     return <div>Cargando...</div>
   }
@@ -362,7 +352,7 @@ export default function LeagueDetailPage() {
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* League Stats Cards */}
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
               <CardTitle className="text-sm font-medium">Torneos</CardTitle>
@@ -397,41 +387,33 @@ export default function LeagueDetailPage() {
               <p className="text-xs text-muted-foreground">Histórico</p>
             </CardContent>
           </Card>
+        </div>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Acciones</CardTitle>
-              <Edit className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="flex space-x-2">
-                <Button variant="outline" size="sm" onClick={handleEditLeague}>
-                  <Edit className="h-4 w-4 mr-1" />
-                  Editar
-                </Button>
-                <AlertDialog>
-                  <AlertDialogTrigger asChild>
-                    <Button variant="outline" size="sm">
-                      <Trash2 className="h-4 w-4 mr-1" />
-                      Eliminar
-                    </Button>
-                  </AlertDialogTrigger>
-                  <AlertDialogContent>
-                    <AlertDialogHeader>
-                      <AlertDialogTitle>¿Eliminar liga?</AlertDialogTitle>
-                      <AlertDialogDescription>
-                        Esta acción desactivará la liga "{league.name}". Los torneos existentes no se verán afectados.
-                      </AlertDialogDescription>
-                    </AlertDialogHeader>
-                    <AlertDialogFooter>
-                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                      <AlertDialogAction onClick={handleDeleteLeague}>Eliminar</AlertDialogAction>
-                    </AlertDialogFooter>
-                  </AlertDialogContent>
-                </AlertDialog>
-              </div>
-            </CardContent>
-          </Card>
+        <div className="flex justify-end space-x-4 mb-6">
+          <Button variant="outline" onClick={handleEditLeague}>
+            <Edit className="h-4 w-4 mr-2" />
+            Editar Liga
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Eliminar Liga
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>¿Eliminar liga?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta acción desactivará la liga "{league.name}". Los torneos existentes no se verán afectados.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteLeague}>Eliminar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
 
         {/* Tournaments Section */}
@@ -457,12 +439,15 @@ export default function LeagueDetailPage() {
                   <TableHead>Participantes</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Fecha Inicio</TableHead>
-                  <TableHead>Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {tournaments.map((tournament) => (
-                  <TableRow key={tournament.id}>
+                  <TableRow
+                    key={tournament.id}
+                    className="cursor-pointer hover:bg-gray-50"
+                    onClick={() => handleTournamentClick(tournament.id)}
+                  >
                     <TableCell>
                       <div>
                         <div className="font-medium">{tournament.name}</div>
@@ -490,14 +475,6 @@ export default function LeagueDetailPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>{format(new Date(tournament.startDate), "dd/MM/yyyy", { locale: es })}</TableCell>
-                    <TableCell>
-                      <Link href={`/superadmin/torneo/${tournament.id}`}>
-                        <Button variant="outline" size="sm">
-                          <Eye className="h-4 w-4 mr-1" />
-                          Administrar
-                        </Button>
-                      </Link>
-                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

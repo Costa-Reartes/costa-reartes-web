@@ -409,6 +409,27 @@ export default function TournamentDetailPage() {
                 placeholder="Ej: CAB"
               />
             </div>
+            <div className="col-span-2 space-y-2">
+              <Label htmlFor="team-logo">URL del Logo</Label>
+              <Input
+                id="team-logo"
+                value={teamForm.logoUrl}
+                onChange={(e) => setTeamForm((prev) => ({ ...prev, logoUrl: e.target.value }))}
+                placeholder="https://ejemplo.com/logo.jpg"
+              />
+              {teamForm.logoUrl && (
+                <div className="mt-2">
+                  <img
+                    src={teamForm.logoUrl || "/placeholder.svg"}
+                    alt="Preview del logo"
+                    className="h-12 w-12 rounded-full object-cover"
+                    onError={(e) => {
+                      e.currentTarget.src = "/placeholder.svg"
+                    }}
+                  />
+                </div>
+              )}
+            </div>
             <div className="space-y-2">
               <Label htmlFor="team-city">Ciudad</Label>
               <Input

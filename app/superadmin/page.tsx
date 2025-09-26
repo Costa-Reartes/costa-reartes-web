@@ -5,22 +5,12 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { Plus, Trophy, Users, Building, Shield, Eye } from "lucide-react"
+import { Plus, Trophy, Users, Building, Shield } from "lucide-react"
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import Link from "next/link"
+import { useRouter } from "next/navigation"
 
 // Mock data types
 interface League {
@@ -62,25 +52,10 @@ interface Tournament {
 }
 
 export default function SuperAdminPage() {
+  const router = useRouter()
   const [activeTab, setActiveTab] = useState("leagues")
   const [leagues, setLeagues] = useState<League[]>([])
   const [tournaments, setTournaments] = useState<Tournament[]>([])
-
-  // League form state
-  const [leagueForm, setLeagueForm] = useState({
-    id: "",
-    name: "",
-    description: "",
-    logoUrl: "",
-    website: "",
-    contactEmail: "",
-    contactPhone: "",
-    address: "",
-    region: "",
-    country: "",
-    isActive: true,
-  })
-  const [isLeagueModalOpen, setIsLeagueModalOpen] = useState(false)
 
   // Load mock data
   useEffect(() => {
@@ -165,33 +140,12 @@ export default function SuperAdminPage() {
     ])
   }, [])
 
-  // League handlers
-  const handleCreateLeague = () => {
-    setLeagueForm({
-      id: "",
-      name: "",
-      description: "",
-      logoUrl: "",
-      website: "",
-      contactEmail: "",
-      contactPhone: "",
-      address: "",
-      region: "",
-      country: "",
-      isActive: true,
-    })
-    setIsLeagueModalOpen(true)
+  const handleLeagueClick = (leagueId: string) => {
+    router.push(`/superadmin/liga/${leagueId}`)
   }
 
-  const handleSaveLeague = () => {
-    const newLeague: League = {
-      ...leagueForm,
-      id: Date.now().toString(),
-      createdAt: new Date().toISOString(),
-      tournamentsCount: 0,
-    }
-    setLeagues((prev) => [...prev, newLeague])
-    setIsLeagueModalOpen(false)
+  const handleTournamentClick = (tournamentId: string) => {
+    router.push(`/superadmin/torneo/${tournamentId}`)
   }
 
   const totalParticipants = tournaments.reduce((sum, t) => sum + t.participantsCount, 0)
@@ -262,10 +216,12 @@ export default function SuperAdminPage() {
           <TabsContent value="leagues" className="space-y-6">
             <div className="flex justify-between items-center">
               <h2 className="text-2xl font-bold">Gestión de Ligas</h2>
-              <Button onClick={handleCreateLeague}>
-                <Plus className="h-4 w-4 mr-2" />
-                Nueva Liga
-              </Button>
+              <Link href="/superadmin/liga/crear">
+                <Button>
+                  <Plus className="h-4 w-4 mr-2" />
+                  Nueva Liga
+                </Button>
+              </Link>
             </div>
 
             <Card>
@@ -282,12 +238,15 @@ export default function SuperAdminPage() {
                       <TableHead>Torneos</TableHead>
                       <TableHead>Estado</TableHead>
                       <TableHead>Creada</TableHead>
-                      <TableHead>Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
                     {leagues.map((league) => (
-                      <TableRow key={league.id}>
+                      <TableRow
+                        key={league.id}
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => handleLeagueClick(league.id)}
+                      >
                         <TableCell>
                           <div className="flex items-center space-x-3">
                             <img
@@ -311,14 +270,6 @@ export default function SuperAdminPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>{format(new Date(league.createdAt), "dd/MM/yyyy", { locale: es })}</TableCell>
-                        <TableCell>
-                          <Link href={`/superadmin/liga/${league.id}`}>
-                            <Button variant="outline" size="sm">
-                              <Eye className="h-4 w-4 mr-1" />
-                              Administrar
-                            </Button>
-                          </Link>
-                        </TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
@@ -351,7 +302,11 @@ export default function SuperAdminPage() {
                   </TableHeader>
                   <TableBody>
                     {tournaments.map((tournament) => (
-                      <TableRow key={tournament.id}>
+                      <TableRow
+                        key={tournament.id}
+                        className="cursor-pointer hover:bg-gray-50"
+                        onClick={() => handleTournamentClick(tournament.id)}
+                      >
                         <TableCell>
                           <div>
                             <div className="font-medium">{tournament.name}</div>
@@ -389,98 +344,6 @@ export default function SuperAdminPage() {
           </TabsContent>
         </Tabs>
       </div>
-
-      <Dialog open={isLeagueModalOpen} onOpenChange={setIsLeagueModalOpen}>
-        <DialogContent className="max-w-2xl">
-          <DialogHeader>
-            <DialogTitle>Nueva Liga</DialogTitle>
-            <DialogDescription>Completa los datos para crear una nueva liga</DialogDescription>
-          </DialogHeader>
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="league-name">Nombre *</Label>
-              <Input
-                id="league-name"
-                value={leagueForm.name}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, name: e.target.value }))}
-                placeholder="Nombre de la liga"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="league-region">Región</Label>
-              <Input
-                id="league-region"
-                value={leagueForm.region}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, region: e.target.value }))}
-                placeholder="Región"
-              />
-            </div>
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="league-description">Descripción</Label>
-              <Textarea
-                id="league-description"
-                value={leagueForm.description}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, description: e.target.value }))}
-                placeholder="Descripción de la liga"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="league-website">Sitio Web</Label>
-              <Input
-                id="league-website"
-                value={leagueForm.website}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, website: e.target.value }))}
-                placeholder="https://..."
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="league-email">Email de Contacto</Label>
-              <Input
-                id="league-email"
-                type="email"
-                value={leagueForm.contactEmail}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, contactEmail: e.target.value }))}
-                placeholder="contacto@liga.com"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="league-phone">Teléfono</Label>
-              <Input
-                id="league-phone"
-                value={leagueForm.contactPhone}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
-                placeholder="+54 11 1234-5678"
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="league-country">País</Label>
-              <Input
-                id="league-country"
-                value={leagueForm.country}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, country: e.target.value }))}
-                placeholder="País"
-              />
-            </div>
-            <div className="col-span-2 space-y-2">
-              <Label htmlFor="league-address">Dirección</Label>
-              <Input
-                id="league-address"
-                value={leagueForm.address}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, address: e.target.value }))}
-                placeholder="Dirección completa"
-              />
-            </div>
-          </div>
-          <DialogFooter>
-            <Button variant="outline" onClick={() => setIsLeagueModalOpen(false)}>
-              Cancelar
-            </Button>
-            <Button onClick={handleSaveLeague} disabled={!leagueForm.name}>
-              Crear Liga
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
     </div>
   )
 }
