@@ -6,6 +6,7 @@ interface User {
   id: string
   email: string
   isAdmin: boolean
+  isSuperAdmin: boolean
   first_name: string
   last_name: string
   avatar_url?: string
@@ -53,7 +54,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
       if (!response.ok) {
         console.error("Login failed with status", response.status)
-        throw new Error("Invalid credential s")
+        throw new Error("Invalid credentials")
       }
 
       const data = await response.json()
