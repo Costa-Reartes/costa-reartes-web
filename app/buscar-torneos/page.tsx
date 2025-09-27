@@ -86,11 +86,20 @@ interface TournamentResponse {
     id: string;
     name: string;
   };
+  description?: string;
   prediction_cost: number;
+  commission_percentage: number;
+  start_date: string; // ISO
+  end_date?: string;  // ISO
+  status: {
+    id: string;
+    name: "UPCOMING" | "ACTIVE" | "FINISHED";
+  };
+  isActive: boolean;
+  createdAt: string;
   current_participants: number;
-  start_date: string; // ISO-8601 string
-  status: "UPCOMING" | "ACTIVE" | "FINISHED";
-  description: string;
+  teams_count: number;
+  admins: string[];
 }
 
 export default function BuscarTorneos() {
@@ -98,7 +107,7 @@ export default function BuscarTorneos() {
 
   useEffect(() => {
     const fetchTournaments = async () => {
-      const res = await fetch("http://localhost:4000/tournament/search", {
+      const res = await fetch("http://localhost:4000/tournament", {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
@@ -197,13 +206,13 @@ export default function BuscarTorneos() {
                     </div>
                     <Badge
                       variant={
-                        tournament.status === "ACTIVE" ? "default" : "secondary"
+                        tournament.status.name === "ACTIVE" ? "default" : "secondary"
                       }
                       className={
-                        tournament.status === "ACTIVE" ? "bg-green-600" : ""
+                        tournament.status.name === "ACTIVE" ? "bg-green-600" : ""
                       }
                     >
-                      {tournament.status === "ACTIVE"
+                      {tournament.status.name === "ACTIVE"
                         ? "Abierto"
                         : "Próximamente"}
                     </Badge>
@@ -259,7 +268,7 @@ export default function BuscarTorneos() {
 
                   <Button
                     className="w-full"
-                    disabled={tournament.status !== "ACTIVE"}
+                    disabled={tournament.status.name !== "ACTIVE"}
                   >
                     <Link href={`/torneo/${tournament.id}`}>
                       Iniciar Sesión
