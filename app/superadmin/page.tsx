@@ -57,7 +57,7 @@ interface Tournament {
   prediction_cost: number;
   commission_percentage: number;
   start_date: string; // ISO
-  end_date?: string;  // ISO
+  end_date?: string; // ISO
   status: {
     id: string;
     name: "UPCOMING" | "ACTIVE" | "FINISHED";
@@ -91,7 +91,7 @@ export default function SuperAdminPage() {
 
     fetchLeagues();
 
-        const fetchTorunaments = async () => {
+    const fetchTorunaments = async () => {
       const res = await fetch("http://localhost:4000/tournament", {
         method: "GET",
         headers: {
@@ -165,7 +165,8 @@ export default function SuperAdminPage() {
             <CardContent>
               <div className="text-2xl font-bold">{tournaments.length}</div>
               <p className="text-xs text-muted-foreground">
-                {tournaments.filter((t) => t.status.name === "ACTIVE").length} activos
+                {tournaments.filter((t) => t.status.name === "ACTIVE").length}{" "}
+                activos
               </p>
             </CardContent>
           </Card>

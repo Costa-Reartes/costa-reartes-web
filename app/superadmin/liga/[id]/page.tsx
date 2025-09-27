@@ -1,12 +1,24 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Dialog,
   DialogContent,
@@ -14,8 +26,15 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-} from "@/components/ui/dialog"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+} from "@/components/ui/dialog";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -26,92 +45,101 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { ArrowLeft, Edit, Plus, Trash2, Trophy, Users, Building, DollarSign } from "lucide-react"
-import { format } from "date-fns"
-import { es } from "date-fns/locale"
-import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+} from "@/components/ui/alert-dialog";
+import {
+  ArrowLeft,
+  Edit,
+  Plus,
+  Trash2,
+  Trophy,
+  Users,
+  Building,
+  DollarSign,
+} from "lucide-react";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 
 // Mock data types
 interface League {
-  id: string
-  name: string
-  description?: string
-  logoUrl?: string
-  website?: string
-  contactEmail?: string
-  contactPhone?: string
-  address?: string
-  region?: string
-  country?: string
-  isActive: boolean
-  createdAt: string
-  tournamentsCount: number
-  totalParticipants: number
-  totalRevenue: number
+  id: string;
+  name: string;
+  description?: string;
+  logoUrl?: string;
+  website?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  address?: string;
+  region?: string;
+  country?: string;
+  isActive: boolean;
+  createdAt: string;
+  tournamentsCount: number;
+  totalParticipants: number;
+  totalRevenue: number;
 }
 
 interface Tournament {
-  id: string
-  leagueId: string
-  leagueName: string
-  sportId: string
-  sportName: string
-  name: string
-  description?: string
-  predictionCost: number
-  commissionPercentage: number
-  maxParticipants?: number
-  startDate: string
-  endDate?: string
-  statusId: string
-  statusName: string
-  isActive: boolean
-  createdAt: string
-  participantsCount: number
-  teamsCount: number
-  admins: string[]
+  id: string;
+  leagueId: string;
+  leagueName: string;
+  sportId: string;
+  sportName: string;
+  name: string;
+  description?: string;
+  predictionCost: number;
+  commissionPercentage: number;
+  maxParticipants?: number;
+  startDate: string;
+  endDate?: string;
+  statusId: string;
+  statusName: string;
+  isActive: boolean;
+  createdAt: string;
+  participantsCount: number;
+  teamsCount: number;
+  admins: string[];
 }
 
 interface User {
-  id: string
-  name: string
-  email: string
-  avatar?: string
+  id: string;
+  name: string;
+  email: string;
+  avatar?: string;
 }
 
 interface Sport {
-  id: string
-  name: string
+  id: string;
+  name: string;
 }
 
 interface TournamentStatus {
-  id: string
-  name: string
-  color: string
+  id: string;
+  name: string;
+  color: string;
 }
 
 export default function LeagueDetailPage() {
-  const params = useParams()
-  const leagueId = params.id as string
-  const router = useRouter()
+  const params = useParams();
+  const leagueId = params.id as string;
+  const router = useRouter();
 
-  const [league, setLeague] = useState<League | null>(null)
-  const [tournaments, setTournaments] = useState<Tournament[]>([])
+  const [league, setLeague] = useState<League | null>(null);
+  const [tournaments, setTournaments] = useState<Tournament[]>([]);
   const [sports] = useState<Sport[]>([
     { id: "1", name: "Fútbol" },
     { id: "2", name: "Básquet" },
     { id: "3", name: "Vóley" },
     { id: "4", name: "Tenis" },
-  ])
+  ]);
   const [statuses] = useState<TournamentStatus[]>([
     { id: "1", name: "Borrador", color: "gray" },
     { id: "2", name: "Programado", color: "blue" },
     { id: "3", name: "Activo", color: "green" },
     { id: "4", name: "Finalizado", color: "purple" },
     { id: "5", name: "Cancelado", color: "red" },
-  ])
+  ]);
 
   // League form state
   const [leagueForm, setLeagueForm] = useState({
@@ -126,8 +154,8 @@ export default function LeagueDetailPage() {
     region: "",
     country: "",
     isActive: true,
-  })
-  const [isLeagueModalOpen, setIsLeagueModalOpen] = useState(false)
+  });
+  const [isLeagueModalOpen, setIsLeagueModalOpen] = useState(false);
 
   // Tournament form state
   const [tournamentForm, setTournamentForm] = useState({
@@ -144,11 +172,8 @@ export default function LeagueDetailPage() {
     statusId: "",
     isActive: true,
     admins: [] as string[],
-  })
-  const [isTournamentModalOpen, setIsTournamentModalOpen] = useState(false)
-  const [adminSearch, setAdminSearch] = useState("")
-  const [adminSearchResults, setAdminSearchResults] = useState<User[]>([])
-  const [isAdminSearchOpen, setIsAdminSearchOpen] = useState(false)
+  });
+  const [isTournamentModalOpen, setIsTournamentModalOpen] = useState(false);
 
   // Load mock data
   useEffect(() => {
@@ -169,7 +194,7 @@ export default function LeagueDetailPage() {
       tournamentsCount: 5,
       totalParticipants: 245,
       totalRevenue: 24500,
-    })
+    });
 
     // Mock tournaments for this league
     setTournaments([
@@ -215,49 +240,27 @@ export default function LeagueDetailPage() {
         teamsCount: 8,
         admins: ["admin3@example.com"],
       },
-    ])
-  }, [leagueId])
-
-  // Mock admin search
-  const searchAdmins = async (query: string) => {
-    if (query.length < 2) {
-      setAdminSearchResults([])
-      return
-    }
-
-    const mockUsers: User[] = [
-      { id: "1", name: "Juan Pérez", email: "juan.perez@example.com", avatar: "/juan.jpg" },
-      { id: "2", name: "María García", email: "maria.garcia@example.com", avatar: "/portrait-thoughtful-woman.png" },
-      { id: "3", name: "Carlos López", email: "carlos.lopez@example.com", avatar: "/portrait-carlos.png" },
-      { id: "4", name: "Ana Martínez", email: "ana.martinez@example.com", avatar: "/ana-abstract-geometric.png" },
-    ]
-
-    const filtered = mockUsers.filter(
-      (user) =>
-        user.name.toLowerCase().includes(query.toLowerCase()) || user.email.toLowerCase().includes(query.toLowerCase()),
-    )
-
-    setAdminSearchResults(filtered)
-  }
+    ]);
+  }, [leagueId]);
 
   // League handlers
   const handleEditLeague = () => {
-    router.push(`/superadmin/liga/${leagueId}/editar`)
-  }
+    router.push(`/superadmin/liga/${leagueId}/editar`);
+  };
 
   const handleSaveLeague = () => {
     if (league) {
-      setLeague({ ...league, ...leagueForm })
+      setLeague({ ...league, ...leagueForm });
     }
-    setIsLeagueModalOpen(false)
-  }
+    setIsLeagueModalOpen(false);
+  };
 
   const handleDeleteLeague = () => {
     // Soft delete - set isActive to false
     if (league) {
-      setLeague({ ...league, isActive: false })
+      setLeague({ ...league, isActive: false });
     }
-  }
+  };
 
   // Tournament handlers
   const handleCreateTournament = () => {
@@ -275,9 +278,9 @@ export default function LeagueDetailPage() {
       statusId: "",
       isActive: true,
       admins: [],
-    })
-    setIsTournamentModalOpen(true)
-  }
+    });
+    setIsTournamentModalOpen(true);
+  };
 
   const handleSaveTournament = () => {
     const newTournament: Tournament = {
@@ -286,41 +289,31 @@ export default function LeagueDetailPage() {
       startDate: tournamentForm.startDate?.toISOString() || "",
       endDate: tournamentForm.endDate?.toISOString(),
       leagueName: league?.name || "",
-      sportName: sports.find((s) => s.id === tournamentForm.sportId)?.name || "",
-      statusName: statuses.find((s) => s.id === tournamentForm.statusId)?.name || "",
+      sportName:
+        sports.find((s) => s.id === tournamentForm.sportId)?.name || "",
+      statusName:
+        statuses.find((s) => s.id === tournamentForm.statusId)?.name || "",
       createdAt: new Date().toISOString(),
       participantsCount: 0,
       teamsCount: 0,
-    }
-    setTournaments((prev) => [...prev, newTournament])
-    setIsTournamentModalOpen(false)
-  }
-
-  const handleAddAdmin = (user: User) => {
-    if (!tournamentForm.admins.includes(user.email)) {
-      setTournamentForm((prev) => ({
-        ...prev,
-        admins: [...prev.admins, user.email],
-      }))
-    }
-    setAdminSearch("")
-    setAdminSearchResults([])
-    setIsAdminSearchOpen(false)
-  }
+    };
+    setTournaments((prev) => [...prev, newTournament]);
+    setIsTournamentModalOpen(false);
+  };
 
   const handleRemoveAdmin = (email: string) => {
     setTournamentForm((prev) => ({
       ...prev,
       admins: prev.admins.filter((admin) => admin !== email),
-    }))
-  }
+    }));
+  };
 
   const handleTournamentClick = (tournamentId: string) => {
-    router.push(`/superadmin/torneo/${tournamentId}`)
-  }
+    router.push(`/superadmin/torneo/${tournamentId}`);
+  };
 
   if (!league) {
-    return <div>Cargando...</div>
+    return <div>Cargando...</div>;
   }
 
   return (
@@ -337,8 +330,14 @@ export default function LeagueDetailPage() {
                 </Button>
               </Link>
               <div className="flex items-center space-x-2">
-                <Building className="h-8 w-8 text-blue-600" />
-                <span className="text-2xl font-bold text-gray-900">{league.name}</span>
+                <img
+                  src={league.logoUrl || "/placeholder.svg"}
+                  alt={league.name}
+                  className="h-8 w-8 rounded-full"
+                />{" "}
+                <span className="text-2xl font-bold text-gray-900">
+                  {league.name}
+                </span>
               </div>
             </div>
             <div className="flex items-center space-x-4">
@@ -359,7 +358,9 @@ export default function LeagueDetailPage() {
               <Trophy className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{league.tournamentsCount}</div>
+              <div className="text-2xl font-bold">
+                {league.tournamentsCount}
+              </div>
               <p className="text-xs text-muted-foreground">
                 {tournaments.filter((t) => t.statusId === "3").length} activos
               </p>
@@ -368,22 +369,32 @@ export default function LeagueDetailPage() {
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Participantes</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Participantes
+              </CardTitle>
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">{league.totalParticipants}</div>
-              <p className="text-xs text-muted-foreground">En todos los torneos</p>
+              <div className="text-2xl font-bold">
+                {league.totalParticipants}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                En todos los torneos
+              </p>
             </CardContent>
           </Card>
 
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Recaudación Total</CardTitle>
+              <CardTitle className="text-sm font-medium">
+                Recaudación Total
+              </CardTitle>
               <DollarSign className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <div className="text-2xl font-bold">${league.totalRevenue.toLocaleString()}</div>
+              <div className="text-2xl font-bold">
+                ${league.totalRevenue.toLocaleString()}
+              </div>
               <p className="text-xs text-muted-foreground">Histórico</p>
             </CardContent>
           </Card>
@@ -405,12 +416,15 @@ export default function LeagueDetailPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>¿Eliminar liga?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Esta acción desactivará la liga "{league.name}". Los torneos existentes no se verán afectados.
+                  Esta acción desactivará la liga "{league.name}". Los torneos
+                  existentes no se verán afectados.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteLeague}>Eliminar</AlertDialogAction>
+                <AlertDialogAction onClick={handleDeleteLeague}>
+                  Eliminar
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -422,7 +436,9 @@ export default function LeagueDetailPage() {
             <div className="flex justify-between items-center">
               <div>
                 <CardTitle>Torneos de la Liga</CardTitle>
-                <CardDescription>Gestiona los torneos de esta liga</CardDescription>
+                <CardDescription>
+                  Gestiona los torneos de esta liga
+                </CardDescription>
               </div>
               <Button onClick={handleCreateTournament}>
                 <Plus className="h-4 w-4 mr-2" />
@@ -451,13 +467,16 @@ export default function LeagueDetailPage() {
                     <TableCell>
                       <div>
                         <div className="font-medium">{tournament.name}</div>
-                        <div className="text-sm text-gray-500">${tournament.predictionCost} por predicción</div>
+                        <div className="text-sm text-gray-500">
+                          ${tournament.predictionCost} por predicción
+                        </div>
                       </div>
                     </TableCell>
                     <TableCell>{tournament.sportName}</TableCell>
                     <TableCell>
                       {tournament.participantsCount}
-                      {tournament.maxParticipants && ` / ${tournament.maxParticipants}`}
+                      {tournament.maxParticipants &&
+                        ` / ${tournament.maxParticipants}`}
                     </TableCell>
                     <TableCell>
                       <Badge
@@ -465,16 +484,20 @@ export default function LeagueDetailPage() {
                           tournament.statusName === "Activo"
                             ? "default"
                             : tournament.statusName === "Programado"
-                              ? "secondary"
-                              : tournament.statusName === "Finalizado"
-                                ? "outline"
-                                : "destructive"
+                            ? "secondary"
+                            : tournament.statusName === "Finalizado"
+                            ? "outline"
+                            : "destructive"
                         }
                       >
                         {tournament.statusName}
                       </Badge>
                     </TableCell>
-                    <TableCell>{format(new Date(tournament.startDate), "dd/MM/yyyy", { locale: es })}</TableCell>
+                    <TableCell>
+                      {format(new Date(tournament.startDate), "dd/MM/yyyy", {
+                        locale: es,
+                      })}
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>
@@ -496,7 +519,9 @@ export default function LeagueDetailPage() {
               <Input
                 id="league-name"
                 value={leagueForm.name}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) =>
+                  setLeagueForm((prev) => ({ ...prev, name: e.target.value }))
+                }
                 placeholder="Nombre de la liga"
               />
             </div>
@@ -505,13 +530,18 @@ export default function LeagueDetailPage() {
               <Input
                 id="league-region"
                 value={leagueForm.region}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, region: e.target.value }))}
+                onChange={(e) =>
+                  setLeagueForm((prev) => ({ ...prev, region: e.target.value }))
+                }
                 placeholder="Región"
               />
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsLeagueModalOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsLeagueModalOpen(false)}
+            >
               Cancelar
             </Button>
             <Button onClick={handleSaveLeague} disabled={!leagueForm.name}>
@@ -522,11 +552,16 @@ export default function LeagueDetailPage() {
       </Dialog>
 
       {/* Tournament Modal */}
-      <Dialog open={isTournamentModalOpen} onOpenChange={setIsTournamentModalOpen}>
+      <Dialog
+        open={isTournamentModalOpen}
+        onOpenChange={setIsTournamentModalOpen}
+      >
         <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Nuevo Torneo</DialogTitle>
-            <DialogDescription>Completa los datos para crear un nuevo torneo en esta liga</DialogDescription>
+            <DialogDescription>
+              Completa los datos para crear un nuevo torneo en esta liga
+            </DialogDescription>
           </DialogHeader>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -534,7 +569,12 @@ export default function LeagueDetailPage() {
               <Input
                 id="tournament-name"
                 value={tournamentForm.name}
-                onChange={(e) => setTournamentForm((prev) => ({ ...prev, name: e.target.value }))}
+                onChange={(e) =>
+                  setTournamentForm((prev) => ({
+                    ...prev,
+                    name: e.target.value,
+                  }))
+                }
                 placeholder="Nombre del torneo"
               />
             </div>
@@ -542,7 +582,9 @@ export default function LeagueDetailPage() {
               <Label htmlFor="tournament-sport">Deporte *</Label>
               <Select
                 value={tournamentForm.sportId}
-                onValueChange={(value) => setTournamentForm((prev) => ({ ...prev, sportId: value }))}
+                onValueChange={(value) =>
+                  setTournamentForm((prev) => ({ ...prev, sportId: value }))
+                }
               >
                 <SelectTrigger>
                   <SelectValue placeholder="Seleccionar deporte" />
@@ -558,13 +600,19 @@ export default function LeagueDetailPage() {
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setIsTournamentModalOpen(false)}>
+            <Button
+              variant="outline"
+              onClick={() => setIsTournamentModalOpen(false)}
+            >
               Cancelar
             </Button>
             <Button
               onClick={handleSaveTournament}
               disabled={
-                !tournamentForm.name || !tournamentForm.sportId || !tournamentForm.statusId || !tournamentForm.startDate
+                !tournamentForm.name ||
+                !tournamentForm.sportId ||
+                !tournamentForm.statusId ||
+                !tournamentForm.startDate
               }
             >
               Crear Torneo
@@ -573,5 +621,5 @@ export default function LeagueDetailPage() {
         </DialogContent>
       </Dialog>
     </div>
-  )
+  );
 }

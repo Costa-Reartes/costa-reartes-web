@@ -1,19 +1,41 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { ArrowLeft, Building } from "lucide-react"
-import Link from "next/link"
-import { useRouter, useParams } from "next/navigation"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { ArrowLeft, Building } from "lucide-react";
+import Link from "next/link";
+import { useRouter, useParams } from "next/navigation";
+
+interface League {
+  id: string;
+  name: string;
+  description?: string;
+  logoUrl?: string;
+  website?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  address?: string;
+  region?: string;
+  country?: string;
+  isActive: boolean;
+  createdAt: string;
+  tournamentsCount: number;
+}
 
 export default function EditLeaguePage() {
-  const router = useRouter()
-  const params = useParams()
-  const leagueId = params.id as string
+  const router = useRouter();
+  const params = useParams();
+  const leagueId = params.id as string;
 
   const [leagueForm, setLeagueForm] = useState({
     name: "",
@@ -25,40 +47,53 @@ export default function EditLeaguePage() {
     address: "",
     region: "",
     country: "",
-    isActive: true,
-  })
+  });
 
-  const [isLoading, setIsLoading] = useState(false)
+  const [isLoading, setIsLoading] = useState(false);
 
   // Load league data
   useEffect(() => {
-    // Mock data - in real app would fetch from API
-    setLeagueForm({
-      name: "Liga Deportiva del Sur",
-      description: "Liga regional del sur del país",
-      logoUrl: "/liga-sur.jpg",
-      website: "https://ligasur.com",
-      contactEmail: "info@ligasur.com",
-      contactPhone: "+54 11 1234-5678",
-      address: "Av. Principal 123",
-      region: "Sur",
-      country: "Argentina",
-      isActive: true,
-    })
-  }, [leagueId])
+    const fetchLeague = async () => {
+      const res = await fetch(`http://localhost:4000/league/${leagueId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      });
+
+      const data: League = await res.json();
+      setLeagueForm({
+        name: data.name,
+        description: data.description ?? "",
+        logoUrl: data.logoUrl ?? "",
+        website: data.website ?? "",
+        contactEmail: data.contactEmail ?? "",
+        contactPhone: data.contactPhone ?? "",
+        address: data.address ?? "",
+        region: data.region ?? "",
+        country: data.country ?? "",
+      });
+    };
+
+    fetchLeague();
+  }, [leagueId]);
 
   const handleSaveLeague = async () => {
-    setIsLoading(true)
+    setIsLoading(true);
 
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 1000))
+    await fetch(`http://localhost:4000/league/${leagueId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      },
+      body: JSON.stringify(leagueForm),
+    });
 
-    // Here would be the actual API call to update the league
-    console.log("Updating league:", leagueForm)
-
-    setIsLoading(false)
-    router.push(`/superadmin/liga/${leagueId}`)
-  }
+    setIsLoading(false);
+    router.push(`/superadmin/liga/${leagueId}`);
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -75,7 +110,9 @@ export default function EditLeaguePage() {
               </Link>
               <div className="flex items-center space-x-2">
                 <Building className="h-8 w-8 text-blue-600" />
-                <span className="text-2xl font-bold text-gray-900">Editar Liga</span>
+                <span className="text-2xl font-bold text-gray-900">
+                  Editar Liga
+                </span>
               </div>
             </div>
           </div>
@@ -86,7 +123,9 @@ export default function EditLeaguePage() {
         <Card>
           <CardHeader>
             <CardTitle>Editar Liga</CardTitle>
-            <CardDescription>Modifica los datos de la liga deportiva</CardDescription>
+            <CardDescription>
+              Modifica los datos de la liga deportiva
+            </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
             <div className="grid grid-cols-2 gap-4">
@@ -95,7 +134,9 @@ export default function EditLeaguePage() {
                 <Input
                   id="league-name"
                   value={leagueForm.name}
-                  onChange={(e) => setLeagueForm((prev) => ({ ...prev, name: e.target.value }))}
+                  onChange={(e) =>
+                    setLeagueForm((prev) => ({ ...prev, name: e.target.value }))
+                  }
                   placeholder="Nombre de la liga"
                 />
               </div>
@@ -104,7 +145,12 @@ export default function EditLeaguePage() {
                 <Input
                   id="league-region"
                   value={leagueForm.region}
-                  onChange={(e) => setLeagueForm((prev) => ({ ...prev, region: e.target.value }))}
+                  onChange={(e) =>
+                    setLeagueForm((prev) => ({
+                      ...prev,
+                      region: e.target.value,
+                    }))
+                  }
                   placeholder="Región"
                 />
               </div>
@@ -115,7 +161,12 @@ export default function EditLeaguePage() {
               <Textarea
                 id="league-description"
                 value={leagueForm.description}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, description: e.target.value }))}
+                onChange={(e) =>
+                  setLeagueForm((prev) => ({
+                    ...prev,
+                    description: e.target.value,
+                  }))
+                }
                 placeholder="Descripción de la liga"
                 rows={3}
               />
@@ -126,7 +177,12 @@ export default function EditLeaguePage() {
               <Input
                 id="league-logo"
                 value={leagueForm.logoUrl}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, logoUrl: e.target.value }))}
+                onChange={(e) =>
+                  setLeagueForm((prev) => ({
+                    ...prev,
+                    logoUrl: e.target.value,
+                  }))
+                }
                 placeholder="https://ejemplo.com/logo.jpg"
               />
               {leagueForm.logoUrl && (
@@ -136,7 +192,7 @@ export default function EditLeaguePage() {
                     alt="Preview del logo"
                     className="h-16 w-16 rounded-full object-cover"
                     onError={(e) => {
-                      e.currentTarget.src = "/placeholder.svg"
+                      e.currentTarget.src = "/placeholder.svg";
                     }}
                   />
                 </div>
@@ -149,7 +205,12 @@ export default function EditLeaguePage() {
                 <Input
                   id="league-website"
                   value={leagueForm.website}
-                  onChange={(e) => setLeagueForm((prev) => ({ ...prev, website: e.target.value }))}
+                  onChange={(e) =>
+                    setLeagueForm((prev) => ({
+                      ...prev,
+                      website: e.target.value,
+                    }))
+                  }
                   placeholder="https://..."
                 />
               </div>
@@ -159,7 +220,12 @@ export default function EditLeaguePage() {
                   id="league-email"
                   type="email"
                   value={leagueForm.contactEmail}
-                  onChange={(e) => setLeagueForm((prev) => ({ ...prev, contactEmail: e.target.value }))}
+                  onChange={(e) =>
+                    setLeagueForm((prev) => ({
+                      ...prev,
+                      contactEmail: e.target.value,
+                    }))
+                  }
                   placeholder="contacto@liga.com"
                 />
               </div>
@@ -171,7 +237,12 @@ export default function EditLeaguePage() {
                 <Input
                   id="league-phone"
                   value={leagueForm.contactPhone}
-                  onChange={(e) => setLeagueForm((prev) => ({ ...prev, contactPhone: e.target.value }))}
+                  onChange={(e) =>
+                    setLeagueForm((prev) => ({
+                      ...prev,
+                      contactPhone: e.target.value,
+                    }))
+                  }
                   placeholder="+54 11 1234-5678"
                 />
               </div>
@@ -180,7 +251,12 @@ export default function EditLeaguePage() {
                 <Input
                   id="league-country"
                   value={leagueForm.country}
-                  onChange={(e) => setLeagueForm((prev) => ({ ...prev, country: e.target.value }))}
+                  onChange={(e) =>
+                    setLeagueForm((prev) => ({
+                      ...prev,
+                      country: e.target.value,
+                    }))
+                  }
                   placeholder="País"
                 />
               </div>
@@ -191,7 +267,12 @@ export default function EditLeaguePage() {
               <Input
                 id="league-address"
                 value={leagueForm.address}
-                onChange={(e) => setLeagueForm((prev) => ({ ...prev, address: e.target.value }))}
+                onChange={(e) =>
+                  setLeagueForm((prev) => ({
+                    ...prev,
+                    address: e.target.value,
+                  }))
+                }
                 placeholder="Dirección completa"
               />
             </div>
@@ -200,7 +281,10 @@ export default function EditLeaguePage() {
               <Link href={`/superadmin/liga/${leagueId}`}>
                 <Button variant="outline">Cancelar</Button>
               </Link>
-              <Button onClick={handleSaveLeague} disabled={!leagueForm.name || isLoading}>
+              <Button
+                onClick={handleSaveLeague}
+                disabled={!leagueForm.name || isLoading}
+              >
                 {isLoading ? "Guardando..." : "Guardar Cambios"}
               </Button>
             </div>
@@ -208,5 +292,5 @@ export default function EditLeaguePage() {
         </Card>
       </div>
     </div>
-  )
+  );
 }
