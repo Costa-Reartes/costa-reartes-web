@@ -475,8 +475,6 @@ export default function LeagueDetailPage() {
                     <TableCell>{tournament.sportName}</TableCell>
                     <TableCell>
                       {tournament.participantsCount}
-                      {tournament.maxParticipants &&
-                        ` / ${tournament.maxParticipants}`}
                     </TableCell>
                     <TableCell>
                       <Badge
