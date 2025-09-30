@@ -62,7 +62,6 @@ interface Tournament {
     id: string;
     name: string;
   };
-  isActive: boolean;
   createdAt: string;
   currentParticipants: number;
   teams_count: number;

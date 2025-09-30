@@ -27,7 +27,6 @@ interface League {
   address?: string;
   region?: string;
   country?: string;
-  isActive: boolean;
   createdAt: string;
   tournamentsCount: number;
 }

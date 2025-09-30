@@ -26,7 +26,6 @@ interface CreateLeagueDto {
   address?: string;
   region?: string;
   country?: string;
-  isActive?: boolean;
 }
 
 export default function CreateLeaguePage() {
@@ -42,7 +41,6 @@ export default function CreateLeaguePage() {
     address: undefined,
     region: undefined,
     country: undefined,
-    isActive: true,
   });
 
   const [isLoading, setIsLoading] = useState(false);
