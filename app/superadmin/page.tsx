@@ -54,17 +54,17 @@ interface Tournament {
     name: string;
   };
   description?: string;
-  prediction_cost: number;
-  commission_percentage: number;
-  start_date: string; // ISO
-  end_date?: string; // ISO
+  predictionCost: number;
+  commissionPercentage: number;
+  startDate: string; // ISO
+  endDate?: string; // ISO
   status: {
     id: string;
-    name: "UPCOMING" | "ACTIVE" | "FINISHED";
+    name: string;
   };
   isActive: boolean;
   createdAt: string;
-  current_participants: number;
+  currentParticipants: number;
   teams_count: number;
   admins: string[];
 }
@@ -115,7 +115,7 @@ export default function SuperAdminPage() {
   };
 
   const totalParticipants = tournaments.reduce(
-    (sum, t) => sum + t.current_participants,
+    (sum, t) => sum + t.currentParticipants,
     0
   );
 
@@ -307,13 +307,13 @@ export default function SuperAdminPage() {
                           <div>
                             <div className="font-medium">{tournament.name}</div>
                             <div className="text-sm text-gray-500">
-                              ${tournament.prediction_cost} por predicción
+                              ${tournament.predictionCost} por predicción
                             </div>
                           </div>
                         </TableCell>
                         <TableCell>{tournament.league.name}</TableCell>
                         <TableCell>{tournament.sport.name}</TableCell>
-                        <TableCell>{tournament.current_participants}</TableCell>
+                        <TableCell>{tournament.currentParticipants}</TableCell>
                         <TableCell>
                           <Badge
                             variant={
@@ -331,7 +331,7 @@ export default function SuperAdminPage() {
                         </TableCell>
                         <TableCell>
                           {format(
-                            new Date(tournament.start_date),
+                            new Date(tournament.startDate),
                             "dd/MM/yyyy",
                             { locale: es }
                           )}

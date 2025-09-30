@@ -16,19 +16,32 @@ import { ArrowLeft, Building } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
+interface CreateLeagueDto {
+  name: string;
+  description?: string;
+  logoUrl?: string;
+  website?: string;
+  contactEmail?: string;
+  contactPhone?: string;
+  address?: string;
+  region?: string;
+  country?: string;
+  isActive?: boolean;
+}
+
 export default function CreateLeaguePage() {
   const router = useRouter();
 
-  const [leagueForm, setLeagueForm] = useState({
+  const [leagueForm, setLeagueForm] = useState<CreateLeagueDto>({
     name: "",
-    description: "",
-    logoUrl: "",
-    website: "",
-    contactEmail: "",
-    contactPhone: "",
-    address: "",
-    region: "",
-    country: "",
+    description: undefined,
+    logoUrl: undefined,
+    website: undefined,
+    contactEmail: undefined,
+    contactPhone: undefined,
+    address: undefined,
+    region: undefined,
+    country: undefined,
     isActive: true,
   });
 

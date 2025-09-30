@@ -30,7 +30,7 @@ import { ArrowLeft, Edit, Plus, Trash2, Trophy, Users, DollarSign, Calendar } fr
 import { format } from "date-fns"
 import { es } from "date-fns/locale"
 import Link from "next/link"
-import { useParams } from "next/navigation"
+import { useParams, useRouter } from "next/navigation"
 
 // Mock data types
 interface Tournament {
@@ -72,6 +72,7 @@ interface Team {
 export default function TournamentDetailPage() {
   const params = useParams()
   const tournamentId = params.id as string
+  const router = useRouter()
 
   const [tournament, setTournament] = useState<Tournament | null>(null)
   const [teams, setTeams] = useState<Team[]>([])
@@ -197,6 +198,20 @@ export default function TournamentDetailPage() {
     setTeams((prev) => prev.filter((team) => team.id !== id))
   }
 
+  // Tournament handlers
+  const handleEditTournament = () => {
+    router.push(`/superadmin/torneo/${tournamentId}/editar`)
+  }
+
+  const handleDeleteTournament = async () => {
+    // Simulate API call to delete tournament
+    console.log("[v0] Deleting tournament:", tournamentId)
+    // Redirect to league page after deletion
+    if (tournament) {
+      router.push(`/superadmin/liga/${tournament.leagueId}`)
+    }
+  }
+
   if (!tournament) {
     return <div>Cargando...</div>
   }
@@ -297,6 +312,35 @@ export default function TournamentDetailPage() {
           </Card>
         </div>
 
+        {/* Edit and Delete Tournament Buttons */}
+        <div className="flex justify-end space-x-4 mb-6">
+          <Button variant="outline" onClick={handleEditTournament}>
+            <Edit className="h-4 w-4 mr-2" />
+            Editar Torneo
+          </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline">
+                <Trash2 className="h-4 w-4 mr-2" />
+                Eliminar Torneo
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>¿Eliminar torneo?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Esta acción no se puede deshacer. Se eliminará permanentemente el torneo "{tournament.name}" y todos
+                  sus datos asociados.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={handleDeleteTournament}>Eliminar</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </div>
+
         {/* Teams Section */}
         <Card>
           <CardHeader>
@@ -331,7 +375,7 @@ export default function TournamentDetailPage() {
                         <img
                           src={team.logoUrl || "/placeholder.svg"}
                           alt={team.name}
-                          className="h-8 w-8 rounded-full"
+                          className="h-8 w-8 rounded-full object-cover"
                         />
                         <div>
                           <div className="font-medium">{team.name}</div>
