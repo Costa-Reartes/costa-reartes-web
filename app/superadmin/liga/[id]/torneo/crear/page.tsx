@@ -207,228 +207,236 @@ export default function CreateTournamentPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {/* Basic Info */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="name">Nombre del Torneo *</Label>
-                <Input
-                  id="name"
-                  value={formData.name}
-                  onChange={(e) =>
-                    setFormData({ ...formData, name: e.target.value })
-                  }
-                  placeholder="Ej: Fútbol Masculino Primera División"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="sport">Deporte *</Label>
-                <Select
-                  value={formData.sportId}
-                  onValueChange={(value) =>
-                    setFormData({ ...formData, sportId: value })
-                  }
-                >
-                  <SelectTrigger aria-labelledby="sport">
-                    <SelectValue placeholder="Seleccionar deporte" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {sports.map((sport) => (
-                      <SelectItem key={sport.id} value={sport.id}>
-                        {sport.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="description">Descripción</Label>
-              <Textarea
-                id="description"
-                value={formData.description}
-                onChange={(e) =>
-                  setFormData({ ...formData, description: e.target.value })
-                }
-                placeholder="Descripción del torneo"
-                rows={3}
-              />
-            </div>
-
-            {/* Financial Info */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="predictionCost">Costo por Predicción *</Label>
-                <Input
-                  id="predictionCost"
-                  type="number"
-                  min="0"
-                  step="1"
-                  value={formData.predictionCost}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      predictionCost: Number.parseFloat(e.target.value),
-                    })
-                  }
-                  placeholder="100"
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="commission">Porcentaje de Comisión *</Label>
-                <Input
-                  id="commission"
-                  type="number"
-                  min="0"
-                  max="100"
-                  step="5"
-                  value={formData.commissionPercentage}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      commissionPercentage: Number.parseFloat(e.target.value),
-                    })
-                  }
-                  placeholder="10"
-                  required
-                />
-              </div>
-            </div>
-
-            {/* Dates */}
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-2">
-                <Label htmlFor="startDate">Fecha de Inicio *</Label>
-                <Input
-                  id="startDate"
-                  type="date"
-                  value={formData.startDate}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      startDate: e.target.value,
-                    })
-                  }
-                  required
-                />
-              </div>
-
-              <div className="space-y-2">
-                <Label htmlFor="endDate">Fecha de Fin</Label>
-                <Input
-                  id="endDate"
-                  type="date"
-                  value={formData.endDate}
-                  onChange={(e) =>
-                    setFormData({
-                      ...formData,
-                      endDate: e.target.value,
-                    })
-                  }
-                  min={formData.startDate}
-                />
-              </div>
-            </div>
-
-            {/* Admin Selection */}
-            <div className="space-y-2">
-              <Label>Administradores del Torneo</Label>
-              <div className="flex space-x-2">
-                <div className="flex-1 relative">
+            <div className="space-y-6">
+              {/* Basic Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="name">Nombre del Torneo *</Label>
                   <Input
-                    value={searchEmail}
-                    onChange={(e) => setSearchEmail(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === "Enter") {
-                        e.preventDefault();
-                        handleSearchUser();
-                      }
-                    }}
-                    placeholder="Buscar por email o nombre"
+                    id="name"
+                    value={formData.name}
+                    onChange={(e) =>
+                      setFormData({ ...formData, name: e.target.value })
+                    }
+                    placeholder="Ej: Fútbol Masculino Primera División"
+                    required
                   />
-                  <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-                    {searchResult ? (
-                      <div
-                        key={searchResult.id}
-                        className="p-3 hover:bg-gray-50 cursor-pointer flex items-center space-x-3"
-                        onClick={() => handleSelectAdmin(searchResult)}
-                      >
-                        <img
-                          src={searchResult.avatarUrl || "/placeholder.svg"}
-                          alt={searchResult.name}
-                          className="h-8 w-8 rounded-full"
-                        />
-                        <div>
-                          <div className="font-medium">{searchResult.name}</div>
-                          <div className="text-sm text-gray-500">
-                            {searchResult.email}
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="sport">Deporte *</Label>
+                  <Select
+                    value={formData.sportId}
+                    onValueChange={(value) =>
+                      setFormData({ ...formData, sportId: value })
+                    }
+                  >
+                    <SelectTrigger aria-labelledby="sport">
+                      <SelectValue placeholder="Seleccionar deporte" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {sports.map((sport) => (
+                        <SelectItem key={sport.id} value={sport.id}>
+                          {sport.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="description">Descripción</Label>
+                <Textarea
+                  id="description"
+                  value={formData.description}
+                  onChange={(e) =>
+                    setFormData({ ...formData, description: e.target.value })
+                  }
+                  placeholder="Descripción del torneo"
+                  rows={3}
+                />
+              </div>
+
+              {/* Financial Info */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="predictionCost">Costo por Predicción *</Label>
+                  <Input
+                    id="predictionCost"
+                    type="number"
+                    min="0"
+                    step="1"
+                    value={formData.predictionCost}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        predictionCost: Number.parseFloat(e.target.value),
+                      })
+                    }
+                    placeholder="100"
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="commission">Porcentaje de Comisión *</Label>
+                  <Input
+                    id="commission"
+                    type="number"
+                    min="0"
+                    max="100"
+                    step="5"
+                    value={formData.commissionPercentage}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        commissionPercentage: Number.parseFloat(e.target.value),
+                      })
+                    }
+                    placeholder="10"
+                    required
+                  />
+                </div>
+              </div>
+
+              {/* Dates */}
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="startDate">Fecha de Inicio *</Label>
+                  <Input
+                    id="startDate"
+                    type="date"
+                    value={formData.startDate}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        startDate: e.target.value,
+                      })
+                    }
+                    required
+                  />
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="endDate">Fecha de Fin</Label>
+                  <Input
+                    id="endDate"
+                    type="date"
+                    value={formData.endDate}
+                    onChange={(e) =>
+                      setFormData({
+                        ...formData,
+                        endDate: e.target.value,
+                      })
+                    }
+                    min={formData.startDate}
+                  />
+                </div>
+              </div>
+
+              {/* Admin Selection */}
+              <div className="space-y-2">
+                <Label>Administradores del Torneo</Label>
+                <div className="flex space-x-2">
+                  <div className="flex-1 relative">
+                    <Input
+                      value={searchEmail}
+                      onChange={(e) => setSearchEmail(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === "Enter") {
+                          e.preventDefault();
+                          handleSearchUser();
+                        }
+                      }}
+                      placeholder="Buscar por email o nombre"
+                    />
+                    {(searchResult || searchError) && (
+                      <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
+                        {searchResult ? (
+                          <div
+                            key={searchResult.id}
+                            className="p-3 hover:bg-gray-50 cursor-pointer flex items-center space-x-3"
+                            onClick={() => handleSelectAdmin(searchResult)}
+                          >
+                            <img
+                              src={searchResult.avatarUrl || "/placeholder.svg"}
+                              alt={searchResult.name}
+                              className="h-8 w-8 rounded-full"
+                            />
+                            <div>
+                              <div className="font-medium">
+                                {searchResult.name}
+                              </div>
+                              <div className="text-sm text-gray-500">
+                                {searchResult.email}
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                        ) : (
+                          searchError && (
+                            <div className="p-3 text-gray-500">
+                              {searchError}
+                            </div>
+                          )
+                        )}
                       </div>
-                    ) : (
-                      searchError && (
-                        <div className="p-3 text-gray-500">{searchError}</div>
-                      )
                     )}
                   </div>
+                  <Button
+                    type="button"
+                    onClick={handleSearchUser}
+                    disabled={isSearching}
+                  >
+                    <Search className="h-4 w-4" />
+                  </Button>
                 </div>
-                <Button
-                  type="button"
-                  onClick={handleSearchUser}
-                  disabled={isSearching}
-                >
-                  <Search className="h-4 w-4" />
-                </Button>
+
+                {/* Selected Admins */}
+                {selectedAdmins.length > 0 && (
+                  <div className="mt-4 space-y-2">
+                    <Label>Administradores seleccionados:</Label>
+                    <div className="flex flex-wrap gap-2">
+                      {selectedAdmins.map((admin) => (
+                        <Badge
+                          key={admin.id}
+                          variant="secondary"
+                          className="flex items-center space-x-2 px-3 py-1"
+                        >
+                          <img
+                            src={admin.avatarUrl || "/placeholder.svg"}
+                            alt={admin.name}
+                            className="h-5 w-5 rounded-full"
+                          />
+                          <span>{admin.email}</span>
+                          <button
+                            type="button"
+                            onClick={() => handleRemoveAdmin(admin.id)}
+                            className="ml-2 hover:text-red-600"
+                          >
+                            <X className="h-3 w-3" />
+                          </button>
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
 
-              {/* Selected Admins */}
-              {selectedAdmins.length > 0 && (
-                <div className="mt-4 space-y-2">
-                  <Label>Administradores seleccionados:</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {selectedAdmins.map((admin) => (
-                      <Badge
-                        key={admin.id}
-                        variant="secondary"
-                        className="flex items-center space-x-2 px-3 py-1"
-                      >
-                        <img
-                          src={admin.avatarUrl || "/placeholder.svg"}
-                          alt={admin.name}
-                          className="h-5 w-5 rounded-full"
-                        />
-                        <span>{admin.email}</span>
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveAdmin(admin.id)}
-                          className="ml-2 hover:text-red-600"
-                        >
-                          <X className="h-3 w-3" />
-                        </button>
-                      </Badge>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {/* Submit Buttons */}
-            <div className="flex justify-end space-x-4 pt-4">
-              <Link href={`/superadmin/liga/${leagueId}`}>
-                <Button type="button" variant="outline">
-                  Cancelar
+              {/* Submit Buttons */}
+              <div className="flex justify-end space-x-4 pt-4">
+                <Link href={`/superadmin/liga/${leagueId}`}>
+                  <Button type="button" variant="outline">
+                    Cancelar
+                  </Button>
+                </Link>
+                <Button
+                  onClick={handleSaveTournament}
+                  disabled={!isFormValid || isLoading}
+                >
+                  {isLoading ? "Creando..." : "Crear Torneo"}
                 </Button>
-              </Link>
-              <Button
-                onClick={handleSaveTournament}
-                disabled={!isFormValid || isLoading}
-              >
-                {isLoading ? "Creando..." : "Crear Torneo"}
-              </Button>
+              </div>
             </div>
           </CardContent>
         </Card>
