@@ -82,7 +82,7 @@ interface Tournament {
 
 export default function EditTournamentPage() {
   const params = useParams();
-  const tournamentId = params.id as string;
+  const tournamentId = params.tournamentId as string;
   const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(true);
@@ -90,7 +90,6 @@ export default function EditTournamentPage() {
   const [searchError, setSearchError] = useState<string | null>();
   const [searchEmail, setSearchEmail] = useState("");
   const [searchResult, setSearchResult] = useState<User>();
-  const [searchResults, setSearchResults] = useState<User[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   const [formData, setFormData] = useState<UpdateTournamentDto>({
