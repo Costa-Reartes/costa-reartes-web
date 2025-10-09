@@ -38,11 +38,14 @@ import {
   Users,
   DollarSign,
   Calendar,
+  Clock,
+  Target,
 } from "lucide-react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
 
 // Mock data types
 interface User {
@@ -79,6 +82,16 @@ interface Tournament {
   admins: User[];
 }
 
+interface TournamentStats {
+  totalParticipants: number;
+  weeklyGrowth: number;
+  monthlyRevenue: number;
+  revenueGrowth: number;
+  predictionCost: number;
+  nextCloseTime?: string;
+  nextCloseRoundName?: string;
+}
+
 interface Team {
   id: string;
   name: string;
@@ -97,6 +110,8 @@ export default function TournamentDetailPage() {
   const router = useRouter();
 
   const [isLoading, setIsLoading] = useState(true);
+  const [statsData, setStatsData] = useState<TournamentStats>();
+
   const [tournament, setTournament] = useState<Tournament | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
 
@@ -118,6 +133,21 @@ export default function TournamentDetailPage() {
       setTournament(data);
     };
 
+    const fetchStats = async () => {
+      const statsResponse = await fetch(
+        `http://localhost:4000/tournament/${tournamentId}/stats`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        }
+      );
+      const stats: TournamentStats = await statsResponse.json();
+
+      setStatsData(stats);
+    };
+
     const fetchTeams = async () => {
       const res = await fetch(
         `http://localhost:4000/team/tournament/${tournamentId}`,
@@ -134,6 +164,7 @@ export default function TournamentDetailPage() {
     };
 
     fetchTournament();
+    fetchStats();
     fetchTeams();
 
     setIsLoading(false);
@@ -212,74 +243,67 @@ export default function TournamentDetailPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Tournament Stats Cards - same as admin dashboard */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Participantes Totales
-              </CardTitle>
-              <Users className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                {tournament.currentParticipants}
-              </div>
-            </CardContent>
-          </Card>
+           <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Participantes Totales
+                    </CardTitle>
+                    <Users className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      {statsData?.totalParticipants}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      +{statsData?.weeklyGrowth} esta semana
+                    </p>
+                  </CardContent>
+                </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Recaudación Total
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">$10</div>
-              <p className="text-xs text-muted-foreground">
-                Histórico del torneo
-              </p>
-            </CardContent>
-          </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Recaudación Mensual
+                    </CardTitle>
+                    <DollarSign className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      ${statsData?.monthlyRevenue.toLocaleString()}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      +{statsData?.revenueGrowth}% vs mes anterior
+                    </p>
+                  </CardContent>
+                </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">
-                Costo por Predicción
-              </CardTitle>
-              <DollarSign className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-2xl font-bold">
-                ${tournament.predictionCost}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {tournament.commissionPercentage}% comisión
-              </p>
-            </CardContent>
-          </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Costo por Predicción
+                    </CardTitle>
+                    <Target className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <CardContent>
+                    <div className="text-2xl font-bold">
+                      ${statsData?.predictionCost}
+                    </div>
+                    <p className="text-xs text-muted-foreground">por fecha</p>
+                  </CardContent>
+                </Card>
 
-          <Card>
-            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-              <CardTitle className="text-sm font-medium">Período</CardTitle>
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-            </CardHeader>
-            <CardContent>
-              <div className="text-sm font-bold">
-                {format(new Date(tournament.startDate), "dd/MM/yyyy", {
-                  locale: es,
-                })}
-              </div>
-              <p className="text-xs text-muted-foreground">
-                {tournament.endDate
-                  ? `hasta ${format(
-                      new Date(tournament.endDate),
-                      "dd/MM/yyyy",
-                      { locale: es }
-                    )}`
-                  : "Sin fecha fin"}
-              </p>
-            </CardContent>
-          </Card>
+                <Card>
+                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                    <CardTitle className="text-sm font-medium">
+                      Próximo Cierre
+                    </CardTitle>
+                    <Clock className="h-4 w-4 text-muted-foreground" />
+                  </CardHeader>
+                  <NextCloseTimeCard
+                    nextCloseTime={statsData?.nextCloseTime}
+                    nextCloseRoundName={statsData?.nextCloseRoundName}
+                  />{" "}
+                </Card>
         </div>
 
         {/* Edit and Delete Tournament Buttons */}
