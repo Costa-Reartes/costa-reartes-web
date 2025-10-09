@@ -68,8 +68,8 @@ export default function CreateTournamentPage() {
     predictionCost: "",
     commissionPercentage: "",
     startDate: "",
-    endDate: undefined,
-    adminIds: undefined,
+    endDate: "",
+    adminIds: [],
   });
 
   const [selectedAdmins, setSelectedAdmins] = useState<User[]>([]);

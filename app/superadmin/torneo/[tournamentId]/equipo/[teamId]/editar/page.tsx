@@ -1,84 +1,109 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { ArrowLeft } from "lucide-react"
-import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+
+interface Team {
+  id: string;
+  name: string;
+  tournamentId: string;
+  shortName: string;
+  logoUrl: string;
+  city: string;
+  foundedYear: number;
+  stadium: string;
+  isActive: boolean;
+}
 
 interface TeamForm {
-  name: string
-  shortName: string
-  logoUrl: string
-  city: string
-  foundedYear: number
-  stadium: string
+  name: string;
+  tournamentId: string;
+  shortName?: string;
+  logoUrl?: string;
+  city?: string;
+  foundedYear?: number;
+  stadium?: string;
+  isActive?: boolean;
 }
 
 export default function EditTeamPage() {
-  const params = useParams()
-  const tournamentId = params.tournamentId as string
-  const teamId = params.teamId as string
-  const router = useRouter()
+  const params = useParams();
+  const tournamentId = params.tournamentId as string;
+  const teamId = params.teamId as string;
+  const router = useRouter();
 
   const [teamForm, setTeamForm] = useState<TeamForm>({
     name: "",
+    tournamentId,
     shortName: "",
     logoUrl: "",
     city: "",
-    foundedYear: 0,
+    foundedYear: 1800,
     stadium: "",
-  })
+  });
 
-  const [isLoading, setIsLoading] = useState(true)
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const fetchTeam = async () => {
-      setIsLoading(true)
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      setIsLoading(true);
+      const res = await fetch(`http://localhost:4000/team/${teamId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      });
+      const data: Team = await res.json();
 
-      // Mock data
-      const mockTeam: TeamForm = {
-        name: "Club Atlético Boca Juniors",
-        shortName: "CABJ",
-        logoUrl: "/club-central.jpg",
-        city: "Buenos Aires",
-        foundedYear: 1905,
-        stadium: "La Bombonera",
-      }
+      setTeamForm({
+        name: data.name,
+        tournamentId,
+        shortName: data.shortName,
+        logoUrl: data.logoUrl,
+        city: data.city,
+        foundedYear: 1800,
+        stadium: data.stadium,
+      });
+      setIsLoading(false);
+    };
 
-      setTeamForm(mockTeam)
-      setIsLoading(false)
-    }
+    fetchTeam();
+  }, [teamId]);
 
-    fetchTeam()
-  }, [teamId])
+  const handleSaveTeam = async () => {
+    setIsSubmitting(true);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
+      await fetch(`http://localhost:4000/team/${teamId}`, {
+        method: "PATCH",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+        body: JSON.stringify(teamForm),
+      });
 
-    // Simulate API call
-    console.log("[v0] Updating equipo:", {
-      teamId,
-      ...teamForm,
-    })
-
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    setIsSubmitting(false)
-    router.push(`/superadmin/torneo/${tournamentId}/equipo/${teamId}`)
-  }
+    setIsSubmitting(false);
+    router.push(`/superadmin/torneo/${tournamentId}`)
+  };
 
   if (isLoading) {
-    return <div>Cargando...</div>
+    return <div>Cargando...</div>;
   }
 
   return (
@@ -104,7 +129,7 @@ export default function EditTeamPage() {
             <CardDescription>Modifica los datos del equipo</CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">
@@ -112,8 +137,10 @@ export default function EditTeamPage() {
                   </Label>
                   <Input
                     id="name"
-                    value={teamForm.name}
-                    onChange={(e) => setTeamForm((prev) => ({ ...prev, name: e.target.value }))}
+                    value={teamForm.name || ""}
+                    onChange={(e) =>
+                      setTeamForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
                     placeholder="Ej: Club Atlético Boca Juniors"
                     required
                   />
@@ -123,7 +150,7 @@ export default function EditTeamPage() {
                   <Label htmlFor="shortName">Nombre Corto</Label>
                   <Input
                     id="shortName"
-                    value={teamForm.shortName}
+                    value={teamForm.shortName || ""}
                     onChange={(e) =>
                       setTeamForm((prev) => ({
                         ...prev,
@@ -138,7 +165,7 @@ export default function EditTeamPage() {
                   <Label htmlFor="logoUrl">URL del Logo</Label>
                   <Input
                     id="logoUrl"
-                    value={teamForm.logoUrl}
+                    value={teamForm.logoUrl || ""}
                     onChange={(e) =>
                       setTeamForm((prev) => ({
                         ...prev,
@@ -149,13 +176,15 @@ export default function EditTeamPage() {
                   />
                   {teamForm.logoUrl && (
                     <div className="mt-2">
-                      <p className="text-sm text-gray-500 mb-2">Vista previa:</p>
+                      <p className="text-sm text-gray-500 mb-2">
+                        Vista previa:
+                      </p>
                       <img
                         src={teamForm.logoUrl || "/placeholder.svg"}
                         alt="Preview del logo"
                         className="h-16 w-16 rounded-full object-cover border-2 border-gray-200"
                         onError={(e) => {
-                          e.currentTarget.src = "/placeholder.svg"
+                          e.currentTarget.src = "/placeholder.svg";
                         }}
                       />
                     </div>
@@ -166,8 +195,10 @@ export default function EditTeamPage() {
                   <Label htmlFor="city">Ciudad</Label>
                   <Input
                     id="city"
-                    value={teamForm.city}
-                    onChange={(e) => setTeamForm((prev) => ({ ...prev, city: e.target.value }))}
+                    value={teamForm.city || ""}
+                    onChange={(e) =>
+                      setTeamForm((prev) => ({ ...prev, city: e.target.value }))
+                    }
                     placeholder="Ej: Buenos Aires"
                   />
                 </div>
@@ -183,7 +214,9 @@ export default function EditTeamPage() {
                     onChange={(e) =>
                       setTeamForm((prev) => ({
                         ...prev,
-                        foundedYear: e.target.value ? Number.parseInt(e.target.value) : 0,
+                        foundedYear: e.target.value
+                          ? Number.parseInt(e.target.value)
+                          : 0,
                       }))
                     }
                     placeholder="Ej: 1905"
@@ -194,7 +227,7 @@ export default function EditTeamPage() {
                   <Label htmlFor="stadium">Estadio</Label>
                   <Input
                     id="stadium"
-                    value={teamForm.stadium}
+                    value={teamForm.stadium || ""}
                     onChange={(e) =>
                       setTeamForm((prev) => ({
                         ...prev,
@@ -207,19 +240,24 @@ export default function EditTeamPage() {
               </div>
 
               <div className="flex justify-end space-x-4">
-                <Link href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}`}>
+                <Link
+                  href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}`}
+                >
                   <Button type="button" variant="outline">
                     Cancelar
                   </Button>
                 </Link>
-                <Button type="submit" disabled={!teamForm.name || isSubmitting}>
+                <Button
+                  onClick={handleSaveTeam}
+                  disabled={!teamForm.name || isSubmitting}
+                >
                   {isSubmitting ? "Guardando..." : "Guardar Cambios"}
                 </Button>
               </div>
-            </form>
+            </div>
           </CardContent>
         </Card>
       </div>
     </div>
-  )
+  );
 }

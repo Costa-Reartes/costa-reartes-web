@@ -33,14 +33,14 @@ export default function CreateLeaguePage() {
 
   const [leagueForm, setLeagueForm] = useState<CreateLeagueDto>({
     name: "",
-    description: undefined,
-    logoUrl: undefined,
-    website: undefined,
-    contactEmail: undefined,
-    contactPhone: undefined,
-    address: undefined,
-    region: undefined,
-    country: undefined,
+    description: "",
+    logoUrl: "",
+    website: "",
+    contactEmail: "",
+    contactPhone: "",
+    address: "",
+    region: "",
+    country: "",
   });
 
   const [isLoading, setIsLoading] = useState(false);

@@ -1,9 +1,15 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,75 +20,70 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
   AlertDialogTrigger,
-} from "@/components/ui/alert-dialog"
-import { ArrowLeft, Edit, Trash2 } from "lucide-react"
-import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+} from "@/components/ui/alert-dialog";
+import { ArrowLeft, Edit, Trash2 } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 
 interface Team {
-  id: string
-  name: string
-  tournamentId: string
-  shortName: string
-  logoUrl: string
-  city: string
-  foundedYear: number
-  stadium: string
-  isActive: boolean
-  createdAt: string
-  updatedAt: string
+  name: string;
+  id: string;
+  tournamentId: string;
+  shortName: string;
+  logoUrl: string;
+  city: string;
+  foundedYear: number;
+  stadium: string;
+  isActive: boolean;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export default function TeamDetailPage() {
-  const params = useParams()
-  const tournamentId = params.tournamentId as string
-  const teamId = params.teamId as string
-  const router = useRouter()
+  const params = useParams();
+  const tournamentId = params.tournamentId as string;
+  const teamId = params.teamId as string;
+  const router = useRouter();
 
-  const [team, setTeam] = useState<Team | null>(null)
-  const [isLoading, setIsLoading] = useState(true)
+  const [team, setTeam] = useState<Team | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     const fetchTeam = async () => {
-      setIsLoading(true)
-      // Simulate API call
-      await new Promise((resolve) => setTimeout(resolve, 500))
+      setIsLoading(true);
+      const res = await fetch(`http://localhost:4000/team/${teamId}`, {
+        method: "GET",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      });
+      const data: Team = await res.json();
 
-      // Mock data
-      const mockTeam: Team = {
-        id: teamId,
-        name: "Club Atlético Boca Juniors",
-        tournamentId: tournamentId,
-        shortName: "CABJ",
-        logoUrl: "/club-central.jpg",
-        city: "Buenos Aires",
-        foundedYear: 1905,
-        stadium: "La Bombonera",
-        isActive: true,
-        createdAt: new Date().toISOString(),
-        updatedAt: new Date().toISOString(),
-      }
+      setTeam(data);
+      setIsLoading(false);
+    };
 
-      setTeam(mockTeam)
-      setIsLoading(false)
-    }
-
-    fetchTeam()
-  }, [teamId, tournamentId])
+    fetchTeam();
+  }, [teamId, tournamentId]);
 
   const handleDeleteTeam = async () => {
-    console.log("[v0] Deleting team:", teamId)
-    // Simulate API call
-    await new Promise((resolve) => setTimeout(resolve, 500))
-    router.push(`/superadmin/torneo/${tournamentId}`)
-  }
+    await fetch(`http://localhost:4000/team/${teamId}`, {
+      method: "DELETE",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      },
+    });
+    router.push(`/superadmin/torneo/${tournamentId}`);
+  };
 
   if (isLoading) {
-    return <div>Cargando...</div>
+    return <div>Cargando...</div>;
   }
 
   if (!team) {
-    return <div>Equipo no encontrado</div>
+    return <div>Equipo no encontrado</div>;
   }
 
   return (
@@ -105,12 +106,16 @@ export default function TeamDetailPage() {
                   className="h-12 w-12 rounded-full object-cover border-2 border-gray-200"
                 />
                 <div>
-                  <span className="text-2xl font-bold text-gray-900">{team.name}</span>
+                  <span className="text-2xl font-bold text-gray-900">
+                    {team.name}
+                  </span>
                   <p className="text-sm text-gray-500">{team.shortName}</p>
                 </div>
               </div>
             </div>
-            <Badge variant={team.isActive ? "default" : "secondary"}>{team.isActive ? "Activo" : "Inactivo"}</Badge>
+            <Badge variant={team.isActive ? "default" : "secondary"}>
+              {team.isActive ? "Activo" : "Inactivo"}
+            </Badge>
           </div>
         </div>
       </header>
@@ -118,7 +123,9 @@ export default function TeamDetailPage() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {/* Action Buttons */}
         <div className="flex justify-end space-x-4 mb-6">
-          <Link href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}/editar`}>
+          <Link
+            href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}/editar`}
+          >
             <Button variant="outline">
               <Edit className="h-4 w-4 mr-2" />
               Editar Equipo
@@ -135,13 +142,15 @@ export default function TeamDetailPage() {
               <AlertDialogHeader>
                 <AlertDialogTitle>¿Eliminar equipo?</AlertDialogTitle>
                 <AlertDialogDescription>
-                  Esta acción no se puede deshacer. Se eliminará permanentemente el equipo "{team.name}" y todos sus
-                  datos asociados.
+                  Esta acción no se puede deshacer. Se eliminará permanentemente
+                  el equipo "{team.name}" y todos sus datos asociados.
                 </AlertDialogDescription>
               </AlertDialogHeader>
               <AlertDialogFooter>
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                <AlertDialogAction onClick={handleDeleteTeam}>Eliminar</AlertDialogAction>
+                <AlertDialogAction onClick={handleDeleteTeam}>
+                  Eliminar
+                </AlertDialogAction>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
@@ -156,11 +165,15 @@ export default function TeamDetailPage() {
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <p className="text-sm font-medium text-gray-500">Nombre Completo</p>
+                <p className="text-sm font-medium text-gray-500">
+                  Nombre Completo
+                </p>
                 <p className="text-lg font-semibold">{team.name}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Nombre Corto</p>
+                <p className="text-sm font-medium text-gray-500">
+                  Nombre Corto
+                </p>
                 <p className="text-lg font-semibold">{team.shortName}</p>
               </div>
               <div>
@@ -168,7 +181,9 @@ export default function TeamDetailPage() {
                 <p className="text-lg font-semibold">{team.city}</p>
               </div>
               <div>
-                <p className="text-sm font-medium text-gray-500">Año de Fundación</p>
+                <p className="text-sm font-medium text-gray-500">
+                  Año de Fundación
+                </p>
                 <p className="text-lg font-semibold">{team.foundedYear}</p>
               </div>
             </CardContent>
@@ -186,7 +201,9 @@ export default function TeamDetailPage() {
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500">Estado</p>
-                <Badge variant={team.isActive ? "default" : "secondary"}>{team.isActive ? "Activo" : "Inactivo"}</Badge>
+                <Badge variant={team.isActive ? "default" : "secondary"}>
+                  {team.isActive ? "Activo" : "Inactivo"}
+                </Badge>
               </div>
               <div>
                 <p className="text-sm font-medium text-gray-500 mb-2">Logo</p>
@@ -201,5 +218,5 @@ export default function TeamDetailPage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

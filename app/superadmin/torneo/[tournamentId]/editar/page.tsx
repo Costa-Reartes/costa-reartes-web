@@ -99,7 +99,7 @@ export default function EditTournamentPage() {
     predictionCost: 0,
     commissionPercentage: 0,
     startDate: "",
-    endDate: undefined,
+    endDate: "",
     adminIds: [],
   });
 
@@ -336,12 +336,12 @@ export default function EditTournamentPage() {
                     id="predictionCost"
                     type="number"
                     min="0"
-                    step="0.01"
-                    value={formData.predictionCost}
+                    step="1"
+                    value={formData.predictionCost || ""}
                     onChange={(e) =>
-                      setFormData({
+                          setFormData({
                         ...formData,
-                        predictionCost: Number.parseFloat(e.target.value) || 0,
+                        predictionCost: Number.parseFloat(e.target.value),
                       })
                     }
                     placeholder="100"
@@ -356,13 +356,12 @@ export default function EditTournamentPage() {
                     type="number"
                     min="0"
                     max="100"
-                    step="0.1"
+                    step="5"
                     value={formData.commissionPercentage}
                     onChange={(e) =>
                       setFormData({
                         ...formData,
-                        commissionPercentage:
-                          Number.parseFloat(e.target.value) || 0,
+                        commissionPercentage: Number.parseFloat(e.target.value),
                       })
                     }
                     placeholder="10"
@@ -391,7 +390,7 @@ export default function EditTournamentPage() {
                   <Input
                     id="endDate"
                     type="date"
-                    value={formData.endDate?.split("T")[0]}
+                    value={formData.endDate?.split("T")[0] || ""}
                     onChange={(e) =>
                       setFormData({ ...formData, endDate: e.target.value })
                     }

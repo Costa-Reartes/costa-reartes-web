@@ -1,57 +1,64 @@
-"use client"
+"use client";
 
-import type React from "react"
+import type React from "react";
 
-import { useState } from "react"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { ArrowLeft } from "lucide-react"
-import Link from "next/link"
-import { useParams, useRouter } from "next/navigation"
+import { useState } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { ArrowLeft } from "lucide-react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
 
 interface TeamForm {
-  name: string
-  shortName: string
-  logoUrl: string
-  city: string
-  foundedYear: number
-  stadium: string
+  name: string;
+  tournamentId: string;
+  shortName: string;
+  logoUrl: string;
+  city: string;
+  foundedYear: number;
+  stadium: string;
 }
 
 export default function CreateTeamPage() {
-  const params = useParams()
-  const tournamentId = params.tournamentId as string
-  const router = useRouter()
+  const params = useParams();
+  const tournamentId = params.tournamentId as string;
+  const router = useRouter();
 
   const [teamForm, setTeamForm] = useState<TeamForm>({
     name: "",
+    tournamentId,
     shortName: "",
     logoUrl: "",
     city: "",
-    foundedYear: 0,
+    foundedYear: 1800,
     stadium: "",
-  })
+  });
 
-  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setIsSubmitting(true)
+  const handleSaveTeam = async () => {
+    setIsSubmitting(true);
 
-    // Simulate API call
-    console.log("[v0] Creating team:", {
-      ...teamForm,
-      tournamentId,
-    })
+    await fetch("http://localhost:4000/team", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      },
+      body: JSON.stringify(teamForm),
+    });
 
-    // Simulate delay
-    await new Promise((resolve) => setTimeout(resolve, 1000))
-
-    setIsSubmitting(false)
+    setIsSubmitting(false);
     router.push(`/superadmin/torneo/${tournamentId}`)
-  }
+  };
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -73,10 +80,12 @@ export default function CreateTeamPage() {
         <Card>
           <CardHeader>
             <CardTitle>Crear Nuevo Equipo</CardTitle>
-            <CardDescription>Completa los datos para crear un nuevo equipo en el torneo</CardDescription>
+            <CardDescription>
+              Completa los datos para crear un nuevo equipo en el torneo
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">
@@ -85,7 +94,9 @@ export default function CreateTeamPage() {
                   <Input
                     id="name"
                     value={teamForm.name}
-                    onChange={(e) => setTeamForm((prev) => ({ ...prev, name: e.target.value }))}
+                    onChange={(e) =>
+                      setTeamForm((prev) => ({ ...prev, name: e.target.value }))
+                    }
                     placeholder="Ej: Club Atlético Boca Juniors"
                     required
                   />
@@ -121,13 +132,15 @@ export default function CreateTeamPage() {
                   />
                   {teamForm.logoUrl && (
                     <div className="mt-2">
-                      <p className="text-sm text-gray-500 mb-2">Vista previa:</p>
+                      <p className="text-sm text-gray-500 mb-2">
+                        Vista previa:
+                      </p>
                       <img
                         src={teamForm.logoUrl || "/placeholder.svg"}
                         alt="Preview del logo"
                         className="h-16 w-16 rounded-full object-cover border-2 border-gray-200"
                         onError={(e) => {
-                          e.currentTarget.src = "/placeholder.svg"
+                          e.currentTarget.src = "/placeholder.svg";
                         }}
                       />
                     </div>
@@ -139,7 +152,9 @@ export default function CreateTeamPage() {
                   <Input
                     id="city"
                     value={teamForm.city}
-                    onChange={(e) => setTeamForm((prev) => ({ ...prev, city: e.target.value }))}
+                    onChange={(e) =>
+                      setTeamForm((prev) => ({ ...prev, city: e.target.value }))
+                    }
                     placeholder="Ej: Buenos Aires"
                   />
                 </div>
@@ -155,7 +170,9 @@ export default function CreateTeamPage() {
                     onChange={(e) =>
                       setTeamForm((prev) => ({
                         ...prev,
-                        foundedYear: e.target.value ? Number.parseInt(e.target.value) : 0,
+                        foundedYear: e.target.value
+                          ? Number.parseInt(e.target.value)
+                          : 0,
                       }))
                     }
                     placeholder="Ej: 1905"
@@ -184,14 +201,17 @@ export default function CreateTeamPage() {
                     Cancelar
                   </Button>
                 </Link>
-                <Button type="submit" disabled={!teamForm.name || isSubmitting}>
+                <Button
+                  onClick={handleSaveTeam}
+                  disabled={!teamForm.name || isSubmitting}
+                >
                   {isSubmitting ? "Creando..." : "Crear Equipo"}
                 </Button>
               </div>
-            </form>
+            </div>
           </CardContent>
         </Card>
       </div>
     </div>
-  )
+  );
 }
