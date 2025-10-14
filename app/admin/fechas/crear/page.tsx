@@ -43,9 +43,18 @@ type Match = {
 };
 
 type Team = {
-  id: string;
-  name: string;
-};
+    name: string;
+    id: string;
+    tournamentId: string;
+    shortName: string;
+    logoUrl: string;
+    city: string;
+    foundedYear: number;
+    stadium: string;
+    isDeleted: boolean;
+    createdAt: Date;
+    updatedAt: Date;
+}
 
 export default function CreateEditRoundPage() {
   const router = useRouter();
@@ -76,19 +85,20 @@ export default function CreateEditRoundPage() {
   useEffect(() => {
     const fetchTeams = async () => {
       setLoading(true);
-      // Simular API call
-      await new Promise((resolve) => setTimeout(resolve, 1000));
+      
+       const teamsResponse = await fetch(
+      `http://localhost:4000/team/tournament/${tournamentId}`,
+      {
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      }
+    );
 
-      const teams = [
-        { id: "river", name: "River Plate" },
-        { id: "boca", name: "Boca Juniors" },
-        { id: "racing", name: "Racing Club" },
-        { id: "independiente", name: "Independiente" },
-        { id: "san-lorenzo", name: "San Lorenzo" },
-        { id: "huracan", name: "Huracán" },
-        { id: "estudiantes", name: "Estudiantes" },
-        { id: "gimnasia", name: "Gimnasia" },
-      ];
+    const teams = await teamsResponse.json();
+
+    
 
       setAllTeams(teams);
       setLoading(false);

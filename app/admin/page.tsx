@@ -197,9 +197,7 @@ export default function AdminDashboard() {
         },
       }
     );
-    const stats = await statsResponse.json();
-
-    console.log("Fetched stats:", stats);
+    const stats: TournamentStats = await statsResponse.json();
 
     setStatsData(stats);
 
@@ -229,9 +227,10 @@ export default function AdminDashboard() {
 
   const fetchTeams = async (tournamentId: string) => {
     if (teamsData && teamsData.length > 0) return; // Ya tiene data
+    
     setIsLoadingTeams(true);
     const teamsResponse = await fetch(
-      `http://localhost:4000/tournament/${tournamentId}/team-standings`,
+      `http://localhost:4000/team/tournament/${tournamentId}/standings`,
       {
         headers: {
           "Content-Type": "application/json",
