@@ -35,11 +35,8 @@ import {
   DollarSign,
   Target,
   Edit,
-  Eye,
   BarChart3,
   Clock,
-  Upload,
-  Save,
   Loader2,
 } from "lucide-react";
 import { useState, useEffect } from "react";
@@ -63,22 +60,43 @@ interface TournamentStats {
 }
 
 enum RoundStatus {
-  PENDING = "PENDING",
+  UPCOMING = "UPCOMING",
   COMPLETED = "COMPLETED",
   IN_PROGRESS = "IN_PROGRESS",
+  PREDICTION_OPEN = "PREDICTION_OPEN",
 }
-interface TournamentRound {
+
+interface Match {
   id: string;
+  homeTeam: {
+    id: string;
+    name: string;
+    logoUrl?: string;
+  };
+  awayTeam: {
+    id: string;
+    name: string;
+    logoUrl?: string;
+  };
+  matchDate: Date;
+  homeScore?: number;
+  awayScore?: number;
+}
+
+interface RoundDetail {
+  id: string;
+  roundNumber: number;
   name: string;
-  status: RoundStatus;
-  matches: number;
+  matches: Match[];
   predictions: number;
-  closeDate?: string;
-  revenue?: number;
-  startDate?: string;
-  endDate?: string;
-  distributed?: number;
-  winners?: number;
+  revenue: number;
+  distributed: number;
+  winners: number;
+  firstMatchAt?: Date;
+  lastMatchAt?: Date;
+  predictionStartAt?: Date;
+  predictionCloseAt: Date;
+  status: RoundStatus;
 }
 
 interface TeamStanding {
@@ -143,7 +161,7 @@ export default function AdminDashboard() {
   const [isLoadingReports, setIsLoadingReports] = useState(false);
 
   const [statsData, setStatsData] = useState<TournamentStats>();
-  const [roundsData, setRoundsData] = useState<TournamentRound[]>([]);
+  const [roundsData, setRoundsData] = useState<RoundDetail[]>([]);
   const [teamsData, setTeamsData] = useState<TeamStanding[]>([]);
   const [usersData, setUsersData] = useState<UserLeaderboardEntry[]>([]);
   const [reportsSummary, setReportsSummary] =
@@ -209,7 +227,7 @@ export default function AdminDashboard() {
     setIsLoadingRounds(true);
 
     const roundsResponse = await fetch(
-      `http://localhost:4000/tournament/${tournamentId}/rounds`,
+      `http://localhost:4000/round/tournament/${tournamentId}`,
       {
         headers: {
           "Content-Type": "application/json",
@@ -227,7 +245,7 @@ export default function AdminDashboard() {
 
   const fetchTeams = async (tournamentId: string) => {
     if (teamsData && teamsData.length > 0) return; // Ya tiene data
-    
+
     setIsLoadingTeams(true);
     const teamsResponse = await fetch(
       `http://localhost:4000/team/tournament/${tournamentId}/standings`,
@@ -488,7 +506,7 @@ export default function AdminDashboard() {
                       {selectedTournamentInfo?.tournamentName}
                     </h2>
                     <Link
-                      href={`/admin/fechas/crear?tournamentId=${selectedTournament}`}
+                      href={`/admin/fecha/crear?tournamentId=${selectedTournament}`}
                     >
                       <Button>
                         <Plus className="h-4 w-4 mr-2" />
@@ -505,179 +523,129 @@ export default function AdminDashboard() {
                       </div>
                     </div>
                   ) : (
-                    <div className="space-y-4">
+                    <div>
                       {roundsData.map((round) => (
-                        <Card
+                        <Link
                           key={round.id}
-                          className={
-                            round.status === RoundStatus.IN_PROGRESS
-                              ? "border-green-200 bg-green-50"
-                              : round.status === RoundStatus.COMPLETED
-                              ? "border-gray-200 bg-gray-50"
-                              : ""
-                          }
+                          href={`/admin/fecha/${round.id}?tournamentId=${selectedTournament}`}
+                          className="block mb-6 last:mb-0"
                         >
-                          <CardHeader>
-                            <div className="flex justify-between items-center">
-                              <div>
-                                <CardTitle className="text-lg">
-                                  {round.name} -{" "}
-                                  {round.status === RoundStatus.IN_PROGRESS
-                                    ? "Abierta"
-                                    : round.status === RoundStatus.PENDING
-                                    ? "Programada"
-                                    : "Cerrada"}
-                                </CardTitle>
-                                <CardDescription>
-                                  {round.matches} partidos •{" "}
-                                  {round.status === RoundStatus.IN_PROGRESS
-                                    ? `Cierra: ${round.closeDate}`
-                                    : round.status === RoundStatus.PENDING
-                                    ? `Inicia: ${round.startDate}`
-                                    : `Finalizada: ${round.endDate}`}
-                                </CardDescription>
-                              </div>
-                              <div className="flex items-center gap-2">
+                          <Card
+                            className={`cursor-pointer transition-all hover:shadow-md ${
+                              round.status === "IN_PROGRESS"
+                                ? "border-green-200 bg-green-50 hover:bg-green-100"
+                                : round.status === "COMPLETED"
+                                ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                                : "hover:bg-gray-50"
+                            }`}
+                          >
+                            <CardHeader>
+                              <div className="flex justify-between items-center">
+                                <div>
+                                  <CardTitle className="text-lg">
+                                    {round.name}
+                                  </CardTitle>
+                                  <CardDescription>
+                                    {round.matches.length} partidos •{" "}
+                                    {round.status === "UPCOMING" &&
+                                    round.predictionStartAt
+                                      ? `Predicciones abren: ${new Date(
+                                          round.predictionStartAt
+                                        ).toLocaleDateString("es-AR", {
+                                          day: "numeric",
+                                          month: "long",
+                                          year: "numeric",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })}`
+                                      : round.status === "PREDICTION_OPEN"
+                                      ? `Cierre de predicciones: ${new Date(
+                                          round.predictionCloseAt
+                                        ).toLocaleDateString("es-AR", {
+                                          day: "numeric",
+                                          month: "long",
+                                          year: "numeric",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })}`
+                                      : round.status === "IN_PROGRESS" &&
+                                        round.firstMatchAt
+                                      ? `En curso: ${new Date(
+                                          round.firstMatchAt
+                                        ).toLocaleDateString("es-AR", {
+                                          day: "numeric",
+                                          month: "long",
+                                          year: "numeric",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })} - ${new Date(
+                                          round.lastMatchAt!
+                                        ).toLocaleDateString("es-AR", {
+                                          day: "numeric",
+                                          month: "long",
+                                          year: "numeric",
+                                          hour: "2-digit",
+                                          minute: "2-digit",
+                                        })}`
+                                      : round.status === "COMPLETED" &&
+                                        round.lastMatchAt
+                                      ? `Finalizada: ${new Date(
+                                          round.lastMatchAt
+                                        ).toLocaleDateString("es-AR", {
+                                          day: "numeric",
+                                          month: "long",
+                                          year: "numeric",
+                                        })}`
+                                      : ""}
+                                  </CardDescription>
+                                </div>
                                 <Badge
                                   variant={
-                                    round.status === RoundStatus.IN_PROGRESS
+                                    round.status === "IN_PROGRESS"
                                       ? "default"
-                                      : round.status === RoundStatus.PENDING
+                                      : round.status === "UPCOMING" ||
+                                        round.status === "PREDICTION_OPEN"
                                       ? "outline"
                                       : "secondary"
                                   }
                                   className={
-                                    round.status === RoundStatus.IN_PROGRESS
+                                    round.status === "IN_PROGRESS"
                                       ? "bg-green-600"
                                       : ""
                                   }
                                 >
-                                  {round.status === RoundStatus.IN_PROGRESS
-                                    ? "Abierta"
-                                    : round.status === RoundStatus.PENDING
+                                  {round.status === "IN_PROGRESS"
+                                    ? "En Curso"
+                                    : round.status === "PREDICTION_OPEN"
+                                    ? "Predicciones Abiertas"
+                                    : round.status === "UPCOMING"
                                     ? "Programada"
                                     : "Cerrada"}
                                 </Badge>
-                                {(round.status === RoundStatus.IN_PROGRESS ||
-                                  round.status === RoundStatus.PENDING) && (
-                                  <Link
-                                    href={`/admin/fechas/crear?edit=true&roundId=${round.id}&tournamentId=${selectedTournament}`}
-                                  >
-                                    <Button variant="outline" size="sm">
-                                      <Edit className="h-4 w-4 mr-1" />
-                                      Editar
-                                    </Button>
-                                  </Link>
-                                )}
-                                {round.status === RoundStatus.IN_PROGRESS && (
-                                  <Dialog
-                                    open={isResultsModalOpen}
-                                    onOpenChange={setIsResultsModalOpen}
-                                  >
-                                    <DialogTrigger asChild>
-                                      <Button size="sm">
-                                        <Upload className="h-4 w-4 mr-1" />
-                                        Cargar Resultados
-                                      </Button>
-                                    </DialogTrigger>
-                                    <DialogContent className="sm:max-w-[600px]">
-                                      <DialogHeader>
-                                        <DialogTitle>
-                                          Cargar Resultados - {round.name}
-                                        </DialogTitle>
-                                        <DialogDescription>
-                                          Ingresa los resultados de todos los
-                                          partidos
-                                        </DialogDescription>
-                                      </DialogHeader>
-                                      <div className="space-y-4 py-4">
-                                        {[
-                                          {
-                                            home: "River Plate",
-                                            away: "Boca Juniors",
-                                            homeScore: "",
-                                            awayScore: "",
-                                          },
-                                          {
-                                            home: "Racing Club",
-                                            away: "Independiente",
-                                            homeScore: "2",
-                                            awayScore: "0",
-                                          },
-                                          {
-                                            home: "San Lorenzo",
-                                            away: "Huracán",
-                                            homeScore: "",
-                                            awayScore: "",
-                                          },
-                                        ].map((match, index) => (
-                                          <div
-                                            key={index}
-                                            className="grid grid-cols-7 gap-2 items-center p-3 border rounded"
-                                          >
-                                            <div className="col-span-2 text-right font-medium">
-                                              {match.home}
-                                            </div>
-                                            <Input
-                                              type="number"
-                                              min="0"
-                                              max="10"
-                                              defaultValue={match.homeScore}
-                                              placeholder="0"
-                                              className="text-center"
-                                            />
-                                            <div className="text-center">-</div>
-                                            <Input
-                                              type="number"
-                                              min="0"
-                                              max="10"
-                                              defaultValue={match.awayScore}
-                                              placeholder="0"
-                                              className="text-center"
-                                            />
-                                            <div className="col-span-2 font-medium">
-                                              {match.away}
-                                            </div>
-                                          </div>
-                                        ))}
-                                      </div>
-                                      <div className="flex gap-2">
-                                        <Button className="flex-1">
-                                          <Save className="h-4 w-4 mr-2" />
-                                          Guardar Resultados
-                                        </Button>
-                                        <Button variant="destructive" disabled>
-                                          Cerrar Fecha
-                                        </Button>
-                                      </div>
-                                    </DialogContent>
-                                  </Dialog>
-                                )}
-                                {round.status === RoundStatus.COMPLETED && (
-                                  <Button variant="outline" size="sm" disabled>
-                                    <Eye className="h-4 w-4 mr-1" />
-                                    Ver Resultados
-                                  </Button>
-                                )}
                               </div>
-                            </div>
-                          </CardHeader>
-                          <CardContent>
-                            <div className="text-sm text-gray-600">
-                              {round.status === RoundStatus.IN_PROGRESS
-                                ? `${
-                                    round.predictions
-                                  } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
-                                : round.status === RoundStatus.PENDING
-                                ? `${round.predictions} predicciones • Se abre automáticamente`
-                                : `${
-                                    round.predictions
-                                  } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
-                                    round.winners
-                                  } ganadores`}
-                            </div>
-                          </CardContent>
-                        </Card>
+                            </CardHeader>
+
+                            <CardContent>
+                              <div className="text-sm text-gray-600">
+                                {round.status === "PREDICTION_OPEN"
+                                  ? `${
+                                      round.predictions
+                                    } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
+                                  : round.status === "IN_PROGRESS"
+                                  ? `${
+                                      round.predictions
+                                    } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
+                                  : round.status === "UPCOMING"
+                                  ? `${round.predictions} predicciones • Se abre automáticamente`
+                                  : `${
+                                      round.predictions
+                                    } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
+                                      round.winners
+                                    } ganadores`}
+                              </div>
+                            </CardContent>
+                          </Card>
+                        </Link>
                       ))}
                     </div>
                   )}
@@ -1036,7 +1004,7 @@ export default function AdminDashboard() {
                                     variant={
                                       report.status === RoundStatus.IN_PROGRESS
                                         ? "default"
-                                        : report.status === RoundStatus.PENDING
+                                        : report.status === RoundStatus.UPCOMING
                                         ? "outline"
                                         : "secondary"
                                     }
@@ -1048,7 +1016,7 @@ export default function AdminDashboard() {
                                   >
                                     {report.status === RoundStatus.IN_PROGRESS
                                       ? "Abierta"
-                                      : report.status === RoundStatus.PENDING
+                                      : report.status === RoundStatus.UPCOMING
                                       ? "Programada"
                                       : "Cerrada"}
                                   </Badge>
