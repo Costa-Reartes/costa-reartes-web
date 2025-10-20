@@ -11,7 +11,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Edit, Upload, Eye, Loader2 } from "lucide-react";
+import { ArrowLeft, Edit, Upload, Eye, Loader2, CalendarIcon } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useSearchParams } from "next/navigation";
@@ -24,6 +24,8 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
+import { format } from "date-fns";
+import { es } from "date-fns/locale";
 
 enum RoundStatus {
   UPCOMING = "UPCOMING",
@@ -225,7 +227,6 @@ export default function FechaDetailPage() {
             </div>
 
             <div className="flex gap-2">
-              {roundData.status !== RoundStatus.COMPLETED && (
                 <Link
                   href={`/admin/fecha/${roundId}/editar?tournamentId=${tournamentId}`}
                 >
@@ -234,7 +235,6 @@ export default function FechaDetailPage() {
                     Editar Fecha
                   </Button>
                 </Link>
-              )}
             </div>
           </div>
 
@@ -248,9 +248,9 @@ export default function FechaDetailPage() {
               <CardContent>
                 <p className="text-lg font-semibold">
                   {roundData.predictionStartAt
-                    ? new Date(roundData.predictionStartAt).toLocaleString(
-                        "es-AR"
-                      )
+                    ? format(roundData.predictionStartAt, "PPP 'a las' HH:mm", {
+                        locale: es,
+                      })
                     : "-"}
                 </p>
               </CardContent>
@@ -265,9 +265,9 @@ export default function FechaDetailPage() {
               <CardContent>
                 <p className="text-lg font-semibold">
                   {roundData.predictionCloseAt
-                    ? new Date(roundData.predictionCloseAt).toLocaleString(
-                        "es-AR"
-                      )
+                    ? format(roundData.predictionCloseAt, "PPP 'a las' HH:mm", {
+                        locale: es,
+                      })
                     : "-"}
                 </p>
               </CardContent>
@@ -282,11 +282,15 @@ export default function FechaDetailPage() {
               <CardContent>
                 <p className="text-lg font-semibold">
                   {roundData.firstMatchAt
-                    ? new Date(roundData.firstMatchAt).toLocaleString("es-AR")
+                    ? format(roundData.firstMatchAt, "PPP 'a las' HH:mm", {
+                        locale: es,
+                      })
                     : "-"}{" "}
                   -{" "}
                   {roundData.lastMatchAt
-                    ? new Date(roundData.lastMatchAt).toLocaleString("es-AR")
+                    ? format(roundData.lastMatchAt, "PPP 'a las' HH:mm", {
+                        locale: es,
+                      })
                     : "-"}
                 </p>
               </CardContent>
@@ -315,100 +319,107 @@ export default function FechaDetailPage() {
             </Card>
           )}
 
-          <Card>
-            <CardHeader>
-              <CardTitle>Partidos de la Fecha</CardTitle>
-              <CardDescription>
-                {roundData.status === RoundStatus.COMPLETED
-                  ? "Resultados finales"
-                  : "Partidos programados"}
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-4">
-                {roundData.matches.map((match) => {
-                  const matchDate = new Date(match.matchDate);
-                  const now = new Date();
-                  const hasPassed = matchDate < now;
+<Card>
+  <CardHeader>
+    <CardTitle className="text-xl font-semibold">
+      Partidos de la Fecha
+    </CardTitle>
+    <CardDescription>
+      {roundData.status === RoundStatus.COMPLETED
+        ? "Resultados finales"
+        : "Partidos programados"}
+    </CardDescription>
+  </CardHeader>
 
-                  return (
-                    <Card key={match.id}>
-                      <CardContent className="pt-6 flex items-center justify-between">
-                        <div className="flex gap-4 items-center flex-1">
-                          <div className="flex items-center gap-4 flex-1">
-                            <div className="flex items-center gap-2 flex-1 justify-end">
-                              <span className="font-medium">
-                                {match.homeTeam.name}
-                              </span>
-                              <img
-                                src={
-                                  match.homeTeam.logoUrl || "/placeholder.svg"
-                                }
-                                alt={match.homeTeam.name}
-                                className="w-8 h-8"
-                              />
-                            </div>
+  <CardContent>
+    <div className="flex flex-col gap-4">
+      {roundData.matches.map((match) => {
+        const matchDate = new Date(match.matchDate);
+        const now = new Date();
+        const hasPassed = matchDate < now;
+        const showScores =
+          match.homeScore !== null && match.awayScore !== null;
 
-                            <div className="flex items-center gap-3 px-4">
-                              {match.homeScore && match.awayScore ? (
-                                <>
-                                  <span className="text-2xl font-bold">
-                                    {match.homeScore}
-                                  </span>
-                                  <span className="text-gray-400">-</span>
-                                  <span className="text-2xl font-bold">
-                                    {match.awayScore}
-                                  </span>
-                                </>
-                              ) : (
-                                <span className="text-gray-400 font-medium">
-                                  vs
-                                </span>
-                              )}
-                            </div>
-
-                            <div className="flex items-center gap-2 flex-1">
-                              <img
-                                src={
-                                  match.awayTeam.logoUrl || "/placeholder.svg"
-                                }
-                                alt={match.awayTeam.name}
-                                className="w-8 h-8"
-                              />
-                              <span className="font-medium">
-                                {match.awayTeam.name}
-                              </span>
-                            </div>
-                          </div>
-
-                          {!hasPassed ? (
-                            <div className="text-sm text-gray-600 ml-4">
-                              {matchDate.toLocaleDateString("es-AR", {
-                                day: "numeric",
-                                month: "short",
-                                hour: "2-digit",
-                                minute: "2-digit",
-                              })}
-                            </div>
-                          ) : (
-                            <Button
-                              size="sm"
-                              onClick={() => openResultModal(match)}
-                            >
-                              <Upload className="h-4 w-4 mr-2" />
-                              {match.homeScore && match.awayScore
-                                ? "Editar Resultado"
-                                : "Ingresar Resultado"}
-                            </Button>
-                          )}
-                        </div>
-                      </CardContent>
-                    </Card>
-                  );
-                })}
+        return (
+          <div
+            key={match.id}
+            className="flex flex-col sm:flex-row items-center justify-between rounded-xl border p-4 hover:shadow-sm transition-all bg-white"
+          >
+            {/* Equipos y resultado */}
+            <div className="flex flex-col sm:flex-row items-center justify-between gap-4 flex-1">
+              {/* Local */}
+              <div className="flex items-center gap-2 sm:justify-end flex-1">
+                <span className="hidden sm:inline font-medium text-right">
+                  {match.homeTeam.name}
+                </span>
+                <img
+                  src={match.homeTeam.logoUrl || "/placeholder.svg"}
+                  alt={match.homeTeam.name}
+                  className="w-8 h-8 rounded-md"
+                />
+                <span className="sm:hidden font-medium">
+                  {match.homeTeam.name}
+                </span>
               </div>
-            </CardContent>
-          </Card>
+
+              {/* Resultado */}
+              <div className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg min-w-[90px] justify-center">
+                {showScores ? (
+                  <>
+                    <span className="text-xl font-bold">
+                      {match.homeScore}
+                    </span>
+                    <span className="text-gray-400 font-medium">-</span>
+                    <span className="text-xl font-bold">
+                      {match.awayScore}
+                    </span>
+                  </>
+                ) : (
+                  <span className="text-gray-400 font-medium">vs</span>
+                )}
+              </div>
+
+              {/* Visitante */}
+              <div className="flex items-center gap-2 flex-1">
+                <img
+                  src={match.awayTeam.logoUrl || "/placeholder.svg"}
+                  alt={match.awayTeam.name}
+                  className="w-8 h-8 rounded-md"
+                />
+                <span className="font-medium">{match.awayTeam.name}</span>
+              </div>
+            </div>
+
+            {/* Fecha o botón de acción */}
+            <div className="flex items-center justify-end mt-3 sm:mt-0 w-full sm:w-auto">
+              {!hasPassed ? (
+                <div className="text-sm text-gray-600 flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md">
+                  <CalendarIcon className="h-4 w-4 text-gray-500" />
+                  {matchDate.toLocaleDateString("es-AR", {
+                    day: "numeric",
+                    month: "short",
+                    hour: "2-digit",
+                    minute: "2-digit",
+                  })}
+                </div>
+              ) : (
+                <Button
+                  size="sm"
+                  variant={showScores ? "secondary" : "default"}
+                  onClick={() => openResultModal(match)}
+                >
+                  <Upload className="h-4 w-4 mr-2" />
+                  {showScores ? "Editar Resultado" : "Ingresar Resultado"}
+                </Button>
+              )}
+            </div>
+          </div>
+        );
+      })}
+    </div>
+  </CardContent>
+</Card>
+
         </div>
         <Dialog open={resultModalOpen} onOpenChange={setResultModalOpen}>
           <DialogContent>

@@ -38,6 +38,8 @@ type Match = {
   awayTeam: string;
   date: Date | null;
   time: string;
+  homeScore?: number | null;
+  awayScore?: number | null;
 };
 
 type Team = {
@@ -45,6 +47,10 @@ type Team = {
   name: string;
   logoUrl: string;
 };
+
+const isLocked = (match: Match): boolean =>
+  (match.homeScore !== null && match.homeScore !== undefined) ||
+  (match.awayScore !== null && match.awayScore !== undefined);
 
 export default function EditRoundPage() {
   const router = useRouter();
@@ -87,6 +93,8 @@ export default function EditRoundPage() {
           awayTeam: m.awayTeam.id,
           date: new Date(m.matchDate),
           time: new Date(m.matchDate).toISOString().slice(11, 16),
+          homeScore: m.homeScore,
+          awayScore: m.awayScore,
         }));
 
         setMatches(mappedMatches);
@@ -465,6 +473,11 @@ export default function EditRoundPage() {
                 <div
                   key={match.id}
                   className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg"
+                  title={
+                    isLocked(match)
+                      ? "Este partido ya tiene resultados cargados y no puede editarse."
+                      : undefined
+                  }
                 >
                   {/* Equipo local */}
                   <div className="flex-1 min-w-[120px] max-w-[180px]">
@@ -473,6 +486,7 @@ export default function EditRoundPage() {
                       onValueChange={(v) =>
                         updateMatch(match.id, "homeTeam", v)
                       }
+                      disabled={isLocked(match)}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Equipo Local" />
@@ -497,6 +511,7 @@ export default function EditRoundPage() {
                       onValueChange={(v) =>
                         updateMatch(match.id, "awayTeam", v)
                       }
+                      disabled={isLocked(match)}
                     >
                       <SelectTrigger>
                         <SelectValue placeholder="Equipo Visitante" />
@@ -518,6 +533,7 @@ export default function EditRoundPage() {
                         <Button
                           variant="outline"
                           className="w-full justify-start bg-transparent"
+                          disabled={isLocked(match)}
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
                           <span className="truncate overflow-hidden text-ellipsis whitespace-nowrap">
@@ -540,7 +556,11 @@ export default function EditRoundPage() {
                                 updateMatch(match.id, "date", newDate);
                               }
                             }}
-                            disabled={(date) => date < new Date()}
+                            disabled={(date) =>
+                              predictionEnd
+                                ? date < predictionEnd
+                                : date < new Date()
+                            }
                           />
                         </div>
                         <div className="p-3">
@@ -564,6 +584,7 @@ export default function EditRoundPage() {
                         variant="outline"
                         size="sm"
                         onClick={() => removeMatch(match.id)}
+                        disabled={isLocked(match)}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
