@@ -298,11 +298,13 @@ export default function EditRoundPage() {
                         className="w-full justify-start bg-transparent"
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {predictionStart
-                          ? format(predictionStart, "PPP 'a las' HH:mm", {
-                              locale: es,
-                            })
-                          : "Seleccionar fecha y hora"}
+                        <span className="truncate overflow-hidden text-ellipsis whitespace-nowrap">
+                          {predictionStart
+                            ? format(predictionStart, "PPP 'a las' HH:mm", {
+                                locale: es,
+                              })
+                            : "Seleccionar fecha y hora"}
+                        </span>
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
@@ -330,7 +332,11 @@ export default function EditRoundPage() {
                         <Label>Hora</Label>
                         <Input
                           type="time"
-                          value="12:00"
+                          value={
+                            predictionStart
+                              ? format(predictionStart, "HH:mm")
+                              : ""
+                          }
                           onChange={(e) => {
                             if (!predictionStart) return;
                             const [h, m] = e.target.value
@@ -363,11 +369,13 @@ export default function EditRoundPage() {
                         className="w-full justify-start bg-transparent"
                       >
                         <CalendarIcon className="mr-2 h-4 w-4" />
-                        {predictionEnd
-                          ? format(predictionEnd, "PPP 'a las' HH:mm", {
-                              locale: es,
-                            })
-                          : "Seleccionar fecha y hora"}
+                        <span className="truncate overflow-hidden text-ellipsis whitespace-nowrap">
+                          {predictionEnd
+                            ? format(predictionEnd, "PPP 'a las' HH:mm", {
+                                locale: es,
+                              })
+                            : "Seleccionar fecha y hora"}
+                        </span>
                       </Button>
                     </PopoverTrigger>
                     <PopoverContent className="w-auto p-0" align="start">
@@ -414,7 +422,11 @@ export default function EditRoundPage() {
                         <Label>Hora</Label>
                         <Input
                           type="time"
-                          value="12:00"
+                          value={
+                            predictionEnd
+                              ? predictionEnd.toISOString().slice(11, 16)
+                              : "12:00"
+                          }
                           onChange={(e) => {
                             if (!predictionEnd) return;
                             const [h, m] = e.target.value
@@ -452,9 +464,10 @@ export default function EditRoundPage() {
               {matches.map((match) => (
                 <div
                   key={match.id}
-                  className="grid grid-cols-12 gap-2 items-center p-4 border rounded-lg"
+                  className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg"
                 >
-                  <div className="col-span-3">
+                  {/* Equipo local */}
+                  <div className="flex-1 min-w-[120px] max-w-[180px]">
                     <Select
                       value={match.homeTeam}
                       onValueChange={(v) =>
@@ -474,11 +487,11 @@ export default function EditRoundPage() {
                     </Select>
                   </div>
 
-                  <div className="col-span-1 text-center text-sm font-medium">
-                    vs
-                  </div>
+                  {/* VS */}
+                  <div className="text-center text-sm font-medium">vs</div>
 
-                  <div className="col-span-3">
+                  {/* Equipo visitante */}
+                  <div className="flex-1 min-w-[120px] max-w-[180px]">
                     <Select
                       value={match.awayTeam}
                       onValueChange={(v) =>
@@ -498,7 +511,8 @@ export default function EditRoundPage() {
                     </Select>
                   </div>
 
-                  <div className="col-span-3">
+                  {/* Fecha y hora (más ancha) */}
+                  <div className="flex-[2] min-w-[250px]">
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
@@ -506,9 +520,13 @@ export default function EditRoundPage() {
                           className="w-full justify-start bg-transparent"
                         >
                           <CalendarIcon className="mr-2 h-4 w-4" />
-                          {match.date
-                            ? format(match.date, "dd/MM/yyyy", { locale: es })
-                            : "Fecha"}
+                          <span className="truncate overflow-hidden text-ellipsis whitespace-nowrap">
+                            {match.date
+                              ? format(match.date, "PPP 'a las' HH:mm", {
+                                  locale: es,
+                                })
+                              : "Seleccionar fecha y hora"}
+                          </span>
                         </Button>
                       </PopoverTrigger>
                       <PopoverContent className="w-auto p-0" align="start">
@@ -529,7 +547,7 @@ export default function EditRoundPage() {
                           <Label>Hora</Label>
                           <Input
                             type="time"
-                            value="12:00"
+                            value={match.time || ""}
                             onChange={(e) =>
                               updateMatch(match.id, "time", e.target.value)
                             }
@@ -539,7 +557,8 @@ export default function EditRoundPage() {
                     </Popover>
                   </div>
 
-                  <div className="col-span-2 flex justify-end">
+                  {/* Botón eliminar */}
+                  <div className="flex justify-end">
                     {matches.length > 1 && (
                       <Button
                         variant="outline"
