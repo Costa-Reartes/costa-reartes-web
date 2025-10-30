@@ -30,7 +30,7 @@ import { useState, useEffect } from "react";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 
 type Match = {
   id: number;
@@ -56,8 +56,8 @@ type Team = {
 
 export default function CreateRoundPage() {
   const router = useRouter();
-  const searchParams = useSearchParams();
-  const tournamentId = searchParams.get("tournamentId") || "torneo-1";
+    const params = useParams();
+  const tournamentId = params.tournamentId as string;
 
   const [matches, setMatches] = useState<Match[]>([
     { id: 1, homeTeam: "", awayTeam: "", date: null, time: "" },
@@ -197,7 +197,7 @@ export default function CreateRoundPage() {
         return alert(`Error al crear la fecha: ${response.statusText}`);
       }
 
-      router.push("/admin");
+      router.push(`/admin/tournament/${tournamentId}`);
     } catch (error) {
       console.error("Error de red:", error);
       alert("Ocurrió un error al intentar crear la fecha.");
@@ -566,7 +566,7 @@ export default function CreateRoundPage() {
             >
               Crear Fecha
             </Button>
-            <Button variant="outline" onClick={() => router.push("/admin")}>
+            <Button variant="outline" onClick={() => router.push(`/admin/tournament/${tournamentId}`)}>
               Cancelar
             </Button>
           </div>

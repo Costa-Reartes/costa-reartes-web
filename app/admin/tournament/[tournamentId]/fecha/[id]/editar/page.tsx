@@ -226,7 +226,7 @@ export default function EditRoundPage() {
         return alert(`Error al actualizar: ${response.statusText}`);
       }
 
-      router.push("/admin");
+      router.push(`/admin/tournament/${tournamentId}`);
     } catch (error) {
       console.error("Error de red:", error);
       alert("Ocurrió un error al intentar guardar los cambios.");
@@ -253,7 +253,7 @@ export default function EditRoundPage() {
         <AuthenticatedHeader />
 
         <div className="max-w-4xl mx-auto px-4 py-8">
-          <Link href="/admin">
+          <Link href={`/admin/tournament/${tournamentId}`}>
             <Button variant="outline" size="sm" className="mb-4 bg-transparent">
               <ArrowLeft className="h-4 w-4 mr-2" />
               Volver al Panel
@@ -616,7 +616,7 @@ export default function EditRoundPage() {
             >
               Guardar Cambios
             </Button>
-            <Button variant="outline" onClick={() => router.push("/admin")}>
+            <Button variant="outline" onClick={() => router.push(`/admin/tournament/${tournamentId}`)}>
               Cancelar
             </Button>
           </div>

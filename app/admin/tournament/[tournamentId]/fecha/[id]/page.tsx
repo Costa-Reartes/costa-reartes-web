@@ -77,9 +77,8 @@ interface RoundDetail {
 
 export default function FechaDetailPage() {
   const params = useParams();
-  const searchParams = useSearchParams();
   const roundId = params.id as string;
-  const tournamentId = searchParams.get("tournamentId");
+  const tournamentId = params.tournamentId as string;
 
   const [isLoading, setIsLoading] = useState(true);
   const [roundData, setRoundData] = useState<RoundDetail | null>(null);
@@ -178,7 +177,7 @@ export default function FechaDetailPage() {
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="text-center">
             <p className="text-gray-600">Fecha no encontrada</p>
-            <Link href={`/admin?tournamentId=${tournamentId}`}>
+            <Link href={`/admin/tournament/${tournamentId}`}>
               <Button className="mt-4">Volver al Panel</Button>
             </Link>
           </div>
@@ -194,7 +193,7 @@ export default function FechaDetailPage() {
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-6">
-            <Link href={`/admin?tournamentId=${tournamentId}`}>
+            <Link href={`/admin/tournament/${tournamentId}`}>
               <Button variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4 mr-2" />
                 Volver al Panel
@@ -247,7 +246,7 @@ export default function FechaDetailPage() {
 
             <div className="flex gap-2">
               <Link
-                href={`/admin/fecha/${roundId}/editar?tournamentId=${tournamentId}`}
+                href={`/admin/tournament/${tournamentId}/fecha/${roundId}/editar`}
               >
                 <Button>
                   <Edit className="h-4 w-4 mr-2" />
