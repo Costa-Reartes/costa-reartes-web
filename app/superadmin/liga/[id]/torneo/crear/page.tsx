@@ -33,8 +33,6 @@ interface CreateTournamentDto {
   description?: string;
   predictionCost: number | string;
   commissionPercentage: number | string;
-  startDate: string;
-  endDate?: string;
   adminIds?: string[];
 }
 interface Sport {
@@ -67,9 +65,7 @@ export default function CreateTournamentPage() {
     description: "",
     predictionCost: "",
     commissionPercentage: "",
-    startDate: "",
-    endDate: "",
-    adminIds: [],
+  adminIds: [],
   });
 
   const [selectedAdmins, setSelectedAdmins] = useState<User[]>([]);
@@ -174,9 +170,8 @@ export default function CreateTournamentPage() {
     !!formData.name &&
     !!formData.sportId &&
     Number(formData.predictionCost) > 0 &&
-    Number(formData.commissionPercentage) >= 0 &&
-    !!formData.startDate;
-
+    Number(formData.commissionPercentage) >= 0;
+    
   return (
     <div className="min-h-screen bg-gray-50">
       {/* Header */}
@@ -296,41 +291,6 @@ export default function CreateTournamentPage() {
                     }
                     placeholder="10"
                     required
-                  />
-                </div>
-              </div>
-
-              {/* Dates */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="startDate">Fecha de Inicio *</Label>
-                  <Input
-                    id="startDate"
-                    type="date"
-                    value={formData.startDate}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        startDate: e.target.value,
-                      })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="endDate">Fecha de Fin</Label>
-                  <Input
-                    id="endDate"
-                    type="date"
-                    value={formData.endDate}
-                    onChange={(e) =>
-                      setFormData({
-                        ...formData,
-                        endDate: e.target.value,
-                      })
-                    }
-                    min={formData.startDate}
                   />
                 </div>
               </div>

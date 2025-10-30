@@ -42,7 +42,19 @@ interface League {
   tournamentsCount: number;
 }
 
-interface Tournament {
+enum TournamentStatus {
+  UPCOMING = 'UPCOMING',
+  ACTIVE = 'ACTIVE',
+  FINISHED = 'FINISHED',
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+}
+export interface Tournament {
   id: string;
   name: string;
   league: {
@@ -56,16 +68,12 @@ interface Tournament {
   description?: string;
   predictionCost: number;
   commissionPercentage: number;
-  startDate: string; // ISO
-  endDate?: string; // ISO
-  status: {
-    id: string;
-    name: string;
-  };
+  startDate?: string; // ISO
+  status: TournamentStatus;
   createdAt: string;
   currentParticipants: number;
   teams_count: number;
-  admins: string[];
+  admins: User[];
 }
 
 export default function SuperAdminPage() {
@@ -164,7 +172,7 @@ export default function SuperAdminPage() {
             <CardContent>
               <div className="text-2xl font-bold">{tournaments.length}</div>
               <p className="text-xs text-muted-foreground">
-                {tournaments.filter((t) => t.status.name === "ACTIVE").length}{" "}
+                {tournaments.filter((t) => t.status === TournamentStatus.ACTIVE).length}{" "}
                 activos
               </p>
             </CardContent>
@@ -316,24 +324,22 @@ export default function SuperAdminPage() {
                         <TableCell>
                           <Badge
                             variant={
-                              tournament.status.name === "ACTIVE"
+                              tournament.status === TournamentStatus.ACTIVE
                                 ? "default"
-                                : tournament.status.name === "UPCOMING"
+                                : tournament.status === TournamentStatus.UPCOMING
                                 ? "secondary"
-                                : tournament.status.name === "FINISHED"
+                                : tournament.status === TournamentStatus.FINISHED
                                 ? "outline"
                                 : "destructive"
                             }
                           >
-                            {tournament.status.name}
+                            {tournament.status}
                           </Badge>
                         </TableCell>
                         <TableCell>
-                          {format(
-                            new Date(tournament.startDate),
-                            "dd/MM/yyyy",
-                            { locale: es }
-                          )}
+                      {tournament.startDate ? format(new Date(tournament.startDate), "dd/MM/yyyy", {
+                        locale: es,
+                      }): "N/A"}
                         </TableCell>
                       </TableRow>
                     ))}

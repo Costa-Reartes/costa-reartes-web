@@ -41,21 +41,23 @@ import {
   Clock,
   Target,
 } from "lucide-react";
-import { format } from "date-fns";
-import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
 
-// Mock data types
+enum TournamentStatus {
+  UPCOMING = 'UPCOMING',
+  ACTIVE = 'ACTIVE',
+  FINISHED = 'FINISHED',
+}
+
 interface User {
   id: string;
   name: string;
   email: string;
   avatarUrl?: string;
 }
-
-interface Tournament {
+export interface Tournament {
   id: string;
   name: string;
   league: {
@@ -69,13 +71,8 @@ interface Tournament {
   description?: string;
   predictionCost: number;
   commissionPercentage: number;
-  startDate: string; // ISO
-  endDate?: string; // ISO
-  status: {
-    id: string;
-    name: string;
-  };
-  isActive: boolean;
+  startDate?: string; 
+  status: TournamentStatus;
   createdAt: string;
   currentParticipants: number;
   teams_count: number;
@@ -101,7 +98,6 @@ interface Team {
   city: string;
   foundedYear: number;
   stadium: string;
-  isActive: boolean;
 }
 
 export default function TournamentDetailPage() {
@@ -224,16 +220,16 @@ export default function TournamentDetailPage() {
             <div className="flex items-center space-x-4">
               <Badge
                 variant={
-                  tournament.status.name === "ACTIVE"
+                  tournament.status === TournamentStatus.ACTIVE
                     ? "default"
-                    : tournament.status.name === "UPCOMING"
+                    : tournament.status === TournamentStatus.UPCOMING
                     ? "secondary"
-                    : tournament.status.name === "FINISHED"
+                    : tournament.status === TournamentStatus.FINISHED
                     ? "outline"
                     : "destructive"
                 }
               >
-                {tournament.status.name}
+                {tournament.status}
               </Badge>
             </div>
           </div>
@@ -363,7 +359,6 @@ export default function TournamentDetailPage() {
                   <TableHead>Ciudad</TableHead>
                   <TableHead>Fundado</TableHead>
                   <TableHead>Estadio</TableHead>
-                  <TableHead>Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -391,11 +386,6 @@ export default function TournamentDetailPage() {
                     <TableCell>{team.city}</TableCell>
                     <TableCell>{team.foundedYear}</TableCell>
                     <TableCell>{team.stadium}</TableCell>
-                    <TableCell>
-                      <Badge variant={team.isActive ? "default" : "secondary"}>
-                        {team.isActive ? "Activo" : "Inactivo"}
-                      </Badge>
-                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

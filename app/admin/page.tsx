@@ -60,10 +60,11 @@ interface TournamentStats {
 }
 
 enum RoundStatus {
-  UPCOMING = "UPCOMING",
-  COMPLETED = "COMPLETED",
-  IN_PROGRESS = "IN_PROGRESS",
-  PREDICTION_OPEN = "PREDICTION_OPEN",
+  UPCOMING = 'UPCOMING',
+  COMPLETED = 'COMPLETED',
+  IN_PROGRESS = 'IN_PROGRESS',
+  PREDICTION_OPEN = 'PREDICTION_OPEN',
+  PREDICTION_CLOSED = 'PREDICTION_CLOSED',
 }
 
 interface Match {
@@ -83,8 +84,9 @@ interface Match {
   awayScore?: number;
 }
 
-interface RoundDetail {
+interface Round {
   id: string;
+  tournamentId: string;
   roundNumber: number;
   name: string;
   matches: Match[];
@@ -161,7 +163,7 @@ export default function AdminDashboard() {
   const [isLoadingReports, setIsLoadingReports] = useState(false);
 
   const [statsData, setStatsData] = useState<TournamentStats>();
-  const [roundsData, setRoundsData] = useState<RoundDetail[]>([]);
+  const [roundsData, setRoundsData] = useState<Round[]>([]);
   const [teamsData, setTeamsData] = useState<TeamStanding[]>([]);
   const [usersData, setUsersData] = useState<UserLeaderboardEntry[]>([]);
   const [reportsSummary, setReportsSummary] =
@@ -515,140 +517,153 @@ export default function AdminDashboard() {
                     </Link>
                   </div>
 
-                  {isLoadingRounds ? (
-                    <div className="flex items-center justify-center py-8">
-                      <div className="flex items-center gap-2 text-gray-600">
-                        <Loader2 className="h-5 w-5 animate-spin" />
-                        Cargando fechas del torneo...
-                      </div>
-                    </div>
-                  ) : (
-                    <div>
-                      {roundsData.map((round) => (
-                        <Link
-                          key={round.id}
-                          href={`/admin/fecha/${round.id}?tournamentId=${selectedTournament}`}
-                          className="block mb-6 last:mb-0"
-                        >
-                          <Card
-                            className={`cursor-pointer transition-all hover:shadow-md ${
-                              round.status === "IN_PROGRESS"
-                                ? "border-green-200 bg-green-50 hover:bg-green-100"
-                                : round.status === "COMPLETED"
-                                ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
-                                : "hover:bg-gray-50"
-                            }`}
-                          >
-                            <CardHeader>
-                              <div className="flex justify-between items-center">
-                                <div>
-                                  <CardTitle className="text-lg">
-                                    {round.name}
-                                  </CardTitle>
-                                  <CardDescription>
-                                    {round.matches.length} partidos •{" "}
-                                    {round.status === "UPCOMING" &&
-                                    round.predictionStartAt
-                                      ? `Predicciones abren: ${new Date(
-                                          round.predictionStartAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : round.status === "PREDICTION_OPEN"
-                                      ? `Cierre de predicciones: ${new Date(
-                                          round.predictionCloseAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : round.status === "IN_PROGRESS" &&
-                                        round.firstMatchAt
-                                      ? `En curso: ${new Date(
-                                          round.firstMatchAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })} - ${new Date(
-                                          round.lastMatchAt!
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : round.status === "COMPLETED" &&
-                                        round.lastMatchAt
-                                      ? `Finalizada: ${new Date(
-                                          round.lastMatchAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                        })}`
-                                      : ""}
-                                  </CardDescription>
-                                </div>
-                                <Badge
-                                  variant={
-                                    round.status === "IN_PROGRESS"
-                                      ? "default"
-                                      : round.status === "UPCOMING" ||
-                                        round.status === "PREDICTION_OPEN"
-                                      ? "outline"
-                                      : "secondary"
-                                  }
-                                  className={
-                                    round.status === "IN_PROGRESS"
-                                      ? "bg-green-600"
-                                      : ""
-                                  }
-                                >
-                                  {round.status === "IN_PROGRESS"
-                                    ? "En Curso"
-                                    : round.status === "PREDICTION_OPEN"
-                                    ? "Predicciones Abiertas"
-                                    : round.status === "UPCOMING"
-                                    ? "Programada"
-                                    : "Cerrada"}
-                                </Badge>
-                              </div>
-                            </CardHeader>
+{isLoadingRounds ? (
+  <div className="flex items-center justify-center py-8">
+    <div className="flex items-center gap-2 text-gray-600">
+      <Loader2 className="h-5 w-5 animate-spin" />
+      Cargando fechas del torneo...
+    </div>
+  </div>
+) : (
+  <div>
+    {roundsData.map((round) => (
+      <Link
+        key={round.id}
+        href={`/admin/fecha/${round.id}?tournamentId=${selectedTournament}`}
+        className="block mb-6 last:mb-0"
+      >
+        <Card
+          className={`cursor-pointer transition-all hover:shadow-md ${
+            round.status === RoundStatus.IN_PROGRESS
+              ? "border-blue-200 bg-blue-50 hover:bg-blue-100"
+              : round.status === RoundStatus.PREDICTION_OPEN
+              ? "border-green-200 bg-green-50 hover:bg-green-100"
+              : round.status === RoundStatus.PREDICTION_CLOSED
+              ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
+              : round.status === "COMPLETED"
+              ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
+              : "hover:bg-gray-50"
+          }`}
+        >
+          <CardHeader>
+            <div className="flex justify-between items-center">
+              <div>
+                <CardTitle className="text-lg font-semibold text-gray-900">
+                  {round.name}
+                </CardTitle>
+                <CardDescription className="text-gray-600">
+                  {round.matches.length} partidos •{" "}
+                  {round.status === RoundStatus.UPCOMING && round.predictionStartAt
+                    ? `Predicciones abren: ${new Date(
+                        round.predictionStartAt
+                      ).toLocaleDateString("es-AR", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : round.status === RoundStatus.PREDICTION_OPEN
+                    ? `Cierre de predicciones: ${new Date(
+                        round.predictionCloseAt
+                      ).toLocaleDateString("es-AR", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : round.status === RoundStatus.PREDICTION_CLOSED
+                    ? `Predicciones cerradas: ${new Date(
+                        round.predictionCloseAt
+                      ).toLocaleDateString("es-AR", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : round.status === RoundStatus.IN_PROGRESS && round.firstMatchAt
+                    ? `En curso: ${new Date(
+                        round.firstMatchAt
+                      ).toLocaleDateString("es-AR", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })} - ${new Date(
+                        round.lastMatchAt!
+                      ).toLocaleDateString("es-AR", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                        hour: "2-digit",
+                        minute: "2-digit",
+                      })}`
+                    : round.status === RoundStatus.COMPLETED && round.lastMatchAt
+                    ? `Finalizada: ${new Date(
+                        round.lastMatchAt
+                      ).toLocaleDateString("es-AR", {
+                        day: "numeric",
+                        month: "long",
+                        year: "numeric",
+                      })}`
+                    : ""}
+                </CardDescription>
+              </div>
 
-                            <CardContent>
-                              <div className="text-sm text-gray-600">
-                                {round.status === "PREDICTION_OPEN"
-                                  ? `${
-                                      round.predictions
-                                    } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
-                                  : round.status === "IN_PROGRESS"
-                                  ? `${
-                                      round.predictions
-                                    } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
-                                  : round.status === "UPCOMING"
-                                  ? `${round.predictions} predicciones • Se abre automáticamente`
-                                  : `${
-                                      round.predictions
-                                    } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
-                                      round.winners
-                                    } ganadores`}
-                              </div>
-                            </CardContent>
-                          </Card>
-                        </Link>
-                      ))}
-                    </div>
-                  )}
+              <Badge
+                variant={
+                  round.status === RoundStatus.IN_PROGRESS
+                    ? "default"
+                    : round.status === RoundStatus.PREDICTION_OPEN
+                    ? "default"
+                    : round.status === RoundStatus.UPCOMING ||
+                      round.status === RoundStatus.PREDICTION_CLOSED
+                    ? "outline"
+                    : "secondary"
+                }
+                className={
+                  round.status === RoundStatus.IN_PROGRESS
+                    ? "bg-blue-600 text-white"
+                    : round.status === RoundStatus.PREDICTION_OPEN
+                    ? "bg-green-600 text-white"
+                    : round.status === RoundStatus.PREDICTION_CLOSED
+                    ? "border-amber-500 text-amber-700"
+                    : ""
+                }
+              >
+                {round.status === RoundStatus.IN_PROGRESS
+                  ? "En Curso"
+                  : round.status === RoundStatus.PREDICTION_OPEN
+                  ? "Predicciones Abiertas"
+                  : round.status === RoundStatus.PREDICTION_CLOSED
+                  ? "Predicciones Cerradas"
+                  : round.status === RoundStatus.UPCOMING
+                  ? "Programada"
+                  : "Finalizada"}
+              </Badge>
+            </div>
+          </CardHeader>
+
+          <CardContent>
+            <div className="text-sm text-gray-600">
+              {round.status === RoundStatus.PREDICTION_OPEN ||
+              round.status === RoundStatus.PREDICTION_CLOSED ||
+              round.status === RoundStatus.IN_PROGRESS
+                ? `${round.predictions} predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
+                : round.status === RoundStatus.UPCOMING
+                ? `${round.predictions} predicciones • Se abre automáticamente`
+                : `${round.predictions} predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${round.winners} ganadores`}
+            </div>
+          </CardContent>
+        </Card>
+      </Link>
+    ))}
+  </div>
+)}
+
                 </TabsContent>
 
                 <TabsContent value="equipos" className="space-y-6">

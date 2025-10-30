@@ -32,8 +32,6 @@ interface UpdateTournamentDto {
   description: string;
   predictionCost: number;
   commissionPercentage: number;
-  startDate: string;
-  endDate?: string;
   adminIds: string[];
 }
 interface Sport {
@@ -53,7 +51,19 @@ interface User {
   avatarUrl?: string;
 }
 
-interface Tournament {
+enum TournamentStatus {
+  UPCOMING = 'UPCOMING',
+  ACTIVE = 'ACTIVE',
+  FINISHED = 'FINISHED',
+}
+
+interface User {
+  id: string;
+  name: string;
+  email: string;
+  avatarUrl?: string;
+}
+export interface Tournament {
   id: string;
   name: string;
   league: {
@@ -67,13 +77,8 @@ interface Tournament {
   description?: string;
   predictionCost: number;
   commissionPercentage: number;
-  startDate: string; // ISO
-  endDate?: string; // ISO
-  status: {
-    id: string;
-    name: string;
-  };
-  isActive: boolean;
+  startDate?: string; // ISO
+  status: TournamentStatus;
   createdAt: string;
   currentParticipants: number;
   teams_count: number;
@@ -98,8 +103,6 @@ export default function EditTournamentPage() {
     description: "",
     predictionCost: 0,
     commissionPercentage: 0,
-    startDate: "",
-    endDate: "",
     adminIds: [],
   });
 
@@ -128,8 +131,6 @@ export default function EditTournamentPage() {
           description: data.description || "",
           predictionCost: data.predictionCost,
           commissionPercentage: data.commissionPercentage,
-          startDate: data.startDate,
-          endDate: data.endDate,
           adminIds: data.admins.map(({ id }) => id),
         });
 
@@ -369,37 +370,6 @@ export default function EditTournamentPage() {
                   />
                 </div>
               </div>
-
-              {/* Dates */}
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label htmlFor="startDate">Fecha de Inicio *</Label>
-                  <Input
-                    id="startDate"
-                    type="date"
-                    value={formData.startDate.split("T")[0]}
-                    onChange={(e) =>
-                      setFormData({ ...formData, startDate: e.target.value })
-                    }
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="endDate">Fecha de Fin</Label>
-                  <Input
-                    id="endDate"
-                    type="date"
-                    value={formData.endDate?.split("T")[0] || ""}
-                    onChange={(e) =>
-                      setFormData({ ...formData, endDate: e.target.value })
-                    }
-                    min={formData.startDate}
-                  />
-                </div>
-              </div>
-
-              {/* Admin Selection */}
               {/* Admin Selection */}
               <div className="space-y-2">
                 <Label>Administradores del Torneo</Label>
