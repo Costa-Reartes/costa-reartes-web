@@ -15,13 +15,13 @@ import {
   ArrowLeft,
   Edit,
   Upload,
-  Eye,
   Loader2,
   CalendarIcon,
+  Lock,
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams, useSearchParams } from "next/navigation";
+import { useParams } from "next/navigation";
 import {
   Dialog,
   DialogContent,
@@ -40,20 +40,13 @@ enum RoundStatus {
   PREDICTION_CLOSED = "PREDICTION_CLOSED",
   IN_PROGRESS = "IN_PROGRESS",
   COMPLETED = "COMPLETED",
+  CLOSED = "CLOSED",
 }
 
 interface Match {
   id: string;
-  homeTeam: {
-    id: string;
-    name: string;
-    logoUrl?: string;
-  };
-  awayTeam: {
-    id: string;
-    name: string;
-    logoUrl?: string;
-  };
+  homeTeam: { id: string; name: string; logoUrl?: string };
+  awayTeam: { id: string; name: string; logoUrl?: string };
   matchDate: Date;
   homeScore?: number;
   awayScore?: number;
@@ -84,10 +77,13 @@ export default function FechaDetailPage() {
   const [roundData, setRoundData] = useState<RoundDetail | null>(null);
 
   const [resultModalOpen, setResultModalOpen] = useState(false);
+  const [confirmCloseModalOpen, setConfirmCloseModalOpen] = useState(false);
+
   const [currentMatch, setCurrentMatch] = useState<Match | null>(null);
   const [homeScore, setHomeScore] = useState<number | "">("");
   const [awayScore, setAwayScore] = useState<number | "">("");
   const [savingResult, setSavingResult] = useState(false);
+  const [closingRound, setClosingRound] = useState(false);
 
   const openResultModal = (match: Match) => {
     setCurrentMatch(match);
@@ -122,12 +118,38 @@ export default function FechaDetailPage() {
       }
 
       setResultModalOpen(false);
-      fetchRoundDetail(); // recarga la info del round
+      fetchRoundDetail();
     } catch (error) {
       console.error(error);
       alert("Error de red al guardar resultado");
     } finally {
       setSavingResult(false);
+    }
+  };
+
+  const handleCloseRound = async () => {
+    setClosingRound(true);
+    try {
+      const response = await fetch(
+        `http://localhost:4000/round/${roundId}/close`,
+        {
+          method: "PATCH",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        }
+      );
+
+      if (!response.ok) throw new Error("Error al cerrar la fecha");
+
+      setConfirmCloseModalOpen(false);
+      fetchRoundDetail();
+    } catch (error) {
+      console.error(error);
+      alert("Error al cerrar la fecha");
+    } finally {
+      setClosingRound(false);
     }
   };
 
@@ -186,12 +208,24 @@ export default function FechaDetailPage() {
     );
   }
 
+  const allMatchesHaveResults = roundData.matches.every(
+    (m) =>
+      m.homeScore !== null &&
+      m.homeScore !== undefined &&
+      m.awayScore !== null &&
+      m.awayScore !== undefined
+  );
+
+  const canCloseRound =
+    roundData.status === RoundStatus.COMPLETED && allMatchesHaveResults;
+
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
         <AuthenticatedHeader />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+          {/* Volver */}
           <div className="mb-6">
             <Link href={`/admin/tournament/${tournamentId}`}>
               <Button variant="ghost" size="sm">
@@ -201,6 +235,7 @@ export default function FechaDetailPage() {
             </Link>
           </div>
 
+          {/* Encabezado */}
           <div className="flex justify-between items-start mb-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -208,23 +243,16 @@ export default function FechaDetailPage() {
               </h1>
               <div className="flex items-center gap-3">
                 <Badge
-                  variant={
-                    roundData.status === RoundStatus.PREDICTION_OPEN
-                      ? "default"
-                      : roundData.status === RoundStatus.IN_PROGRESS
-                      ? "outline"
-                      : roundData.status === RoundStatus.PREDICTION_CLOSED
-                      ? "secondary"
-                      : "secondary"
-                  }
                   className={
                     roundData.status === RoundStatus.PREDICTION_OPEN
-                      ? "bg-green-600"
+                      ? "bg-green-600 text-white"
                       : roundData.status === RoundStatus.IN_PROGRESS
-                      ? "border border-green-600 text-green-700"
+                      ? "border border-blue-600 text-blue-700"
                       : roundData.status === RoundStatus.PREDICTION_CLOSED
                       ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
-                      : ""
+                      : roundData.status === RoundStatus.CLOSED
+                      ? "bg-red-600 text-white"
+                      : "bg-gray-200 text-gray-700"
                   }
                 >
                   {roundData.status === RoundStatus.PREDICTION_OPEN
@@ -234,6 +262,8 @@ export default function FechaDetailPage() {
                     : roundData.status === RoundStatus.IN_PROGRESS
                     ? "Partidos en Curso"
                     : roundData.status === RoundStatus.COMPLETED
+                    ? "Finalizada"
+                    : roundData.status === RoundStatus.CLOSED
                     ? "Cerrada"
                     : "Programada"}
                 </Badge>
@@ -244,18 +274,29 @@ export default function FechaDetailPage() {
               </div>
             </div>
 
+            {/* Botones */}
             <div className="flex gap-2">
               <Link
                 href={`/admin/tournament/${tournamentId}/fecha/${roundId}/editar`}
               >
-                <Button>
+                <Button disabled={roundData.status === RoundStatus.CLOSED}>
                   <Edit className="h-4 w-4 mr-2" />
                   Editar Fecha
                 </Button>
               </Link>
+
+              <Button
+                variant="destructive"
+                disabled={!canCloseRound || closingRound}
+                onClick={() => setConfirmCloseModalOpen(true)}
+              >
+                <Lock className="h-4 w-4 mr-2" />
+                {closingRound ? "Cerrando..." : "Cerrar Fecha"}
+              </Button>
             </div>
           </div>
 
+          {/* Cards resumen */}
           <div className="grid md:grid-cols-3 gap-6 mb-8">
             <Card>
               <CardHeader>
@@ -315,22 +356,12 @@ export default function FechaDetailPage() {
             </Card>
           </div>
 
+          {/* Partidos */}
           <Card>
             <CardHeader>
               <CardTitle className="text-xl font-semibold">
                 Partidos de la Fecha
               </CardTitle>
-              <CardDescription>
-                {roundData.status === RoundStatus.COMPLETED
-                  ? "Resultados finales"
-                  : roundData.status === RoundStatus.IN_PROGRESS
-                  ? "Partidos en curso"
-                  : roundData.status === RoundStatus.PREDICTION_OPEN
-                  ? "Predicciones abiertas"
-                  : roundData.status === RoundStatus.PREDICTION_CLOSED
-                  ? "Esperando inicio de los partidos"
-                  : "Partidos programados"}
-              </CardDescription>
             </CardHeader>
 
             <CardContent>
@@ -347,9 +378,8 @@ export default function FechaDetailPage() {
                       key={match.id}
                       className="flex flex-col sm:flex-row items-center justify-between rounded-xl border p-4 hover:shadow-sm transition-all bg-white"
                     >
-                      {/* Equipos y resultado */}
+                      {/* Equipos */}
                       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 flex-1">
-                        {/* Local */}
                         <div className="flex items-center gap-2 sm:justify-end flex-1">
                           <span className="hidden sm:inline font-medium text-right">
                             {match.homeTeam.name}
@@ -364,7 +394,6 @@ export default function FechaDetailPage() {
                           </span>
                         </div>
 
-                        {/* Resultado */}
                         <div className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg min-w-[90px] justify-center">
                           {showScores ? (
                             <>
@@ -385,7 +414,6 @@ export default function FechaDetailPage() {
                           )}
                         </div>
 
-                        {/* Visitante */}
                         <div className="flex items-center gap-2 flex-1">
                           <img
                             src={match.awayTeam.logoUrl || "/placeholder.svg"}
@@ -398,7 +426,7 @@ export default function FechaDetailPage() {
                         </div>
                       </div>
 
-                      {/* Fecha o botón de acción */}
+                      {/* Fecha o acción */}
                       <div className="flex items-center justify-end mt-3 sm:mt-0 w-full sm:w-auto">
                         {!hasPassed ? (
                           <div className="text-sm text-gray-600 flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md">
@@ -414,6 +442,7 @@ export default function FechaDetailPage() {
                           <Button
                             size="sm"
                             variant={showScores ? "secondary" : "default"}
+                            disabled={roundData.status === RoundStatus.CLOSED}
                             onClick={() => openResultModal(match)}
                           >
                             <Upload className="h-4 w-4 mr-2" />
@@ -430,6 +459,8 @@ export default function FechaDetailPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* === Modal Cargar Resultado === */}
         <Dialog open={resultModalOpen} onOpenChange={setResultModalOpen}>
           <DialogContent>
             <DialogHeader>
@@ -462,6 +493,38 @@ export default function FechaDetailPage() {
               </Button>
               <Button onClick={handleSaveResult} disabled={savingResult}>
                 {savingResult ? "Guardando..." : "Guardar"}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+
+        {/* === Modal Confirmar Cierre === */}
+        <Dialog
+          open={confirmCloseModalOpen}
+          onOpenChange={setConfirmCloseModalOpen}
+        >
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>Confirmar cierre de fecha</DialogTitle>
+            </DialogHeader>
+            <p className="text-gray-700 mb-4">
+              ¿Estás seguro de que deseas <strong>cerrar esta fecha</strong>?
+              Una vez cerrada, no podrás editar resultados ni modificar la
+              configuración.
+            </p>
+            <DialogFooter>
+              <Button
+                variant="outline"
+                onClick={() => setConfirmCloseModalOpen(false)}
+              >
+                Cancelar
+              </Button>
+              <Button
+                variant="destructive"
+                onClick={handleCloseRound}
+                disabled={closingRound}
+              >
+                {closingRound ? "Cerrando..." : "Cerrar Fecha"}
               </Button>
             </DialogFooter>
           </DialogContent>
