@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -37,7 +38,6 @@ import {
   Trophy,
   Users,
   DollarSign,
-  Calendar,
   Clock,
   Target,
 } from "lucide-react";
@@ -45,19 +45,15 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
 
-enum TournamentStatus {
-  UPCOMING = 'UPCOMING',
-  ACTIVE = 'ACTIVE',
-  FINISHED = 'FINISHED',
-}
-
+// Mock data types
 interface User {
   id: string;
   name: string;
   email: string;
   avatarUrl?: string;
 }
-export interface Tournament {
+
+interface Tournament {
   id: string;
   name: string;
   league: {
@@ -71,8 +67,13 @@ export interface Tournament {
   description?: string;
   predictionCost: number;
   commissionPercentage: number;
-  startDate?: string; 
-  status: TournamentStatus;
+  startDate: string; // ISO
+  endDate?: string; // ISO
+  status: {
+    id: string;
+    name: string;
+  };
+  isActive: boolean;
   createdAt: string;
   currentParticipants: number;
   teams_count: number;
@@ -98,6 +99,7 @@ interface Team {
   city: string;
   foundedYear: number;
   stadium: string;
+  isActive: boolean;
 }
 
 export default function TournamentDetailPage() {
@@ -194,112 +196,106 @@ export default function TournamentDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Link href={`/superadmin/liga/${tournament.league.id}`}>
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Volver a Liga
-                </Button>
-              </Link>
-              <div className="flex items-center space-x-2">
-                <Trophy className="h-8 w-8 text-green-600" />
-                <div>
-                  <span className="text-2xl font-bold text-gray-900">
-                    {tournament.name}
-                  </span>
-                  <p className="text-sm text-gray-500">
-                    {tournament.league.name}
-                  </p>
-                </div>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Badge
-                variant={
-                  tournament.status === TournamentStatus.ACTIVE
-                    ? "default"
-                    : tournament.status === TournamentStatus.UPCOMING
-                    ? "secondary"
-                    : tournament.status === TournamentStatus.FINISHED
-                    ? "outline"
-                    : "destructive"
-                }
-              >
-                {tournament.status}
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </header>
+      <AuthenticatedHeader />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <Link href={`/superadmin/liga/${tournament.league.id}`}>
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Volver a Liga
+            </Button>
+          </Link>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <Trophy className="h-10 w-10 text-green-600" />
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">
+                  {tournament.name}
+                </h1>
+                <p className="text-gray-600">{tournament.league.name}</p>
+              </div>
+            </div>
+            <Badge
+              variant={
+                tournament.status.name === "ACTIVE"
+                  ? "default"
+                  : tournament.status.name === "UPCOMING"
+                  ? "secondary"
+                  : tournament.status.name === "FINISHED"
+                  ? "outline"
+                  : "destructive"
+              }
+              className="text-sm px-3 py-1"
+            >
+              {tournament.status.name}
+            </Badge>
+          </div>
+        </div>
+
         {/* Tournament Stats Cards - same as admin dashboard */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
-           <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                      Participantes Totales
-                    </CardTitle>
-                    <Users className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">
-                      {statsData?.totalParticipants}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      +{statsData?.weeklyGrowth} esta semana
-                    </p>
-                  </CardContent>
-                </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Participantes Totales
+              </CardTitle>
+              <Users className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                {statsData?.totalParticipants}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                +{statsData?.weeklyGrowth} esta semana
+              </p>
+            </CardContent>
+          </Card>
 
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                      Recaudación Mensual
-                    </CardTitle>
-                    <DollarSign className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">
-                      ${statsData?.monthlyRevenue.toLocaleString()}
-                    </div>
-                    <p className="text-xs text-muted-foreground">
-                      +{statsData?.revenueGrowth}% vs mes anterior
-                    </p>
-                  </CardContent>
-                </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Recaudación Mensual
+              </CardTitle>
+              <DollarSign className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                ${statsData?.monthlyRevenue.toLocaleString()}
+              </div>
+              <p className="text-xs text-muted-foreground">
+                +{statsData?.revenueGrowth}% vs mes anterior
+              </p>
+            </CardContent>
+          </Card>
 
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                      Costo por Predicción
-                    </CardTitle>
-                    <Target className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold">
-                      ${statsData?.predictionCost}
-                    </div>
-                    <p className="text-xs text-muted-foreground">por fecha</p>
-                  </CardContent>
-                </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Costo por Predicción
+              </CardTitle>
+              <Target className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <CardContent>
+              <div className="text-2xl font-bold">
+                ${statsData?.predictionCost}
+              </div>
+              <p className="text-xs text-muted-foreground">por fecha</p>
+            </CardContent>
+          </Card>
 
-                <Card>
-                  <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium">
-                      Próximo Cierre
-                    </CardTitle>
-                    <Clock className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <NextCloseTimeCard
-                    nextCloseTime={statsData?.nextCloseTime}
-                    nextCloseRoundName={statsData?.nextCloseRoundName}
-                  />{" "}
-                </Card>
+          <Card>
+            <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardTitle className="text-sm font-medium">
+                Próximo Cierre
+              </CardTitle>
+              <Clock className="h-4 w-4 text-muted-foreground" />
+            </CardHeader>
+            <NextCloseTimeCard
+              nextCloseTime={statsData?.nextCloseTime}
+              nextCloseRoundName={statsData?.nextCloseRoundName}
+            />{" "}
+          </Card>
         </div>
 
         {/* Edit and Delete Tournament Buttons */}
@@ -359,6 +355,7 @@ export default function TournamentDetailPage() {
                   <TableHead>Ciudad</TableHead>
                   <TableHead>Fundado</TableHead>
                   <TableHead>Estadio</TableHead>
+                  <TableHead>Estado</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -386,6 +383,11 @@ export default function TournamentDetailPage() {
                     <TableCell>{team.city}</TableCell>
                     <TableCell>{team.foundedYear}</TableCell>
                     <TableCell>{team.stadium}</TableCell>
+                    <TableCell>
+                      <Badge variant={team.isActive ? "default" : "secondary"}>
+                        {team.isActive ? "Activo" : "Inactivo"}
+                      </Badge>
+                    </TableCell>
                   </TableRow>
                 ))}
               </TableBody>

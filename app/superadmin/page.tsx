@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -43,9 +44,9 @@ interface League {
 }
 
 enum TournamentStatus {
-  UPCOMING = 'UPCOMING',
-  ACTIVE = 'ACTIVE',
-  FINISHED = 'FINISHED',
+  UPCOMING = "UPCOMING",
+  ACTIVE = "ACTIVE",
+  FINISHED = "FINISHED",
 }
 
 interface User {
@@ -128,26 +129,29 @@ export default function SuperAdminPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-2">
-              <Shield className="h-8 w-8 text-red-600" />
-              <span className="text-2xl font-bold text-gray-900">
-                SuperAdmin
-              </span>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Badge variant="secondary" className="bg-red-100 text-red-800">
-                Administrador Principal
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </header>
+      <AuthenticatedHeader />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <Shield className="h-10 w-10 text-red-600" />
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">
+                  Panel SuperAdmin
+                </h1>
+                <p className="text-gray-600">Gestión completa del sistema</p>
+              </div>
+            </div>
+            <Badge
+              variant="secondary"
+              className="bg-red-100 text-red-800 text-sm px-3 py-1"
+            >
+              Administrador Principal
+            </Badge>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
@@ -172,7 +176,11 @@ export default function SuperAdminPage() {
             <CardContent>
               <div className="text-2xl font-bold">{tournaments.length}</div>
               <p className="text-xs text-muted-foreground">
-                {tournaments.filter((t) => t.status === TournamentStatus.ACTIVE).length}{" "}
+                {
+                  tournaments.filter(
+                    (t) => t.status === TournamentStatus.ACTIVE
+                  ).length
+                }{" "}
                 activos
               </p>
             </CardContent>
@@ -326,9 +334,11 @@ export default function SuperAdminPage() {
                             variant={
                               tournament.status === TournamentStatus.ACTIVE
                                 ? "default"
-                                : tournament.status === TournamentStatus.UPCOMING
+                                : tournament.status ===
+                                  TournamentStatus.UPCOMING
                                 ? "secondary"
-                                : tournament.status === TournamentStatus.FINISHED
+                                : tournament.status ===
+                                  TournamentStatus.FINISHED
                                 ? "outline"
                                 : "destructive"
                             }
@@ -337,9 +347,15 @@ export default function SuperAdminPage() {
                           </Badge>
                         </TableCell>
                         <TableCell>
-                      {tournament.startDate ? format(new Date(tournament.startDate), "dd/MM/yyyy", {
-                        locale: es,
-                      }): "N/A"}
+                          {tournament.startDate
+                            ? format(
+                                new Date(tournament.startDate),
+                                "dd/MM/yyyy",
+                                {
+                                  locale: es,
+                                }
+                              )
+                            : "N/A"}
                         </TableCell>
                       </TableRow>
                     ))}

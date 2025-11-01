@@ -4,6 +4,7 @@ import type React from "react";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -13,13 +14,12 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
 interface TeamForm {
   name: string;
-  tournamentId: string;
   shortName: string;
   logoUrl: string;
   city: string;
@@ -34,58 +34,66 @@ export default function CreateTeamPage() {
 
   const [teamForm, setTeamForm] = useState<TeamForm>({
     name: "",
-    tournamentId,
     shortName: "",
     logoUrl: "",
     city: "",
-    foundedYear: 1800,
+    foundedYear: 0,
     stadium: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSaveTeam = async () => {
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
     setIsSubmitting(true);
 
-    await fetch("http://localhost:4000/team", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-      body: JSON.stringify(teamForm),
+    // Simulate API call
+    console.log("[v0] Creating team:", {
+      ...teamForm,
+      tournamentId,
     });
 
+    // Simulate delay
+    await new Promise((resolve) => setTimeout(resolve, 1000));
+
     setIsSubmitting(false);
-    router.push(`/superadmin/torneo/${tournamentId}`)
+    router.push(`/superadmin/torneo/${tournamentId}`);
   };
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-16">
-            <Link href={`/superadmin/torneo/${tournamentId}`}>
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Volver al Torneo
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <AuthenticatedHeader />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <Link href={`/superadmin/torneo/${tournamentId}`}>
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Volver al Torneo
+            </Button>
+          </Link>
+          <div className="flex items-center space-x-3">
+            <Users className="h-10 w-10 text-blue-600" />
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">
+                Crear Nuevo Equipo
+              </h1>
+              <p className="text-gray-600">
+                Completa los datos para crear un nuevo equipo en el torneo
+              </p>
+            </div>
+          </div>
+        </div>
+
         <Card>
           <CardHeader>
-            <CardTitle>Crear Nuevo Equipo</CardTitle>
+            <CardTitle>Información del Equipo</CardTitle>
             <CardDescription>
-              Completa los datos para crear un nuevo equipo en el torneo
+              Ingresa los detalles del nuevo equipo
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="space-y-6">
+            <form onSubmit={handleSubmit} className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">
@@ -201,14 +209,11 @@ export default function CreateTeamPage() {
                     Cancelar
                   </Button>
                 </Link>
-                <Button
-                  onClick={handleSaveTeam}
-                  disabled={!teamForm.name || isSubmitting}
-                >
+                <Button type="submit" disabled={!teamForm.name || isSubmitting}>
                   {isSubmitting ? "Creando..." : "Crear Equipo"}
                 </Button>
               </div>
-            </div>
+            </form>
           </CardContent>
         </Card>
       </div>

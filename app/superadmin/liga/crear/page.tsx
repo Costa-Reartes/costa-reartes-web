@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -63,34 +64,32 @@ export default function CreateLeaguePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Link href="/superadmin">
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Volver
-                </Button>
-              </Link>
-              <div className="flex items-center space-x-2">
-                <Building className="h-8 w-8 text-blue-600" />
-                <span className="text-2xl font-bold text-gray-900">
-                  Nueva Liga
-                </span>
-              </div>
+      <AuthenticatedHeader />
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <Link href="/superadmin">
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Volver
+            </Button>
+          </Link>
+          <div className="flex items-center space-x-3">
+            <Building className="h-10 w-10 text-blue-600" />
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">Nueva Liga</h1>
+              <p className="text-gray-600">
+                Completa los datos para crear una nueva liga deportiva
+              </p>
             </div>
           </div>
         </div>
-      </header>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card>
           <CardHeader>
-            <CardTitle>Crear Nueva Liga</CardTitle>
+            <CardTitle>Información de la Liga</CardTitle>
             <CardDescription>
-              Completa los datos para crear una nueva liga deportiva
+              Ingresa los detalles de la nueva liga
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">

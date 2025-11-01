@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -63,9 +64,9 @@ interface League {
 }
 
 enum TournamentStatus {
-  UPCOMING = 'UPCOMING',
-  ACTIVE = 'ACTIVE',
-  FINISHED = 'FINISHED',
+  UPCOMING = "UPCOMING",
+  ACTIVE = "ACTIVE",
+  FINISHED = "FINISHED",
 }
 
 interface User {
@@ -143,16 +144,13 @@ export default function LeagueDetailPage() {
 
   const handleDeleteLeague = () => {
     const fetchDeleteLeague = async () => {
-      const res = await fetch(
-        `http://localhost:4000/league/${leagueId}`,
-        {
-          method: "DELETE",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+      const res = await fetch(`http://localhost:4000/league/${leagueId}`, {
+        method: "DELETE",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+        },
+      });
     };
 
     fetchDeleteLeague();
@@ -173,38 +171,41 @@ export default function LeagueDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Link href="/superadmin">
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Volver
-                </Button>
-              </Link>
-              <div className="flex items-center space-x-2">
-                <img
-                  src={league.logoUrl || "/placeholder.svg"}
-                  alt={league.name}
-                  className="h-8 w-8 rounded-full"
-                />{" "}
-                <span className="text-2xl font-bold text-gray-900">
-                  {league.name}
-                </span>
-              </div>
-            </div>
-            <div className="flex items-center space-x-4">
-              <Badge variant={league.isActive ? "default" : "secondary"}>
-                {league.isActive ? "Activa" : "Inactiva"}
-              </Badge>
-            </div>
-          </div>
-        </div>
-      </header>
+      <AuthenticatedHeader />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-8">
+          <Link href="/superadmin">
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Volver a SuperAdmin
+            </Button>
+          </Link>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center space-x-3">
+              <img
+                src={league.logoUrl || "/placeholder.svg"}
+                alt={league.name}
+                className="h-12 w-12 rounded-full object-cover"
+              />
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900">
+                  {league.name}
+                </h1>
+                <p className="text-gray-600">
+                  {league.description || `${league.region}, ${league.country}`}
+                </p>
+              </div>
+            </div>
+            <Badge
+              variant={league.isActive ? "default" : "secondary"}
+              className="text-sm px-3 py-1"
+            >
+              {league.isActive ? "Activa" : "Inactiva"}
+            </Badge>
+          </div>
+        </div>
+
         {/* League Stats Cards */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <Card>
@@ -217,7 +218,11 @@ export default function LeagueDetailPage() {
                 {league.tournamentsCount}
               </div>
               <p className="text-xs text-muted-foreground">
-                {tournaments.filter((t) => t.status === TournamentStatus.ACTIVE).length}{" "}
+                {
+                  tournaments.filter(
+                    (t) => t.status === TournamentStatus.ACTIVE
+                  ).length
+                }{" "}
                 activos
               </p>
             </CardContent>
@@ -346,9 +351,11 @@ export default function LeagueDetailPage() {
                       </Badge>
                     </TableCell>
                     <TableCell>
-                      {tournament.startDate ? format(new Date(tournament.startDate), "dd/MM/yyyy", {
-                        locale: es,
-                      }): "N/A"}
+                      {tournament.startDate
+                        ? format(new Date(tournament.startDate), "dd/MM/yyyy", {
+                            locale: es,
+                          })
+                        : "N/A"}
                     </TableCell>
                   </TableRow>
                 ))}

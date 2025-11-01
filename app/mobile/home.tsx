@@ -3,38 +3,26 @@
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
-import { Trophy, DollarSign, Target, TrendingUp, Bell, Search, Home, BarChart3, User, Plus } from "lucide-react"
+import { DollarSign, Target, TrendingUp, Search, Home, BarChart3, User, Plus, Trophy } from "lucide-react"
+import { AppHeader } from "@/components/ui/app-header"
 
 export default function MobileHome() {
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Mobile Header */}
-      <header className="bg-white shadow-sm border-b sticky top-0 z-50">
-        <div className="px-4 py-3">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center space-x-3">
-              <Avatar className="h-10 w-10">
-                <AvatarImage src="/placeholder-user.jpg" />
-                <AvatarFallback>JD</AvatarFallback>
-              </Avatar>
-              <div>
-                <div className="text-sm font-medium text-gray-900">¡Hola, Juan!</div>
-                <div className="text-xs text-gray-500">Ranking #7</div>
-              </div>
-            </div>
-            <div className="flex items-center space-x-3">
-              <div className="flex items-center space-x-1 bg-green-50 px-2 py-1 rounded-full">
-                <DollarSign className="h-4 w-4 text-green-600" />
-                <span className="text-sm font-medium text-green-700">$1,250</span>
-              </div>
-              <Button variant="ghost" size="sm" className="p-2">
-                <Bell className="h-5 w-5" />
-              </Button>
-            </div>
+      <AppHeader userName="Juan" userInitials="JD" userAvatar="/placeholder-user.jpg" showNotifications={true} />
+
+      {/* User Stats Section - moved from header */}
+      <div className="bg-white border-b px-4 py-3">
+        <div className="flex items-center justify-between">
+          <div className="text-sm text-gray-600">
+            Ranking: <span className="font-semibold text-gray-900">#7</span>
+          </div>
+          <div className="flex items-center space-x-1 bg-green-50 px-3 py-1.5 rounded-full">
+            <DollarSign className="h-4 w-4 text-green-600" />
+            <span className="text-sm font-medium text-green-700">$1,250</span>
           </div>
         </div>
-      </header>
+      </div>
 
       {/* Quick Stats Cards */}
       <div className="px-4 py-4">

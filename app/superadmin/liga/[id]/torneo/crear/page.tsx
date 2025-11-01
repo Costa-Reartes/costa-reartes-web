@@ -1,9 +1,8 @@
 "use client";
 
-import type React from "react";
-
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -22,7 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, X, Search } from "lucide-react";
+import { ArrowLeft, X, Search, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 
@@ -65,7 +64,7 @@ export default function CreateTournamentPage() {
     description: "",
     predictionCost: "",
     commissionPercentage: "",
-  adminIds: [],
+    adminIds: [],
   });
 
   const [selectedAdmins, setSelectedAdmins] = useState<User[]>([]);
@@ -171,34 +170,37 @@ export default function CreateTournamentPage() {
     !!formData.sportId &&
     Number(formData.predictionCost) > 0 &&
     Number(formData.commissionPercentage) >= 0;
-    
+
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
-            <div className="flex items-center space-x-4">
-              <Link href={`/superadmin/liga/${leagueId}`}>
-                <Button variant="ghost" size="sm">
-                  <ArrowLeft className="h-4 w-4 mr-2" />
-                  Volver a Liga
-                </Button>
-              </Link>
-              <span className="text-2xl font-bold text-gray-900">
+      <AuthenticatedHeader />
+
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <Link href={`/superadmin/liga/${leagueId}`}>
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Volver a Liga
+            </Button>
+          </Link>
+          <div className="flex items-center space-x-3">
+            <Trophy className="h-10 w-10 text-blue-600" />
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">
                 Crear Nuevo Torneo
-              </span>
+              </h1>
+              <p className="text-gray-600">
+                Completa los datos para crear un nuevo torneo
+              </p>
             </div>
           </div>
         </div>
-      </header>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <Card>
           <CardHeader>
             <CardTitle>Información del Torneo</CardTitle>
             <CardDescription>
-              Completa los datos para crear un nuevo torneo
+              Ingresa los detalles del nuevo torneo
             </CardDescription>
           </CardHeader>
           <CardContent>

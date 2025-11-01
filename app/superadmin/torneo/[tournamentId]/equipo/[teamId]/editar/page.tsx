@@ -1,50 +1,43 @@
-"use client";
+"use client"
 
-import type React from "react";
-
-import { useState, useEffect } from "react";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { ArrowLeft } from "lucide-react";
-import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useState, useEffect } from "react"
+import { Button } from "@/components/ui/button"
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header"
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { ArrowLeft, Users } from "lucide-react"
+import Link from "next/link"
+import { useParams, useRouter } from "next/navigation"
 
 interface Team {
-  id: string;
-  name: string;
-  tournamentId: string;
-  shortName: string;
-  logoUrl: string;
-  city: string;
-  foundedYear: number;
-  stadium: string;
-  isActive: boolean;
+  id: string
+  name: string
+  tournamentId: string
+  shortName: string
+  logoUrl: string
+  city: string
+  foundedYear: number
+  stadium: string
+  isActive: boolean
 }
 
 interface TeamForm {
-  name: string;
-  tournamentId: string;
-  shortName?: string;
-  logoUrl?: string;
-  city?: string;
-  foundedYear?: number;
-  stadium?: string;
-  isActive?: boolean;
+  name: string
+  tournamentId: string
+  shortName?: string
+  logoUrl?: string
+  city?: string
+  foundedYear?: number
+  stadium?: string
+  isActive?: boolean
 }
 
 export default function EditTeamPage() {
-  const params = useParams();
-  const tournamentId = params.tournamentId as string;
-  const teamId = params.teamId as string;
-  const router = useRouter();
+  const params = useParams()
+  const tournamentId = params.tournamentId as string
+  const teamId = params.teamId as string
+  const router = useRouter()
 
   const [teamForm, setTeamForm] = useState<TeamForm>({
     name: "",
@@ -54,22 +47,22 @@ export default function EditTeamPage() {
     city: "",
     foundedYear: 1800,
     stadium: "",
-  });
+  })
 
-  const [isLoading, setIsLoading] = useState(true);
-  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isLoading, setIsLoading] = useState(true)
+  const [isSubmitting, setIsSubmitting] = useState(false)
 
   useEffect(() => {
     const fetchTeam = async () => {
-      setIsLoading(true);
+      setIsLoading(true)
       const res = await fetch(`http://localhost:4000/team/${teamId}`, {
         method: "GET",
         headers: {
           "Content-Type": "application/json",
           Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
         },
-      });
-      const data: Team = await res.json();
+      })
+      const data: Team = await res.json()
 
       setTeamForm({
         name: data.name,
@@ -79,54 +72,60 @@ export default function EditTeamPage() {
         city: data.city,
         foundedYear: 1800,
         stadium: data.stadium,
-      });
-      setIsLoading(false);
-    };
+      })
+      setIsLoading(false)
+    }
 
-    fetchTeam();
-  }, [teamId]);
+    fetchTeam()
+  }, [teamId])
 
   const handleSaveTeam = async () => {
-    setIsSubmitting(true);
+    setIsSubmitting(true)
 
-      await fetch(`http://localhost:4000/team/${teamId}`, {
-        method: "PATCH",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-        body: JSON.stringify(teamForm),
-      });
+    await fetch(`http://localhost:4000/team/${teamId}`, {
+      method: "PATCH",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      },
+      body: JSON.stringify(teamForm),
+    })
 
-    setIsSubmitting(false);
+    setIsSubmitting(false)
     router.push(`/superadmin/torneo/${tournamentId}`)
-  };
+  }
 
   if (isLoading) {
-    return <div>Cargando...</div>;
+    return <div>Cargando...</div>
   }
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center h-16">
-            <Link href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}`}>
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
-                Volver al Equipo
-              </Button>
-            </Link>
-          </div>
-        </div>
-      </header>
+      <AuthenticatedHeader />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <div className="mb-6">
+          <Link href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}`}>
+            <Button variant="ghost" size="sm" className="mb-4">
+              <ArrowLeft className="h-4 w-4 mr-2" />
+              Volver al Equipo
+            </Button>
+          </Link>
+          <div className="flex items-center space-x-3">
+            <Users className="h-10 w-10 text-blue-600" />
+            <div>
+              <h1 className="text-3xl font-bold text-gray-900">
+                Editar Equipo
+              </h1>
+              <p className="text-gray-600">Modifica los datos del equipo</p>
+            </div>
+          </div>
+        </div>
+
         <Card>
           <CardHeader>
-            <CardTitle>Editar Equipo</CardTitle>
-            <CardDescription>Modifica los datos del equipo</CardDescription>
+            <CardTitle>Información del Equipo</CardTitle>
+            <CardDescription>Actualiza los detalles del equipo</CardDescription>
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
