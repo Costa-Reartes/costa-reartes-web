@@ -4,7 +4,6 @@ import type React from "react";
 
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -17,9 +16,11 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 
 interface TeamForm {
   name: string;
+  tournamentId: string;
   shortName: string;
   logoUrl: string;
   city: string;
@@ -34,27 +35,27 @@ export default function CreateTeamPage() {
 
   const [teamForm, setTeamForm] = useState<TeamForm>({
     name: "",
+    tournamentId,
     shortName: "",
     logoUrl: "",
     city: "",
-    foundedYear: 0,
+    foundedYear: 1800,
     stadium: "",
   });
 
   const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleSaveTeam = async () => {
     setIsSubmitting(true);
 
-    // Simulate API call
-    console.log("[v0] Creating team:", {
-      ...teamForm,
-      tournamentId,
+    await fetch("http://localhost:4000/team", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+      },
+      body: JSON.stringify(teamForm),
     });
-
-    // Simulate delay
-    await new Promise((resolve) => setTimeout(resolve, 1000));
 
     setIsSubmitting(false);
     router.push(`/superadmin/torneo/${tournamentId}`);
@@ -62,6 +63,7 @@ export default function CreateTeamPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
+      {/* Header */}
       <AuthenticatedHeader />
 
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
@@ -87,13 +89,13 @@ export default function CreateTeamPage() {
 
         <Card>
           <CardHeader>
-            <CardTitle>Información del Equipo</CardTitle>
+            <CardTitle>Crear Nuevo Equipo</CardTitle>
             <CardDescription>
-              Ingresa los detalles del nuevo equipo
+              Completa los datos para crear un nuevo equipo en el torneo
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="space-y-6">
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">
@@ -209,11 +211,14 @@ export default function CreateTeamPage() {
                     Cancelar
                   </Button>
                 </Link>
-                <Button type="submit" disabled={!teamForm.name || isSubmitting}>
+                <Button
+                  onClick={handleSaveTeam}
+                  disabled={!teamForm.name || isSubmitting}
+                >
                   {isSubmitting ? "Creando..." : "Crear Equipo"}
                 </Button>
               </div>
-            </form>
+            </div>
           </CardContent>
         </Card>
       </div>
