@@ -191,14 +191,18 @@ export default function Dashboard() {
                     className="cursor-pointer transition-all hover:shadow-md hover:scale-[1.02]"
                   >
                     <CardHeader>
-                      <div className="flex items-start justify-between">
-                        <div>
-                          <CardTitle className="text-lg font-semibold text-gray-900">
+                      <div className="flex items-center justify-between">
+                        <div className="flex flex-col">
+                          <CardTitle className="text-lg font-semibold leading-tight text-gray-900">
                             {t.name}
                           </CardTitle>
-                          <CardDescription>{t.league_name}</CardDescription>
+                          <p className="text-sm text-gray-600">
+                            {t.league_name}
+                          </p>
                         </div>
-                        {getStatusBadge(t.status)}
+                        <div className="ml-3 flex-shrink-0 self-start">
+                          {getStatusBadge(t.status)}
+                        </div>
                       </div>
                     </CardHeader>
                     <CardContent>
@@ -279,16 +283,16 @@ export default function Dashboard() {
                   className="hover:shadow-md transition-all cursor-pointer"
                 >
                   <CardHeader>
-                    <div className="flex items-start justify-between">
-                      <div>
-                        <CardTitle className="text-lg font-semibold mb-1">
+                    <div className="flex items-center justify-between">
+                      <div className="flex flex-col">
+                        <CardTitle className="text-lg font-semibold leading-tight text-gray-900">
                           {t.name}
                         </CardTitle>
-                        <p className="text-sm text-gray-600 mb-1">
-                          {t.league.name}
-                        </p>
+                        <p className="text-sm text-gray-600">{t.league.name}</p>
                       </div>
-                      {getStatusBadge(t.status)}
+                      <div className="ml-3 flex-shrink-0 self-start">
+                        {getStatusBadge(t.status)}
+                      </div>
                     </div>
                   </CardHeader>
 
