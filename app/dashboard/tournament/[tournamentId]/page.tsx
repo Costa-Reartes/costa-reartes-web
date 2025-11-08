@@ -1,222 +1,399 @@
-"use client"
+"use client";
 
-import { useState, useEffect } from "react"
-import { useParams } from "next/navigation"
-import { ProtectedRoute } from "@/components/auth/protected-route"
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header"
-import { Button } from "@/components/ui/button"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible"
+import { ProtectedRoute } from "@/components/auth/protected-route";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
+import { Button } from "@/components/ui/button";
 import {
-  DollarSign,
-  Clock,
-  Ticket,
-  ChevronDown,
-  ChevronUp,
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog";
+import {
+  Plus,
   Users,
-  Calendar,
-  Trophy,
+  DollarSign,
   Target,
-  Zap,
-  TrendingUp,
-  Award,
-  BarChart3,
+  Edit,
+  Clock,
   Loader2,
-} from "lucide-react"
-import { BuyTicketsModal } from "@/components/tickets/buy-tickets-modal"
+  ArrowLeft,
+  ChevronUp,
+  ChevronDown,
+} from "lucide-react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
+import { useParams, useRouter } from "next/navigation";
+import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
+import { Input } from "@/components/ui/input";
+import { BuyTicketsModal } from "@/components/tickets/buy-tickets-modal";
+import {
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@radix-ui/react-collapsible";
 
-const mockUserTournaments = [
-  {
-    id: "1",
-    name: "Fútbol Masculino Primera División",
-    league_name: "Liga Deportiva del Sur",
-    prediction_cost: 50,
-    tickets_available: 2,
-    total_earnings: 850,
-    current_rank: 7,
-    total_participants: 156,
-    accuracy: 68,
-    total_predictions: 15,
-    points: 45,
-    isActive: true,
-  },
-  {
-    id: "2",
-    name: "Básquet Masculino Liga A",
-    league_name: "Liga Metropolitana",
-    prediction_cost: 75,
-    tickets_available: 1,
-    total_earnings: 400,
-    current_rank: 12,
-    total_participants: 203,
-    accuracy: 62,
-    total_predictions: 12,
-    points: 32,
-    isActive: true,
-  },
-]
+interface TournamentStats {
+  totalParticipants: number;
+  weeklyGrowth: number;
+  monthlyRevenue: number;
+  revenueGrowth: number;
+  predictionCost: number;
+  nextCloseTime?: string;
+  nextCloseRoundName?: string;
+}
+
+enum RoundStatus {
+  UPCOMING = "UPCOMING",
+  COMPLETED = "COMPLETED",
+  IN_PROGRESS = "IN_PROGRESS",
+  PREDICTION_OPEN = "PREDICTION_OPEN",
+  PREDICTION_CLOSED = "PREDICTION_CLOSED",
+  CLOSED = "CLOSED",
+}
+
+interface Match {
+  id: string;
+  homeTeam: {
+    id: string;
+    name: string;
+    logoUrl?: string;
+  };
+  awayTeam: {
+    id: string;
+    name: string;
+    logoUrl?: string;
+  };
+  matchDate: Date;
+  homeScore?: number;
+  awayScore?: number;
+}
+
+interface Round {
+  id: string;
+  tournamentId: string;
+  roundNumber: number;
+  name: string;
+  matches: Match[];
+  predictions: number;
+  revenue: number;
+  distributed: number;
+  winners: number;
+  firstMatchAt?: Date;
+  lastMatchAt?: Date;
+  predictionStartAt?: Date;
+  predictionCloseAt: Date;
+  status: RoundStatus;
+}
+
+interface TeamStanding {
+  position: number;
+  teamName: string;
+  teamLogoUrl: string;
+  matchesPlayed: number;
+  matchesWon: number;
+  matchesDrawn: number;
+  matchesLost: number;
+  goalsFor: number;
+  goalsAgainst: number;
+  goalDifference: number;
+  points: number;
+}
+
+interface UserLeaderboardEntry {
+  fullName: string;
+  emailAddress: string;
+  totalPredictions: number;
+  totalWins: number;
+  predictionAccuracy: string;
+}
+
+interface TournamentReportSummary {
+  totalCollected: number;
+  totalDistributed: number;
+  platformCommission: number;
+  netBalance: number;
+  activeUsers: number;
+  avgPredictionsPerUser: number;
+  retentionRate: number;
+  avgPredictionAccuracy: number;
+}
+
+interface TournamentRoundReport {
+  name: string;
+  status: RoundStatus;
+  collected: number;
+  distributed: number;
+  winners: number;
+}
+
+interface TournamentReport {
+  summary: TournamentReportSummary;
+  rounds: TournamentRoundReport[];
+}
+
+interface TournamentInfo {
+  id: string;
+  tournamentName: string;
+  leagueName: string;
+}
 
 export default function TournamentDashboard() {
-  const params = useParams()
-  const tournamentId = params.tournamentId as string
+  const params = useParams();
+  const tournamentId = params.tournamentId as string;
 
-  const [selectedTournament, setSelectedTournament] = useState<any>(null)
-  const [isLoading, setIsLoading] = useState(true)
   const [openRounds, setOpenRounds] = useState<{ [key: string]: boolean }>({
     "Fecha 15": true,
-  })
+  });
 
-  useEffect(() => {
-    const fetchTournamentData = async () => {
-      setIsLoading(true)
-      try {
-        // TODO: Replace with actual API call
-        // const response = await fetch(`http://localhost:4000/tournament/${tournamentId}`, {
-        //   headers: {
-        //     "Content-Type": "application/json",
-        //     Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        //   },
-        // })
-        // const data = await response.json()
-        // setSelectedTournament(data)
+  const [isLoadingPage, setIsLoadingPage] = useState(true);
+  const [isEditTeamModalOpen, setIsEditTeamModalOpen] = useState(false);
 
-        // For now, use mock data
-        const tournament = mockUserTournaments.find((t) => t.id === tournamentId)
-        setSelectedTournament(tournament || mockUserTournaments[0])
-      } catch (error) {
-        console.error("Error fetching tournament:", error)
-      } finally {
-        setIsLoading(false)
-      }
+  const [isLoadingStats, setIsLoadingStats] = useState(false);
+  const [isLoadingRounds, setIsLoadingRounds] = useState(false);
+  const [isLoadingTeams, setIsLoadingTeams] = useState(false);
+
+  const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(
+    null
+  );
+  const [statsData, setStatsData] = useState<TournamentStats>();
+  const [roundsData, setRoundsData] = useState<Round[]>([]);
+  const [teamsData, setTeamsData] = useState<TeamStanding[]>([]);
+  const [usersData, setUsersData] = useState<UserLeaderboardEntry[]>([]);
+
+  const [activeTab, setActiveTab] = useState("fechas");
+
+  const fetchTournamentInfo = async () => {
+    try {
+      const response = await fetch(
+        `http://localhost:4000/tournament/${tournamentId}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        }
+      );
+
+      if (!response.ok)
+        throw new Error("Error al cargar información del torneo");
+
+      const data = await response.json();
+      setTournamentInfo({
+        id: data.id,
+        tournamentName: data.name,
+        leagueName: data.league.name,
+      });
+    } catch (error) {
+      console.error("Error fetching tournament info:", error);
     }
+  };
 
-    fetchTournamentData()
-  }, [tournamentId])
+  const fetchStats = async () => {
+    setIsLoadingStats(true);
+
+    try {
+      const statsResponse = await fetch(
+        `http://localhost:4000/tournament/${tournamentId}/stats`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        }
+      );
+      const stats: TournamentStats = await statsResponse.json();
+      setStatsData(stats);
+    } catch (error) {
+      console.error("Error fetching stats:", error);
+    } finally {
+      setIsLoadingStats(false);
+    }
+  };
+
+  const fetchRounds = async () => {
+    if (roundsData && roundsData.length > 0) return;
+    setIsLoadingRounds(true);
+
+    try {
+      const roundsResponse = await fetch(
+        `http://localhost:4000/round/tournament/${tournamentId}`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        }
+      );
+      const rounds = await roundsResponse.json();
+      console.log("Fetched rounds:", rounds);
+      setRoundsData(rounds);
+    } catch (error) {
+      console.error("Error fetching rounds:", error);
+    } finally {
+      setIsLoadingRounds(false);
+    }
+  };
+
+  const fetchTeams = async () => {
+    if (teamsData && teamsData.length > 0) return;
+
+    setIsLoadingTeams(true);
+    try {
+      const teamsResponse = await fetch(
+        `http://localhost:4000/team/tournament/${tournamentId}/standings`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
+          },
+        }
+      );
+
+      const teams = await teamsResponse.json();
+      console.log("Fetched teams:", teams);
+      setTeamsData(teams);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+    } finally {
+      setIsLoadingTeams(false);
+    }
+  };
 
   const getPredictionsByRound = () => {
-    if (!selectedTournament) return []
-
-    if (selectedTournament.id === "1") {
-      return [
-        {
-          round: "Fecha 15",
-          status: "pending",
-          closesIn: "2 horas",
-          predictions: [
-            {
-              id: "pred_1",
-              predictionNumber: 1,
-              status: "pending",
-              ranking: null,
-              points: null,
-              prize: null,
-              correctPredictions: 0,
-              exactPredictions: 0,
-              totalPredictions: 3,
-              matches: [
-                {
-                  match: "River vs Boca",
-                  prediction: "River 2-1",
-                  result: null,
-                  points: null,
-                },
-                {
-                  match: "Racing vs Independiente",
-                  prediction: "Empate 1-1",
-                  result: null,
-                  points: null,
-                },
-                {
-                  match: "San Lorenzo vs Estudiantes",
-                  prediction: "San Lorenzo 1-0",
-                  result: null,
-                  points: null,
-                },
-              ],
-            },
-          ],
-        },
-        {
-          round: "Fecha 14",
-          status: "completed",
-          predictions: [
-            {
-              id: "pred_3",
-              predictionNumber: 1,
-              status: "completed",
-              points: 7,
-              prize: "$105",
-              ranking: 3,
-              correctPredictions: 2,
-              exactPredictions: 2,
-              totalPredictions: 3,
-              matches: [
-                {
-                  match: "Barcelona vs Real Madrid",
-                  prediction: "Barcelona 2-1",
-                  result: "Barcelona 2-1",
-                  points: 3,
-                },
-                {
-                  match: "Atlético vs Valencia",
-                  prediction: "Atlético 1-0",
-                  result: "Atlético 2-0",
-                  points: 1,
-                },
-                {
-                  match: "Sevilla vs Betis",
-                  prediction: "Sevilla 2-0",
-                  result: "Sevilla 2-0",
-                  points: 3,
-                },
-              ],
-            },
-          ],
-        },
-      ]
-    }
-    return []
-  }
-
-  const getTournamentInfo = () => {
-    if (!selectedTournament) return { teams: [], upcomingRounds: [] }
-
-    if (selectedTournament.id === "1") {
-      return {
-        teams: [
-          { name: "River Plate", logo: "🔴", wins: 8, draws: 3, losses: 2 },
-          { name: "Boca Juniors", logo: "🔵", wins: 7, draws: 4, losses: 2 },
-          { name: "Racing Club", logo: "⚪", wins: 6, draws: 5, losses: 2 },
+    return [
+      {
+        round: "Fecha 15",
+        status: "pending",
+        closesIn: "2 horas",
+        predictions: [
+          {
+            id: "pred_1",
+            predictionNumber: 1,
+            status: "pending",
+            ranking: null,
+            points: null,
+            prize: null,
+            correctPredictions: 0,
+            exactPredictions: 0,
+            totalPredictions: 3,
+            matches: [
+              {
+                match: "River vs Boca",
+                prediction: "River 2-1",
+                result: null,
+                points: null,
+              },
+              {
+                match: "Racing vs Independiente",
+                prediction: "Empate 1-1",
+                result: null,
+                points: null,
+              },
+              {
+                match: "San Lorenzo vs Estudiantes",
+                prediction: "San Lorenzo 1-0",
+                result: null,
+                points: null,
+              },
+            ],
+          },
         ],
-        upcomingRounds: [
-          { round: "Fecha 16", date: "2024-03-20", matches: 6 },
-          { round: "Fecha 17", date: "2024-03-27", matches: 6 },
+      },
+      {
+        round: "Fecha 14",
+        status: "completed",
+        predictions: [
+          {
+            id: "pred_3",
+            predictionNumber: 1,
+            status: "completed",
+            points: 7,
+            prize: "$105",
+            ranking: 3,
+            correctPredictions: 2,
+            exactPredictions: 2,
+            totalPredictions: 3,
+            matches: [
+              {
+                match: "Barcelona vs Real Madrid",
+                prediction: "Barcelona 2-1",
+                result: "Barcelona 2-1",
+                points: 3,
+              },
+              {
+                match: "Atlético vs Valencia",
+                prediction: "Atlético 1-0",
+                result: "Atlético 2-0",
+                points: 1,
+              },
+              {
+                match: "Sevilla vs Betis",
+                prediction: "Sevilla 2-0",
+                result: "Sevilla 2-0",
+                points: 3,
+              },
+            ],
+          },
         ],
-      }
-    }
-    return { teams: [], upcomingRounds: [] }
-  }
+      },
+    ];
+  };
 
   const toggleRound = (roundName: string) => {
     setOpenRounds((prev) => ({
       ...prev,
       [roundName]: !prev[roundName],
-    }))
-  }
+    }));
+  };
 
-  if (isLoading || !selectedTournament) {
+  useEffect(() => {
+    const loadInitialData = async () => {
+      setIsLoadingPage(true);
+      await fetchTournamentInfo();
+      await fetchStats();
+      setIsLoadingPage(false);
+    };
+
+    loadInitialData();
+  }, [tournamentId]);
+
+  useEffect(() => {
+    if (!tournamentId) return;
+
+    switch (activeTab) {
+      case "fechas":
+        fetchRounds();
+        break;
+      case "equipos":
+        fetchTeams();
+        break;
+    }
+  }, [activeTab, tournamentId]);
+
+  if (isLoadingPage) {
     return (
       <ProtectedRoute>
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="flex flex-col items-center gap-4 text-gray-600">
             <Loader2 className="h-8 w-8 animate-spin" />
-            <p>Cargando torneo...</p>
+            <p>Cargando torneo</p>
           </div>
         </div>
       </ProtectedRoute>
-    )
+    );
   }
 
   return (
@@ -225,19 +402,17 @@ export default function TournamentDashboard() {
         <AuthenticatedHeader />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
+          {/* <div className="mb-8">
             <div className="flex justify-between items-start">
               <div className="flex-1">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">{selectedTournament.name}</h1>
-                <p className="text-gray-600 mb-6">{selectedTournament.league_name}</p>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  {tournamentInfo?.tournamentName}
+                </h1>
+                <p className="text-gray-600 mb-6">
+                  {tournamentInfo?.leagueName}
+                </p>
 
                 <div className="flex items-center space-x-4">
-                  <Button asChild className="flex items-center space-x-2">
-                    <a href={`/predicciones/fecha-15`}>
-                      <Zap className="h-4 w-4" />
-                      <span>Hacer Predicción</span>
-                    </a>
-                  </Button>
                   <BuyTicketsModal tournament={selectedTournament}>
                     <Button className="flex items-center space-x-2">
                       <Ticket className="h-4 w-4" />
@@ -250,66 +425,286 @@ export default function TournamentDashboard() {
                 </div>
               </div>
             </div>
+          </div> */}
+
+          <div className="mb-8">
+            <Link href="/dashboard">
+              <Button variant="ghost" size="sm" className="mb-4">
+                <ArrowLeft className="h-4 w-4 mr-2" />
+                Volver a Mis Torneos
+              </Button>
+            </Link>
+            <div className="flex justify-between items-center">
+              <div>
+                <h1 className="text-3xl font-bold text-gray-900 mb-2">
+                  {tournamentInfo?.tournamentName}
+                </h1>
+                <p className="text-gray-600">{tournamentInfo?.leagueName}</p>
+              </div>
+            </div>
           </div>
 
           <div className="grid md:grid-cols-4 gap-6 mb-8">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Participantes</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Participantes Totales
+                </CardTitle>
                 <Users className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{selectedTournament.total_participants}</div>
-                <p className="text-xs text-muted-foreground">jugadores activos</p>
+                <div className="text-2xl font-bold">
+                  {statsData?.totalParticipants}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  +{statsData?.weeklyGrowth} esta semana
+                </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Premio Acumulado</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Recaudación Mensual
+                </CardTitle>
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">$25,400</div>
-                <p className="text-xs text-muted-foreground">para esta fecha</p>
+                <div className="text-2xl font-bold">
+                  ${statsData?.monthlyRevenue.toLocaleString()}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  +{statsData?.revenueGrowth}% vs mes anterior
+                </p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Costo por Predicción</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Costo por Predicción
+                </CardTitle>
                 <Target className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">${selectedTournament.prediction_cost}</div>
-                <p className="text-xs text-muted-foreground">por ticket</p>
+                <div className="text-2xl font-bold">
+                  ${statsData?.predictionCost}
+                </div>
+                <p className="text-xs text-muted-foreground">por fecha</p>
               </CardContent>
             </Card>
 
             <Card>
               <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">Próximo Cierre</CardTitle>
+                <CardTitle className="text-sm font-medium">
+                  Próximo Cierre
+                </CardTitle>
                 <Clock className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">2h 15m</div>
-                <p className="text-xs text-muted-foreground">tiempo restante</p>
-              </CardContent>
+              <NextCloseTimeCard
+                nextCloseTime={statsData?.nextCloseTime}
+                nextCloseRoundName={statsData?.nextCloseRoundName}
+              />
             </Card>
           </div>
 
-          <Tabs defaultValue="predicciones" className="space-y-6">
+          <Tabs
+            value={activeTab}
+            onValueChange={setActiveTab}
+            className="space-y-6"
+          >
             <TabsList className="grid w-full grid-cols-3">
+              <TabsTrigger value="fechas">Fechas</TabsTrigger>
               <TabsTrigger value="predicciones">Predicciones</TabsTrigger>
-              <TabsTrigger value="info">Info del Torneo</TabsTrigger>
-              <TabsTrigger value="estadisticas">Estadísticas</TabsTrigger>
+              <TabsTrigger value="equipos">Equipos</TabsTrigger>
             </TabsList>
+
+            <TabsContent value="fechas" className="space-y-6">
+              {isLoadingRounds ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Cargando fechas del torneo...
+                  </div>
+                </div>
+              ) : (
+                <div>
+                  {roundsData.map((round) => (
+                    <Link
+                      key={round.id}
+                      href={`/dashboard/tournament/${tournamentId}/round/${round.id}`}
+                      className="block mb-6 last:mb-0"
+                    >
+                      <Card
+                        className={`cursor-pointer transition-all hover:shadow-md ${
+                          round.status === RoundStatus.IN_PROGRESS
+                            ? "border-blue-200 bg-blue-50 hover:bg-blue-100"
+                            : round.status === RoundStatus.PREDICTION_OPEN
+                            ? "border-green-200 bg-green-50 hover:bg-green-100"
+                            : round.status === RoundStatus.PREDICTION_CLOSED
+                            ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
+                            : round.status === RoundStatus.COMPLETED
+                            ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                            : round.status === RoundStatus.CLOSED
+                            ? "border-red-200 bg-red-50 hover:bg-red-100"
+                            : "hover:bg-gray-50"
+                        }`}
+                      >
+                        <CardHeader>
+                          <div className="flex justify-between items-center">
+                            <div>
+                              <CardTitle className="text-lg font-semibold text-gray-900">
+                                {round.name}
+                              </CardTitle>
+                              <CardDescription className="text-gray-600">
+                                {round.matches.length} partidos •{" "}
+                                {round.status === RoundStatus.UPCOMING &&
+                                round.predictionStartAt
+                                  ? `Predicciones abren: ${new Date(
+                                      round.predictionStartAt
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}`
+                                  : round.status === RoundStatus.PREDICTION_OPEN
+                                  ? `Cierre de predicciones: ${new Date(
+                                      round.predictionCloseAt
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}`
+                                  : round.status ===
+                                    RoundStatus.PREDICTION_CLOSED
+                                  ? `Predicciones cerradas: ${new Date(
+                                      round.predictionCloseAt
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}`
+                                  : round.status === RoundStatus.IN_PROGRESS &&
+                                    round.firstMatchAt
+                                  ? `En curso: ${new Date(
+                                      round.firstMatchAt
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })} - ${new Date(
+                                      round.lastMatchAt!
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}`
+                                  : round.status === RoundStatus.COMPLETED &&
+                                    round.lastMatchAt
+                                  ? `Finalizada: ${new Date(
+                                      round.lastMatchAt
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                    })}`
+                                  : round.status === RoundStatus.CLOSED &&
+                                    round.lastMatchAt
+                                  ? `Cerrada el: ${new Date(
+                                      round.lastMatchAt
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "long",
+                                      year: "numeric",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}`
+                                  : ""}
+                              </CardDescription>
+                            </div>
+
+                            <Badge
+                              variant={
+                                round.status === RoundStatus.IN_PROGRESS
+                                  ? "default"
+                                  : round.status === RoundStatus.PREDICTION_OPEN
+                                  ? "default"
+                                  : round.status ===
+                                      RoundStatus.PREDICTION_CLOSED ||
+                                    round.status === RoundStatus.UPCOMING
+                                  ? "outline"
+                                  : "secondary"
+                              }
+                              className={
+                                round.status === RoundStatus.IN_PROGRESS
+                                  ? "bg-blue-600 text-white"
+                                  : round.status === RoundStatus.PREDICTION_OPEN
+                                  ? "bg-green-600 text-white"
+                                  : round.status ===
+                                    RoundStatus.PREDICTION_CLOSED
+                                  ? "border-amber-500 text-amber-700"
+                                  : round.status === RoundStatus.CLOSED
+                                  ? "bg-red-600 text-white"
+                                  : ""
+                              }
+                            >
+                              {round.status === RoundStatus.IN_PROGRESS
+                                ? "En Curso"
+                                : round.status === RoundStatus.PREDICTION_OPEN
+                                ? "Predicciones Abiertas"
+                                : round.status === RoundStatus.PREDICTION_CLOSED
+                                ? "Predicciones Cerradas"
+                                : round.status === RoundStatus.UPCOMING
+                                ? "Programada"
+                                : round.status === RoundStatus.CLOSED
+                                ? "Cerrada"
+                                : "Finalizada"}
+                            </Badge>
+                          </div>
+                        </CardHeader>
+
+                        <CardContent>
+                          <div className="text-sm text-gray-600">
+                            {round.status === RoundStatus.PREDICTION_OPEN ||
+                            round.status === RoundStatus.PREDICTION_CLOSED ||
+                            round.status === RoundStatus.IN_PROGRESS
+                              ? `${
+                                  round.predictions
+                                } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
+                              : round.status === RoundStatus.UPCOMING
+                              ? `${round.predictions} predicciones • Se abre automáticamente`
+                              : `${
+                                  round.predictions
+                                } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
+                                  round.winners
+                                } ganadores`}
+                          </div>
+                        </CardContent>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </TabsContent>
 
             <TabsContent value="predicciones" className="space-y-6">
               <div className="space-y-4">
                 {getPredictionsByRound().map((round, index) => (
                   <Card key={index}>
-                    <Collapsible open={openRounds[round.round] || false} onOpenChange={() => toggleRound(round.round)}>
+                    <Collapsible
+                      open={openRounds[round.round] || false}
+                      onOpenChange={() => toggleRound(round.round)}
+                    >
                       <CollapsibleTrigger asChild>
                         <CardHeader className="cursor-pointer hover:bg-gray-50">
                           <div className="flex items-center justify-between">
@@ -317,7 +712,8 @@ export default function TournamentDashboard() {
                               <Clock className="h-5 w-5" />
                               <CardTitle>{round.round}</CardTitle>
                               <Badge variant="secondary" className="ml-2">
-                                {round.predictions.length} predicción{round.predictions.length !== 1 ? "es" : ""}
+                                {round.predictions.length} predicción
+                                {round.predictions.length !== 1 ? "es" : ""}
                               </Badge>
                               {openRounds[round.round] ? (
                                 <ChevronUp className="h-4 w-4" />
@@ -327,19 +723,37 @@ export default function TournamentDashboard() {
                             </div>
                             <div className="flex items-center gap-2">
                               {round.status === "pending" ? (
-                                <Badge variant="outline" className="text-orange-600 border-orange-600">
+                                <Badge
+                                  variant="outline"
+                                  className="text-orange-600 border-orange-600"
+                                >
                                   Cierra en {round.closesIn}
                                 </Badge>
                               ) : (
                                 <>
-                                  <Badge variant="outline" className="text-green-600 border-green-600">
-                                    +{round.predictions.reduce((sum, pred) => sum + (pred.points || 0), 0)} pts total
+                                  <Badge
+                                    variant="outline"
+                                    className="text-green-600 border-green-600"
+                                  >
+                                    +
+                                    {round.predictions.reduce(
+                                      (sum, pred) => sum + (pred.points || 0),
+                                      0
+                                    )}{" "}
+                                    pts total
                                   </Badge>
-                                  <Badge variant="outline" className="text-blue-600 border-blue-600">
+                                  <Badge
+                                    variant="outline"
+                                    className="text-blue-600 border-blue-600"
+                                  >
                                     $
                                     {round.predictions.reduce(
-                                      (sum, pred) => sum + Number.parseFloat(pred.prize?.replace("$", "") || "0"),
-                                      0,
+                                      (sum, pred) =>
+                                        sum +
+                                        Number.parseFloat(
+                                          pred.prize?.replace("$", "") || "0"
+                                        ),
+                                      0
                                     )}{" "}
                                     total
                                   </Badge>
@@ -353,51 +767,78 @@ export default function TournamentDashboard() {
                         <CardContent>
                           <div className="space-y-6">
                             {round.predictions.map((prediction) => (
-                              <div key={prediction.id} className="border rounded-lg p-4 bg-gray-50">
+                              <div
+                                key={prediction.id}
+                                className="border rounded-lg p-4 bg-gray-50"
+                              >
                                 <div className="flex items-center justify-between mb-4">
                                   <div className="flex items-center gap-2">
-                                    <h4 className="font-semibold">Predicción #{prediction.predictionNumber}</h4>
+                                    <h4 className="font-semibold">
+                                      Predicción #{prediction.predictionNumber}
+                                    </h4>
                                     {prediction.status === "completed" && (
                                       <div className="text-sm text-gray-600">
-                                        {prediction.correctPredictions}/{prediction.totalPredictions} correctas •{" "}
-                                        {prediction.exactPredictions} exactas
+                                        {prediction.correctPredictions}/
+                                        {prediction.totalPredictions} correctas
+                                        • {prediction.exactPredictions} exactas
                                       </div>
                                     )}
                                   </div>
                                   {prediction.status === "completed" && (
                                     <div className="flex items-center gap-2">
-                                      <Badge variant="outline" className="text-green-600 border-green-600">
+                                      <Badge
+                                        variant="outline"
+                                        className="text-green-600 border-green-600"
+                                      >
                                         +{prediction.points} pts
                                       </Badge>
-                                      <Badge variant="outline" className="text-purple-600 border-purple-600">
+                                      <Badge
+                                        variant="outline"
+                                        className="text-purple-600 border-purple-600"
+                                      >
                                         #{prediction.ranking}
                                       </Badge>
-                                      <Badge variant="outline" className="text-blue-600 border-blue-600">
+                                      <Badge
+                                        variant="outline"
+                                        className="text-blue-600 border-blue-600"
+                                      >
                                         {prediction.prize}
                                       </Badge>
                                     </div>
                                   )}
                                 </div>
                                 <div className="space-y-3">
-                                  {prediction.matches.map((match, matchIndex) => (
-                                    <div
-                                      key={matchIndex}
-                                      className="flex items-center justify-between p-3 border rounded-lg bg-white"
-                                    >
-                                      <div>
-                                        <div className="font-medium">{match.match}</div>
-                                        <div className="text-sm text-green-600">Tu predicción: {match.prediction}</div>
-                                        {match.result && (
-                                          <div className="text-sm text-gray-600">Resultado: {match.result}</div>
-                                        )}
+                                  {prediction.matches.map(
+                                    (match, matchIndex) => (
+                                      <div
+                                        key={matchIndex}
+                                        className="flex items-center justify-between p-3 border rounded-lg bg-white"
+                                      >
+                                        <div>
+                                          <div className="font-medium">
+                                            {match.match}
+                                          </div>
+                                          <div className="text-sm text-green-600">
+                                            Tu predicción: {match.prediction}
+                                          </div>
+                                          {match.result && (
+                                            <div className="text-sm text-gray-600">
+                                              Resultado: {match.result}
+                                            </div>
+                                          )}
+                                        </div>
+                                        {match.points !== undefined &&
+                                          match.points !== null && (
+                                            <Badge
+                                              variant="outline"
+                                              className="text-green-600 border-green-600"
+                                            >
+                                              +{match.points} pts
+                                            </Badge>
+                                          )}
                                       </div>
-                                      {match.points !== undefined && match.points !== null && (
-                                        <Badge variant="outline" className="text-green-600 border-green-600">
-                                          +{match.points} pts
-                                        </Badge>
-                                      )}
-                                    </div>
-                                  ))}
+                                    )
+                                  )}
                                 </div>
                               </div>
                             ))}
@@ -407,201 +848,105 @@ export default function TournamentDashboard() {
                     </Collapsible>
                   </Card>
                 ))}
-                {selectedTournament.total_predictions === 0 && (
+                {/* {selectedTournament.total_predictions === 0 && (
                   <div className="text-center py-8 text-gray-500">
                     <p>No tienes predicciones en este torneo aún</p>
-                    <p className="text-sm">¡Compra tickets para empezar a participar!</p>
+                    <p className="text-sm">
+                      ¡Compra tickets para empezar a participar!
+                    </p>
                   </div>
-                )}
+                )} */}
               </div>
             </TabsContent>
 
-            <TabsContent value="info" className="space-y-6">
-              <div className="grid md:grid-cols-2 gap-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Users className="h-5 w-5" />
-                      Equipos Participantes
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {getTournamentInfo().teams.map((team, index) => (
-                        <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                          <div className="flex items-center gap-3">
-                            <span className="text-2xl">{team.logo}</span>
-                            <span className="font-medium">{team.name}</span>
-                          </div>
-                          <div className="text-sm text-gray-600">
-                            {team.wins}G {team.draws > 0 ? `${team.draws}E ` : ""}
-                            {team.losses}P
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle className="flex items-center gap-2">
-                      <Calendar className="h-5 w-5" />
-                      Próximas Fechas
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      {getTournamentInfo().upcomingRounds.map((round, index) => (
-                        <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                          <div>
-                            <div className="font-medium">{round.round}</div>
-                            <div className="text-sm text-gray-600">{round.matches} partidos</div>
-                          </div>
-                          <div className="text-sm text-gray-600">{round.date}</div>
-                        </div>
-                      ))}
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-            </TabsContent>
-
-            <TabsContent value="estadisticas" className="space-y-6">
-              <div className="grid md:grid-cols-3 gap-6 mb-6">
-                <Card className="border-l-4 border-l-blue-500">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <BarChart3 className="h-5 w-5 text-blue-500" />
-                      Rendimiento
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Precisión general:</span>
-                      <Badge variant="secondary" className="bg-blue-100 text-blue-700">
-                        {selectedTournament.accuracy}%
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Ranking actual:</span>
-                      <Badge variant="outline" className="border-blue-500 text-blue-600">
-                        #{selectedTournament.current_rank}
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Puntos totales:</span>
-                      <span className="font-bold text-blue-600">{selectedTournament.points}</span>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-l-4 border-l-green-500">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <TrendingUp className="h-5 w-5 text-green-500" />
-                      Predicciones
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Total realizadas:</span>
-                      <span className="font-bold">{selectedTournament.total_predictions}</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Resultados exactos:</span>
-                      <Badge variant="secondary" className="bg-green-100 text-green-700">
-                        8 (32%)
-                      </Badge>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Ganadores acertados:</span>
-                      <Badge variant="secondary" className="bg-green-100 text-green-700">
-                        16 (64%)
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card className="border-l-4 border-l-yellow-500">
-                  <CardHeader className="pb-3">
-                    <CardTitle className="flex items-center gap-2 text-lg">
-                      <Award className="h-5 w-5 text-yellow-500" />
-                      Finanzas
-                    </CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-3">
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Total invertido:</span>
-                      <span className="font-medium">$1,250</span>
-                    </div>
-                    <div className="flex justify-between items-center">
-                      <span className="text-sm text-gray-600">Total ganado:</span>
-                      <span className="font-bold text-green-600">${selectedTournament.total_earnings}</span>
-                    </div>
-                    <div className="flex justify-between items-center pt-2 border-t">
-                      <span className="text-sm font-medium">Ganancia neta:</span>
-                      <Badge variant="secondary" className="bg-yellow-100 text-yellow-700">
-                        +${selectedTournament.total_earnings - 1250}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              </div>
-
-              <Card>
-                <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
-                    <Trophy className="h-5 w-5 text-purple-500" />
-                    Progreso por Fechas
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <div className="space-y-4">
-                    <div className="grid grid-cols-4 gap-4 text-sm font-medium text-gray-600 border-b pb-2">
-                      <span>Fecha</span>
-                      <span>Puntos</span>
-                      <span>Ranking</span>
-                      <span>Premio</span>
-                    </div>
-                    {getPredictionsByRound()
-                      .filter((round) => round.status === "completed")
-                      .map((round, index) => (
-                        <div key={index} className="grid grid-cols-4 gap-4 items-center py-2 border-b border-gray-100">
-                          <span className="font-medium">{round.round}</span>
-                          <Badge variant="outline" className="w-fit text-green-600 border-green-600">
-                            +{round.predictions.reduce((sum, pred) => sum + (pred.points || 0), 0)} pts total
-                          </Badge>
-                          <Badge variant="outline" className="w-fit text-purple-600 border-purple-600">
-                            #
-                            {round.predictions.reduce(
-                              (minRank, pred) => pred.ranking || minRank,
-                              Number.POSITIVE_INFINITY,
-                            )}
-                          </Badge>
-                          <span className="font-medium text-blue-600">
-                            $
-                            {round.predictions.reduce(
-                              (sum, pred) => sum + Number.parseFloat(pred.prize?.replace("$", "") || "0"),
-                              0,
-                            )}{" "}
-                            total
-                          </span>
-                        </div>
-                      ))}
-                    {getPredictionsByRound().filter((round) => round.status === "completed").length === 0 && (
-                      <div className="text-center py-8 text-gray-500">
-                        <p>No hay fechas completadas aún</p>
-                        <p className="text-sm">Las estadísticas aparecerán cuando terminen las fechas</p>
-                      </div>
-                    )}
+            <TabsContent value="equipos" className="space-y-6">
+              {isLoadingTeams ? (
+                <div className="flex items-center justify-center py-8">
+                  <div className="flex items-center gap-2 text-gray-600">
+                    <Loader2 className="h-5 w-5 animate-spin" />
+                    Cargando equipos del torneo...
                   </div>
-                </CardContent>
-              </Card>
+                </div>
+              ) : (
+                <Card>
+                  <CardHeader>
+                    <CardTitle>Tabla de Posiciones</CardTitle>
+                    <CardDescription>Ordenado por puntos</CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="overflow-x-auto">
+                      <table className="w-full">
+                        <thead>
+                          <tr className="border-b">
+                            <th className="text-left p-2">Pos</th>
+                            <th className="text-left p-2">Equipo</th>
+                            <th className="text-center p-2">PJ</th>
+                            <th className="text-center p-2">G</th>
+                            <th className="text-center p-2">E</th>
+                            <th className="text-center p-2">P</th>
+                            <th className="text-center p-2">GF</th>
+                            <th className="text-center p-2">GC</th>
+                            <th className="text-center p-2">DG</th>
+                            <th className="text-center p-2">Pts</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {teamsData.map((team) => (
+                            <tr
+                              key={team.position}
+                              className="border-b hover:bg-gray-50"
+                            >
+                              <td className="p-2 font-medium">
+                                {team.position}
+                              </td>
+                              <td className="p-2">
+                                <div className="flex items-center gap-2">
+                                  <img
+                                    src={team.teamLogoUrl || "/placeholder.svg"}
+                                    alt={team.teamName}
+                                    className="w-6 h-6"
+                                  />
+                                  <span className="font-medium">
+                                    {team.teamName}
+                                  </span>
+                                </div>
+                              </td>
+                              <td className="text-center p-2">
+                                {team.matchesPlayed}
+                              </td>
+                              <td className="text-center p-2">
+                                {team.matchesWon}
+                              </td>
+                              <td className="text-center p-2">
+                                {team.matchesDrawn}
+                              </td>
+                              <td className="text-center p-2">
+                                {team.matchesLost}
+                              </td>
+                              <td className="text-center p-2">
+                                {team.goalsFor}
+                              </td>
+                              <td className="text-center p-2">
+                                {team.goalsAgainst}
+                              </td>
+                              <td className="text-center p-2">
+                                {team.goalDifference}
+                              </td>
+                              <td className="text-center p-2 font-bold">
+                                {team.points}
+                              </td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </TabsContent>
           </Tabs>
         </div>
       </div>
     </ProtectedRoute>
-  )
+  );
 }
