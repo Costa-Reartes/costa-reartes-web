@@ -3,27 +3,12 @@
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, Loader2, CalendarIcon, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import {
-  Dialog,
-  DialogContent,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Label } from "@/components/ui/label";
-import { Input } from "@/components/ui/input";
 
 enum RoundStatus {
   UPCOMING = "UPCOMING",
@@ -67,57 +52,6 @@ export default function FechaDetailPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [roundData, setRoundData] = useState<RoundDetail | null>(null);
-
-  const [resultModalOpen, setResultModalOpen] = useState(false);
-  const [confirmCloseModalOpen, setConfirmCloseModalOpen] = useState(false);
-
-  const [currentMatch, setCurrentMatch] = useState<Match | null>(null);
-  const [homeScore, setHomeScore] = useState<number | "">("");
-  const [awayScore, setAwayScore] = useState<number | "">("");
-  const [savingResult, setSavingResult] = useState(false);
-  const [closingRound, setClosingRound] = useState(false);
-
-  const openResultModal = (match: Match) => {
-    setCurrentMatch(match);
-    setHomeScore(match.homeScore ?? "");
-    setAwayScore(match.awayScore ?? "");
-    setResultModalOpen(true);
-  };
-
-  const handleSaveResult = async () => {
-    if (!currentMatch) return;
-    if (homeScore === "" || awayScore === "")
-      return alert("Completa ambos scores");
-
-    setSavingResult(true);
-    try {
-      const response = await fetch(
-        `http://localhost:4000/match/${currentMatch.id}/result`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-          body: JSON.stringify({ homeScore, awayScore }),
-        }
-      );
-
-      if (!response.ok) {
-        const text = await response.text();
-        console.error("Error guardando resultado:", text);
-        return alert("Error al guardar resultado");
-      }
-
-      setResultModalOpen(false);
-      fetchRoundDetail();
-    } catch (error) {
-      console.error(error);
-      alert("Error de red al guardar resultado");
-    } finally {
-      setSavingResult(false);
-    }
-  };
 
   useEffect(() => {
     if (roundId) {
@@ -200,7 +134,6 @@ export default function FechaDetailPage() {
             </Link>
           </div>
 
-          {/* Encabezado */}
           <div className="flex justify-between items-start mb-6">
             <div>
               <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -343,44 +276,6 @@ export default function FechaDetailPage() {
             </CardContent>
           </Card>
         </div>
-
-        {/* === Modal Cargar Resultado === */}
-        <Dialog open={resultModalOpen} onOpenChange={setResultModalOpen}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Cargar Resultado</DialogTitle>
-            </DialogHeader>
-            <div className="flex gap-4 mb-4">
-              <div>
-                <Label>{currentMatch?.homeTeam.name}</Label>
-                <Input
-                  type="number"
-                  value={homeScore}
-                  onChange={(e) => setHomeScore(Number(e.target.value))}
-                />
-              </div>
-              <div>
-                <Label>{currentMatch?.awayTeam.name}</Label>
-                <Input
-                  type="number"
-                  value={awayScore}
-                  onChange={(e) => setAwayScore(Number(e.target.value))}
-                />
-              </div>
-            </div>
-            <DialogFooter className="flex justify-end gap-2">
-              <Button
-                variant="outline"
-                onClick={() => setResultModalOpen(false)}
-              >
-                Cancelar
-              </Button>
-              <Button onClick={handleSaveResult} disabled={savingResult}>
-                {savingResult ? "Guardando..." : "Guardar"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
       </div>
     </ProtectedRoute>
   );
