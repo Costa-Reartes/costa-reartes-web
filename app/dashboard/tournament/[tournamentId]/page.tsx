@@ -431,7 +431,7 @@ export default function TournamentDashboard() {
             <Link href="/dashboard">
               <Button variant="ghost" size="sm" className="mb-4">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Volver a Mis Torneos
+                Volver
               </Button>
             </Link>
             <div className="flex justify-between items-center">

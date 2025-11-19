@@ -165,8 +165,8 @@ export default function FechaDetailPage() {
         <div className="min-h-screen flex items-center justify-center bg-gray-50">
           <div className="text-center">
             <p className="text-gray-600">Fecha no encontrada</p>
-            <Link href={`/admin/tournament/${tournamentId}`}>
-              <Button className="mt-4">Volver al Panel</Button>
+            <Link href={`/dashboard/tournament/${tournamentId}`}>
+              <Button className="mt-4">Volver</Button>
             </Link>
           </div>
         </div>
@@ -191,12 +191,11 @@ export default function FechaDetailPage() {
         <AuthenticatedHeader />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Volver */}
           <div className="mb-6">
             <Link href={`/dashboard/tournament/${tournamentId}`}>
               <Button variant="ghost" size="sm">
                 <ArrowLeft className="h-4 w-4 mr-2" />
-                Volver al Dashboard
+                Volver
               </Button>
             </Link>
           </div>
