@@ -150,6 +150,32 @@ interface TournamentInfo {
   leagueName: string;
 }
 
+interface MatchPredictionResult {
+  match: string;
+  prediction: string;
+  result: string | null;
+  points: number | null;
+}
+
+interface UserPrediction {
+  id: string;
+  predictionNumber: number;
+  status: "pending" | "paid" | "cancelled" | "completed";
+  ranking: number;
+  points: number | null;
+  correctPredictions: number;
+  exactPredictions: number;
+  totalPredictions: number;
+  matches: MatchPredictionResult[];
+}
+
+interface UserPredictions {
+  round: string;
+  status: string;
+  closesIn: string;
+  predictions: UserPrediction[];
+}
+
 export default function TournamentDashboard() {
   const params = useParams();
   const tournamentId = params.tournamentId as string;
@@ -164,6 +190,8 @@ export default function TournamentDashboard() {
   const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [isLoadingRounds, setIsLoadingRounds] = useState(false);
   const [isLoadingTeams, setIsLoadingTeams] = useState(false);
+  const [isLoadingUserPredictions, setIsLoadingUserPredictions] =
+    useState(false);
 
   const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(
     null
@@ -171,6 +199,9 @@ export default function TournamentDashboard() {
   const [statsData, setStatsData] = useState<TournamentStats>();
   const [roundsData, setRoundsData] = useState<Round[]>([]);
   const [teamsData, setTeamsData] = useState<TeamStanding[]>([]);
+  const [userPredictionsData, setUserPredictionsData] = useState<
+    UserPredictions[]
+  >([]);
   const [usersData, setUsersData] = useState<UserLeaderboardEntry[]>([]);
 
   const [activeTab, setActiveTab] = useState("fechas");
@@ -272,84 +303,30 @@ export default function TournamentDashboard() {
     }
   };
 
-  const getPredictionsByRound = () => {
-    return [
-      {
-        round: "Fecha 15",
-        status: "pending",
-        closesIn: "2 horas",
-        predictions: [
-          {
-            id: "pred_1",
-            predictionNumber: 1,
-            status: "pending",
-            ranking: null,
-            points: null,
-            prize: null,
-            correctPredictions: 0,
-            exactPredictions: 0,
-            totalPredictions: 3,
-            matches: [
-              {
-                match: "River vs Boca",
-                prediction: "River 2-1",
-                result: null,
-                points: null,
-              },
-              {
-                match: "Racing vs Independiente",
-                prediction: "Empate 1-1",
-                result: null,
-                points: null,
-              },
-              {
-                match: "San Lorenzo vs Estudiantes",
-                prediction: "San Lorenzo 1-0",
-                result: null,
-                points: null,
-              },
-            ],
+  const fetchUserPredictions = async () => {
+    if (teamsData && teamsData.length > 0) return;
+
+    setIsLoadingUserPredictions(true);
+    try {
+      const userPredictionsResponse = await fetch(
+        `http://localhost:4000/tournament/${tournamentId}/user-predictions`,
+        {
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
           },
-        ],
-      },
-      {
-        round: "Fecha 14",
-        status: "completed",
-        predictions: [
-          {
-            id: "pred_3",
-            predictionNumber: 1,
-            status: "completed",
-            points: 7,
-            prize: "$105",
-            ranking: 3,
-            correctPredictions: 2,
-            exactPredictions: 2,
-            totalPredictions: 3,
-            matches: [
-              {
-                match: "Barcelona vs Real Madrid",
-                prediction: "Barcelona 2-1",
-                result: "Barcelona 2-1",
-                points: 3,
-              },
-              {
-                match: "Atlético vs Valencia",
-                prediction: "Atlético 1-0",
-                result: "Atlético 2-0",
-                points: 1,
-              },
-              {
-                match: "Sevilla vs Betis",
-                prediction: "Sevilla 2-0",
-                result: "Sevilla 2-0",
-                points: 3,
-              },
-            ],
-          },
-        ],
-      },
-    ];
+        }
+      );
+
+      const userPredictions: UserPredictions[] =
+        await userPredictionsResponse.json();
+      console.log("Fetched userPredictions:", userPredictions);
+      setUserPredictionsData(userPredictions);
+    } catch (error) {
+      console.error("Error fetching teams:", error);
+    } finally {
+      setIsLoadingUserPredictions(false);
+    }
   };
 
   const toggleRound = (roundName: string) => {
@@ -376,6 +353,9 @@ export default function TournamentDashboard() {
     switch (activeTab) {
       case "fechas":
         fetchRounds();
+        break;
+      case "predicciones":
+        fetchUserPredictions();
         break;
       case "equipos":
         fetchTeams();
@@ -699,136 +679,115 @@ export default function TournamentDashboard() {
 
             <TabsContent value="predicciones" className="space-y-6">
               <div className="space-y-4">
-                {getPredictionsByRound().map((round, index) => (
-                  <Card key={index}>
-                    <Collapsible
-                      open={openRounds[round.round] || false}
-                      onOpenChange={() => toggleRound(round.round)}
-                    >
-                      <CollapsibleTrigger asChild>
-                        <CardHeader className="cursor-pointer hover:bg-gray-50">
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <Clock className="h-5 w-5" />
-                              <CardTitle>{round.round}</CardTitle>
-                              <Badge variant="secondary" className="ml-2">
-                                {round.predictions.length} predicción
-                                {round.predictions.length !== 1 ? "es" : ""}
-                              </Badge>
-                              {openRounds[round.round] ? (
-                                <ChevronUp className="h-4 w-4" />
-                              ) : (
-                                <ChevronDown className="h-4 w-4" />
-                              )}
-                            </div>
-                            <div className="flex items-center gap-2">
-                              {round.status === "pending" ? (
-                                <Badge
-                                  variant="outline"
-                                  className="text-orange-600 border-orange-600"
-                                >
-                                  Cierra en {round.closesIn}
+                {isLoadingUserPredictions ? (
+                  <div className="flex items-center justify-center py-8">
+                    <div className="flex items-center gap-2 text-gray-600">
+                      <Loader2 className="h-5 w-5 animate-spin" />
+                      Cargando tus predicciones...
+                    </div>
+                  </div>
+                ) : userPredictionsData && userPredictionsData.length > 0 ? (
+                  userPredictionsData.map((round, index) => (
+                    <Card key={index}>
+                      <Collapsible
+                        open={openRounds[round.round] || false}
+                        onOpenChange={() => toggleRound(round.round)}
+                      >
+                        <CollapsibleTrigger asChild>
+                          <CardHeader className="cursor-pointer hover:bg-gray-50">
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2">
+                                <Clock className="h-5 w-5" />
+                                <CardTitle>{round.round}</CardTitle>
+                                <Badge variant="secondary" className="ml-2">
+                                  {round.predictions.length} predicción
+                                  {round.predictions.length !== 1 ? "es" : ""}
                                 </Badge>
-                              ) : (
-                                <>
+                                {openRounds[round.round] ? (
+                                  <ChevronUp className="h-4 w-4" />
+                                ) : (
+                                  <ChevronDown className="h-4 w-4" />
+                                )}
+                              </div>
+                              <div className="flex items-center gap-2">
+                                {round.status === "PREDICTION_OPEN" ? (
                                   <Badge
                                     variant="outline"
-                                    className="text-green-600 border-green-600"
+                                    className="text-orange-600 border-orange-600"
                                   >
-                                    +
-                                    {round.predictions.reduce(
-                                      (sum, pred) => sum + (pred.points || 0),
-                                      0
-                                    )}{" "}
-                                    pts total
+                                    Cierra en {round.closesIn}
                                   </Badge>
-                                  <Badge
-                                    variant="outline"
-                                    className="text-blue-600 border-blue-600"
-                                  >
-                                    $
-                                    {round.predictions.reduce(
-                                      (sum, pred) =>
-                                        sum +
-                                        Number.parseFloat(
-                                          pred.prize?.replace("$", "") || "0"
-                                        ),
-                                      0
-                                    )}{" "}
-                                    total
-                                  </Badge>
-                                </>
-                              )}
+                                ) : (
+                                  <>
+                                    <Badge
+                                      variant="outline"
+                                      className="text-green-600 border-green-600"
+                                    >
+                                      +
+                                      {round.predictions.reduce(
+                                        (sum, pred) => sum + (pred.points || 0),
+                                        0
+                                      )}{" "}
+                                      pts total
+                                    </Badge>
+                                  </>
+                                )}
+                              </div>
                             </div>
-                          </div>
-                        </CardHeader>
-                      </CollapsibleTrigger>
-                      <CollapsibleContent>
-                        <CardContent>
-                          <div className="space-y-6">
-                            {round.predictions.map((prediction) => (
-                              <div
-                                key={prediction.id}
-                                className="border rounded-lg p-4 bg-gray-50"
-                              >
-                                <div className="flex items-center justify-between mb-4">
-                                  <div className="flex items-center gap-2">
-                                    <h4 className="font-semibold">
-                                      Predicción #{prediction.predictionNumber}
-                                    </h4>
-                                    {prediction.status === "completed" && (
+                          </CardHeader>
+                        </CollapsibleTrigger>
+
+                        <CollapsibleContent>
+                          <CardContent>
+                            <div className="space-y-6">
+                              {round.predictions.map((prediction) => (
+                                <div
+                                  key={prediction.id}
+                                  className="border rounded-lg p-4 bg-gray-50"
+                                >
+                                  <div className="flex items-center justify-between mb-4">
+                                    <div className="flex items-center gap-2">
+                                      <h4 className="font-semibold">
+                                        Predicción #
+                                        {prediction.predictionNumber}
+                                      </h4>
                                       <div className="text-sm text-gray-600">
                                         {prediction.correctPredictions}/
                                         {prediction.totalPredictions} correctas
                                         • {prediction.exactPredictions} exactas
                                       </div>
-                                    )}
-                                  </div>
-                                  {prediction.status === "completed" && (
-                                    <div className="flex items-center gap-2">
+                                    </div>
+                                    {prediction.points !== null && (
                                       <Badge
                                         variant="outline"
                                         className="text-green-600 border-green-600"
                                       >
                                         +{prediction.points} pts
                                       </Badge>
-                                      <Badge
-                                        variant="outline"
-                                        className="text-purple-600 border-purple-600"
-                                      >
-                                        #{prediction.ranking}
-                                      </Badge>
-                                      <Badge
-                                        variant="outline"
-                                        className="text-blue-600 border-blue-600"
-                                      >
-                                        {prediction.prize}
-                                      </Badge>
-                                    </div>
-                                  )}
-                                </div>
-                                <div className="space-y-3">
-                                  {prediction.matches.map(
-                                    (match, matchIndex) => (
-                                      <div
-                                        key={matchIndex}
-                                        className="flex items-center justify-between p-3 border rounded-lg bg-white"
-                                      >
-                                        <div>
-                                          <div className="font-medium">
-                                            {match.match}
-                                          </div>
-                                          <div className="text-sm text-green-600">
-                                            Tu predicción: {match.prediction}
-                                          </div>
-                                          {match.result && (
-                                            <div className="text-sm text-gray-600">
-                                              Resultado: {match.result}
+                                    )}
+                                  </div>
+
+                                  <div className="space-y-3">
+                                    {prediction.matches.map(
+                                      (match, matchIndex) => (
+                                        <div
+                                          key={matchIndex}
+                                          className="flex items-center justify-between p-3 border rounded-lg bg-white"
+                                        >
+                                          <div>
+                                            <div className="font-medium">
+                                              {match.match}
                                             </div>
-                                          )}
-                                        </div>
-                                        {match.points !== undefined &&
-                                          match.points !== null && (
+                                            <div className="text-sm text-green-600">
+                                              Tu predicción: {match.prediction}
+                                            </div>
+                                            {match.result && (
+                                              <div className="text-sm text-gray-600">
+                                                Resultado: {match.result}
+                                              </div>
+                                            )}
+                                          </div>
+                                          {match.points !== null && (
                                             <Badge
                                               variant="outline"
                                               className="text-green-600 border-green-600"
@@ -836,26 +795,23 @@ export default function TournamentDashboard() {
                                               +{match.points} pts
                                             </Badge>
                                           )}
-                                      </div>
-                                    )
-                                  )}
+                                        </div>
+                                      )
+                                    )}
+                                  </div>
                                 </div>
-                              </div>
-                            ))}
-                          </div>
-                        </CardContent>
-                      </CollapsibleContent>
-                    </Collapsible>
-                  </Card>
-                ))}
-                {/* {selectedTournament.total_predictions === 0 && (
+                              ))}
+                            </div>
+                          </CardContent>
+                        </CollapsibleContent>
+                      </Collapsible>
+                    </Card>
+                  ))
+                ) : (
                   <div className="text-center py-8 text-gray-500">
-                    <p>No tienes predicciones en este torneo aún</p>
-                    <p className="text-sm">
-                      ¡Compra tickets para empezar a participar!
-                    </p>
+                    <p>No tenés predicciones aún en este torneo.</p>
                   </div>
-                )} */}
+                )}
               </div>
             </TabsContent>
 
