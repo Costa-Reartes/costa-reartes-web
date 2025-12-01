@@ -44,6 +44,8 @@ import {
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@radix-ui/react-collapsible";
+import { formatDistanceToNow } from "date-fns";
+import { es } from "date-fns/locale";
 
 interface TournamentStats {
   totalParticipants: number;
@@ -172,7 +174,7 @@ interface UserPrediction {
 interface UserPredictions {
   round: string;
   status: string;
-  closesIn: string;
+  closesAt: string;
   predictions: UserPrediction[];
 }
 
@@ -715,7 +717,11 @@ export default function TournamentDashboard() {
                                     variant="outline"
                                     className="text-orange-600 border-orange-600"
                                   >
-                                    Cierra en {round.closesIn}
+                                    Cierra en{" "}
+                                    {formatDistanceToNow(
+                                      new Date(round.closesAt),
+                                      { locale: es }
+                                    )}
                                   </Badge>
                                 ) : (
                                   <>

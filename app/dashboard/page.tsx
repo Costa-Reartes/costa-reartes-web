@@ -327,18 +327,19 @@ export default function Dashboard() {
                         <span className="text-gray-600">Inicio</span>
                         <span className="font-medium">
                           {t.startDate
-                            ? new Date(t.startDate).toLocaleDateString()
+                            ? new Date(t.startDate).toLocaleDateString(
+                                "es-AR",
+                                {
+                                  day: "numeric",
+                                  month: "short",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                }
+                              )
                             : "-"}
                         </span>
                       </div>
                     </div>
-
-                    {t.admins?.length > 0 && (
-                      <p className="text-xs text-gray-500 mt-3">
-                        Admins:{" "}
-                        {t.admins.map((a) => a.name || a.email).join(", ")}
-                      </p>
-                    )}
                   </CardContent>
                 </Card>
               ))}

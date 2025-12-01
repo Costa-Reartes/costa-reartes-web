@@ -63,8 +63,8 @@ interface RoundDetail {
   winners: number;
   firstMatchAt?: Date;
   lastMatchAt?: Date;
-  predictionStartAt?: Date;
-  predictionCloseAt: Date;
+  predictionStartAt?: string;
+  predictionCloseAt: string;
   status: RoundStatus;
 }
 
@@ -297,7 +297,7 @@ export default function FechaDetailPage() {
           </div>
 
           {/* Cards resumen */}
-          <div className="grid md:grid-cols-3 gap-6 mb-8">
+          <div className="grid md:grid-cols-4 gap-6 mb-8">
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium">
@@ -307,9 +307,15 @@ export default function FechaDetailPage() {
               <CardContent>
                 <p className="text-lg font-semibold">
                   {roundData.predictionStartAt
-                    ? format(roundData.predictionStartAt, "PPP 'a las' HH:mm", {
-                        locale: es,
-                      })
+                    ? new Date(roundData.predictionStartAt).toLocaleDateString(
+                        "es-AR",
+                        {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )
                     : "-"}
                 </p>
               </CardContent>
@@ -324,9 +330,15 @@ export default function FechaDetailPage() {
               <CardContent>
                 <p className="text-lg font-semibold">
                   {roundData.predictionCloseAt
-                    ? format(roundData.predictionCloseAt, "PPP 'a las' HH:mm", {
-                        locale: es,
-                      })
+                    ? new Date(roundData.predictionCloseAt).toLocaleDateString(
+                        "es-AR",
+                        {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )
                     : "-"}
                 </p>
               </CardContent>
@@ -335,21 +347,44 @@ export default function FechaDetailPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-sm font-medium">
-                  Rango de Partidos
+                  Primer Partido
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <p className="text-lg font-semibold">
                   {roundData.firstMatchAt
-                    ? format(roundData.firstMatchAt, "PPP 'a las' HH:mm", {
-                        locale: es,
-                      })
-                    : "-"}{" "}
-                  -{" "}
+                    ? new Date(roundData.firstMatchAt).toLocaleDateString(
+                        "es-AR",
+                        {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )
+                    : "-"}
+                </p>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-sm font-medium">
+                  Ultimo Partido
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <p className="text-lg font-semibold">
                   {roundData.lastMatchAt
-                    ? format(roundData.lastMatchAt, "PPP 'a las' HH:mm", {
-                        locale: es,
-                      })
+                    ? new Date(roundData.lastMatchAt).toLocaleDateString(
+                        "es-AR",
+                        {
+                          day: "numeric",
+                          month: "short",
+                          hour: "2-digit",
+                          minute: "2-digit",
+                        }
+                      )
                     : "-"}
                 </p>
               </CardContent>
