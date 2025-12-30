@@ -25,6 +25,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 // Mock data types
 interface League {
@@ -86,28 +87,16 @@ export default function SuperAdminPage() {
   // Load mock data
   useEffect(() => {
     const fetchLeagues = async () => {
-      const res = await fetch("http://localhost:4000/league", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: League[] = await res.json();
+      const data = await api.get<League[]>("/league");
+
       setLeagues(data);
     };
 
     fetchLeagues();
 
     const fetchTorunaments = async () => {
-      const res = await fetch("http://localhost:4000/tournament", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: Tournament[] = await res.json();
+      const data = await api.get<Tournament[]>("/tournament");
+
       setTournaments(data);
     };
 

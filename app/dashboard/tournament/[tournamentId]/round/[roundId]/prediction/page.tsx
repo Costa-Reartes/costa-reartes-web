@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { Label } from "@/components/ui/label";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { api } from "@/lib/api";
 
 interface Match {
   id: string;
@@ -54,36 +55,20 @@ export default function PredictionPage() {
 
   useEffect(() => {
     const fetchMatches = async () => {
-      try {
-        const res = await fetch(
-          `http://localhost:4000/round/${roundId}/matches`,
-          {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-            },
-          }
-        );
+      const data = await api.get<Match[]>(`/round/${roundId}/matches`);
 
-        if (!res.ok) throw new Error("Error al obtener partidos");
+      setMatches(data);
 
-        const data = await res.json();
-        setMatches(data);
+      const initialPreds = data.reduce(
+        (acc: any, match: Match) => ({
+          ...acc,
+          [match.id]: { home_team: "", away_team: "" },
+        }),
+        {}
+      );
+      setPredictions(initialPreds);
 
-        const initialPreds = data.reduce(
-          (acc: any, match: Match) => ({
-            ...acc,
-            [match.id]: { home_team: "", away_team: "" },
-          }),
-          {}
-        );
-        setPredictions(initialPreds);
-      } catch (error) {
-        console.error(error);
-        alert("Error al cargar los partidos");
-      } finally {
-        setIsLoading(false);
-      }
+      setIsLoading(false);
     };
 
     if (roundId) fetchMatches();
@@ -102,44 +87,24 @@ export default function PredictionPage() {
 
   const handleSubmitPrediction = async () => {
     setProcessing(true);
-    try {
-      const matchesPayload = Object.entries(predictions).map(
-        ([matchId, pred]) => ({
-          matchId,
-          homeScore: parseInt(pred.home_team, 10),
-          awayScore: parseInt(pred.away_team, 10),
-        })
-      );
+    const matches = Object.entries(predictions).map(([matchId, pred]) => ({
+      matchId,
+      homeScore: parseInt(pred.home_team, 10),
+      awayScore: parseInt(pred.away_team, 10),
+    }));
 
-      const res = await fetch(
-        `http://localhost:4000/round/${roundId}/prediction`,
-        {
-          method: "POST",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-          body: JSON.stringify({
-            matches: matchesPayload,
-            paymentMethod,
-          }),
-        }
-      );
+    const payload = { matches, paymentMethod };
 
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || "Error creando predicción");
+    const data = await api.post<{ paymentUrl?: string }>(
+      `/round/${roundId}/prediction`,
+      payload
+    );
 
-      if (paymentMethod === "ticket") {
-        alert("✅ ¡Predicción creada y pagada con ticket!");
-      } else if (paymentMethod === "mercado_pago" && data.paymentUrl) {
-        window.location.href = data.paymentUrl; // redirigir al checkout
-      }
-    } catch (error: any) {
-      console.error(error);
-      alert(error.message || "Error al procesar la predicción");
-    } finally {
-      setProcessing(false);
+    if (paymentMethod === "mercado_pago" && data.paymentUrl) {
+      window.location.href = data.paymentUrl; // redirigir al checkout
     }
+
+    setProcessing(false);
   };
 
   const canSubmit =

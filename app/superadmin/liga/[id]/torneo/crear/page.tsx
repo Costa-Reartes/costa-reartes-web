@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, X, Search, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 interface CreateTournamentDto {
   leagueId: string;
@@ -71,14 +72,8 @@ export default function CreateTournamentPage() {
 
   useEffect(() => {
     const fetchSports = async () => {
-      const res = await fetch("http://localhost:4000/sport", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: Sport[] = await res.json();
+      const data = await api.get<Sport[]>("/sport");
+
       setSports(data);
     };
 
@@ -92,37 +87,11 @@ export default function CreateTournamentPage() {
     setSearchError(null);
     setSearchResult(undefined);
 
-    try {
-      const res = await fetch(
-        `http://localhost:4000/user/email/${searchEmail}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    const data = await api.get<User>(`/user/search?filter=${searchEmail}`);
 
-      if (res.status === 404) {
-        setSearchError("Usuario no encontrado");
-        setSearchResult(undefined);
-      } else if (!res.ok) {
-        setSearchError("Error al buscar usuario");
-        setSearchResult(undefined);
-      } else {
-        const data: User = await res.json();
-        setSearchResult(data);
-      }
-    } catch (error) {
-      console.error(error);
-      setSearchError("Error al buscar usuario");
-    } finally {
-      setIsSearching(false);
-      setTimeout(() => {
-        setSearchError(null);
-      }, 1000);
-    }
+    setSearchResult(data);
+
+    setIsSearching(false);
   };
 
   const handleSelectAdmin = (user: User) => {
@@ -152,14 +121,7 @@ export default function CreateTournamentPage() {
   const handleSaveTournament = async () => {
     setIsLoading(true);
 
-    await fetch("http://localhost:4000/tournament", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-      body: JSON.stringify(formData),
-    });
+    await api.post("/tournament", formData);
 
     setIsLoading(false);
     router.push(`/superadmin/liga/${leagueId}`);

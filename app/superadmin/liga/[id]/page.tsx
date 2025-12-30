@@ -43,6 +43,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 // Mock data types
 interface League {
@@ -107,31 +108,18 @@ export default function LeagueDetailPage() {
 
   useEffect(() => {
     const fetchLeagues = async () => {
-      const res = await fetch(`http://localhost:4000/league/${leagueId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: League = await res.json();
+      const data = await api.get<League>(`/league/${leagueId}`);
+
       setLeague(data);
     };
 
     fetchLeagues();
 
     const fetchTournamentsByLeague = async () => {
-      const res = await fetch(
-        `http://localhost:4000/tournament/league/${leagueId}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
+      const data = await api.get<Tournament[]>(
+        `/tournament/league/${leagueId}`
       );
-      const data: Tournament[] = await res.json();
+
       setTournaments(data);
     };
 
@@ -144,13 +132,7 @@ export default function LeagueDetailPage() {
 
   const handleDeleteLeague = () => {
     const fetchDeleteLeague = async () => {
-      const res = await fetch(`http://localhost:4000/league/${leagueId}`, {
-        method: "DELETE",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
+      await api.delete(`/league/${leagueId}`);
     };
 
     fetchDeleteLeague();

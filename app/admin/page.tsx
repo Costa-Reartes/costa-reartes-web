@@ -1,57 +1,52 @@
-"use client"
+"use client";
 
-import { ProtectedRoute } from "@/components/auth/protected-route"
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
-import { Loader2, Trophy } from "lucide-react"
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { ProtectedRoute } from "@/components/auth/protected-route";
+import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Loader2, Trophy } from "lucide-react";
+import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 interface AdminTournament {
-  id: string
-  tournamentName: string
-  leagueName: string
-  status: string
-  currentParticipants: number
+  id: string;
+  tournamentName: string;
+  leagueName: string;
+  status: string;
+  currentParticipants: number;
 }
 
 export default function AdminDashboard() {
-  const router = useRouter()
-  const [adminTournaments, setAdminTournaments] = useState<AdminTournament[]>([])
-  const [isLoadingPage, setIsLoadingPage] = useState(true)
+  const router = useRouter();
+  const [adminTournaments, setAdminTournaments] = useState<AdminTournament[]>(
+    []
+  );
+  const [isLoadingPage, setIsLoadingPage] = useState(true);
 
   const fetchAdminTournaments = async () => {
-    setIsLoadingPage(true)
+    setIsLoadingPage(true);
 
-    try {
-      const tournamentsResponse = await fetch("http://localhost:4000/tournament/admin", {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      })
+    const tournaments = await api.get<AdminTournament[]>("/tournament/admin");
 
-      if (!tournamentsResponse.ok) throw new Error("Error al cargar torneos")
+    setAdminTournaments(tournaments);
 
-      const tournaments: AdminTournament[] = await tournamentsResponse.json()
-      console.log("Fetched admin tournaments:", tournaments)
-
-      setAdminTournaments(tournaments)
-    } catch (error) {
-      console.error("Error fetching tournaments:", error)
-    } finally {
-      setIsLoadingPage(false)
-    }
-  }
+    setIsLoadingPage(false);
+  };
 
   useEffect(() => {
-    fetchAdminTournaments()
-  }, [])
+    fetchAdminTournaments();
+  }, []);
 
   const handleTournamentClick = (tournamentId: string) => {
-    router.push(`/admin/tournament/${tournamentId}`)
-  }
+    router.push(`/admin/tournament/${tournamentId}`);
+  };
 
   if (isLoadingPage) {
     return (
@@ -63,7 +58,7 @@ export default function AdminDashboard() {
           </div>
         </div>
       </ProtectedRoute>
-    )
+    );
   }
 
   return (
@@ -74,7 +69,9 @@ export default function AdminDashboard() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Welcome Section */}
           <div className="mb-8">
-            <h1 className="text-3xl font-bold text-gray-900 mb-2">Panel de Administración</h1>
+            <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              Panel de Administración
+            </h1>
             <p className="text-gray-600">Selecciona un torneo para gestionar</p>
           </div>
 
@@ -98,22 +95,24 @@ export default function AdminDashboard() {
                         <CardTitle className="text-lg font-semibold text-gray-900 mb-1">
                           {tournament.tournamentName}
                         </CardTitle>
-                        <CardDescription className="text-gray-600">{tournament.leagueName}</CardDescription>
+                        <CardDescription className="text-gray-600">
+                          {tournament.leagueName}
+                        </CardDescription>
                       </div>
                       <Badge
                         variant={
                           tournament.status === "ACTIVE"
                             ? "default"
                             : tournament.status === "UPCOMING"
-                              ? "secondary"
-                              : "outline"
+                            ? "secondary"
+                            : "outline"
                         }
                       >
                         {tournament.status === "ACTIVE"
                           ? "Activo"
                           : tournament.status === "UPCOMING"
-                            ? "Próximo"
-                            : "Finalizado"}
+                          ? "Próximo"
+                          : "Finalizado"}
                       </Badge>
                     </div>
                   </CardHeader>
@@ -130,5 +129,5 @@ export default function AdminDashboard() {
         </div>
       </div>
     </ProtectedRoute>
-  )
+  );
 }

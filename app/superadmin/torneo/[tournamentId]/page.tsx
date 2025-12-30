@@ -44,6 +44,7 @@ import {
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
+import { api } from "@/lib/api";
 
 // Mock data types
 interface User {
@@ -117,47 +118,22 @@ export default function TournamentDetailPage() {
     setIsLoading(true);
 
     const fetchTournament = async () => {
-      const res = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const data: Tournament = await res.json();
+      const data = await api.get<Tournament>(`/tournament/${tournamentId}`);
+
       setTournament(data);
     };
 
     const fetchStats = async () => {
-      const statsResponse = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}/stats`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
+      const stats = await api.get<TournamentStats>(
+        `/tournament/${tournamentId}/stats`
       );
-      const stats: TournamentStats = await statsResponse.json();
 
       setStatsData(stats);
     };
 
     const fetchTeams = async () => {
-      const res = await fetch(
-        `http://localhost:4000/team/tournament/${tournamentId}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const data: Team[] = await res.json();
+      const data = await api.get<Team[]>(`/team/tournament/${tournamentId}`);
+
       setTeams(data);
     };
 
@@ -173,13 +149,7 @@ export default function TournamentDetailPage() {
   };
 
   const handleDeleteTournament = async () => {
-    await fetch(`http://localhost:4000/tournament/${tournamentId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-    });
+    await api.delete(`/tournament/${tournamentId}`);
 
     if (tournament) {
       router.push(`/superadmin/liga/${tournament.league.id}`);

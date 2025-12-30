@@ -37,6 +37,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
 import { Input } from "@/components/ui/input";
+import { api } from "@/lib/api";
 
 interface TournamentStats {
   totalParticipants: number;
@@ -139,8 +140,8 @@ interface TournamentReport {
 
 interface TournamentInfo {
   id: string;
-  tournamentName: string;
-  leagueName: string;
+  name: string;
+  league: { name: string };
 }
 
 export default function TournamentAdminDashboard() {
@@ -173,153 +174,70 @@ export default function TournamentAdminDashboard() {
   const [activeTab, setActiveTab] = useState("fechas");
 
   const fetchTournamentInfo = async () => {
-    try {
-      const response = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    const tournamentInfo = await api.get<TournamentInfo>(
+      `/tournament/${tournamentId}`
+    );
 
-      if (!response.ok)
-        throw new Error("Error al cargar información del torneo");
-
-      const data = await response.json();
-      setTournamentInfo({
-        id: data.id,
-        tournamentName: data.name,
-        leagueName: data.league.name,
-      });
-    } catch (error) {
-      console.error("Error fetching tournament info:", error);
-    }
+    setTournamentInfo(tournamentInfo);
   };
 
   const fetchStats = async () => {
     setIsLoadingStats(true);
 
-    try {
-      const statsResponse = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}/stats`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const stats: TournamentStats = await statsResponse.json();
-      setStatsData(stats);
-    } catch (error) {
-      console.error("Error fetching stats:", error);
-    } finally {
-      setIsLoadingStats(false);
-    }
+    const stats = await api.get<TournamentStats>(
+      `/tournament/${tournamentId}/stats`
+    );
+
+    setStatsData(stats);
+    setIsLoadingStats(false);
   };
 
   const fetchRounds = async () => {
     if (roundsData && roundsData.length > 0) return;
     setIsLoadingRounds(true);
 
-    try {
-      const roundsResponse = await fetch(
-        `http://localhost:4000/round/tournament/${tournamentId}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const rounds = await roundsResponse.json();
-      console.log("Fetched rounds:", rounds);
-      setRoundsData(rounds);
-    } catch (error) {
-      console.error("Error fetching rounds:", error);
-    } finally {
-      setIsLoadingRounds(false);
-    }
+    const rounds = await api.get<Round[]>(`/round/tournament/${tournamentId}`);
+
+    setRoundsData(rounds);
+    setIsLoadingRounds(false);
   };
 
   const fetchTeams = async () => {
     if (teamsData && teamsData.length > 0) return;
 
     setIsLoadingTeams(true);
-    try {
-      const teamsResponse = await fetch(
-        `http://localhost:4000/team/tournament/${tournamentId}/standings`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
 
-      const teams = await teamsResponse.json();
-      console.log("Fetched teams:", teams);
-      setTeamsData(teams);
-    } catch (error) {
-      console.error("Error fetching teams:", error);
-    } finally {
-      setIsLoadingTeams(false);
-    }
+    const teams = await api.get<TeamStanding[]>(
+      `/team/tournament/${tournamentId}/standings`
+    );
+
+    setTeamsData(teams);
+    setIsLoadingTeams(false);
   };
 
   const fetchUsers = async () => {
     if (usersData && usersData.length > 0) return;
     setIsLoadingUsers(true);
 
-    try {
-      const usersResponse = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}/user-leaderboard`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const users = await usersResponse.json();
-      console.log("Fetched users:", users);
-      setUsersData(users);
-    } catch (error) {
-      console.error("Error fetching users:", error);
-    } finally {
-      setIsLoadingUsers(false);
-    }
+    const users = await api.get<UserLeaderboardEntry[]>(
+      `/tournament/${tournamentId}/user-leaderboard`
+    );
+
+    setUsersData(users);
+    setIsLoadingUsers(false);
   };
 
   const fetchReports = async () => {
     if (reportsSummary && reportsRounds.length) return;
     setIsLoadingReports(true);
 
-    try {
-      const response = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}/reports`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    const data = await api.get<TournamentReport>(
+      `/tournament/${tournamentId}/reports`
+    );
 
-      if (!response.ok) throw new Error("Error al cargar reportes");
-
-      const data: TournamentReport = await response.json();
-      console.log("Fetched reports:", data);
-
-      setReportsSummary(data.summary);
-      setReportsRounds(data.rounds);
-    } catch (error) {
-      console.error("Error fetching reports:", error);
-    } finally {
-      setIsLoadingReports(false);
-    }
+    setReportsSummary(data.summary);
+    setReportsRounds(data.rounds);
+    setIsLoadingReports(false);
   };
 
   useEffect(() => {
@@ -382,9 +300,9 @@ export default function TournamentAdminDashboard() {
             <div className="flex justify-between items-center">
               <div>
                 <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  {tournamentInfo?.tournamentName}
+                  {tournamentInfo?.name}
                 </h1>
-                <p className="text-gray-600">{tournamentInfo?.leagueName}</p>
+                <p className="text-gray-600">{tournamentInfo?.league.name}</p>
               </div>
               <Badge variant="secondary">Administrador</Badge>
             </div>

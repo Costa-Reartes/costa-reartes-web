@@ -31,6 +31,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { api } from "@/lib/api";
 
 type Match = {
   id: number;
@@ -56,7 +57,7 @@ type Team = {
 
 export default function CreateRoundPage() {
   const router = useRouter();
-    const params = useParams();
+  const params = useParams();
   const tournamentId = params.tournamentId as string;
 
   const [matches, setMatches] = useState<Match[]>([
@@ -74,17 +75,11 @@ export default function CreateRoundPage() {
   useEffect(() => {
     const fetchTeams = async () => {
       setLoading(true);
-      const teamsResponse = await fetch(
-        `http://localhost:4000/team/tournament/${tournamentId}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const teams = await teamsResponse.json();
+
+      const teams = await api.get<Team[]>(`/team/tournament/${tournamentId}`);
+
       setAllTeams(teams);
+
       setLoading(false);
     };
 
@@ -167,7 +162,7 @@ export default function CreateRoundPage() {
         homeTeamId: m.homeTeam,
         awayTeamId: m.awayTeam,
         scheduledAt,
-        venue: "Por definir", // opcional
+        venue: "Por definir",
       };
     });
 
@@ -181,27 +176,9 @@ export default function CreateRoundPage() {
       matches: matchesPayload,
     };
 
-    try {
-      const response = await fetch(`http://localhost:4000/round`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-        body: JSON.stringify(payload),
-      });
+    await api.post(`/round`, payload);
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Error al crear la fecha:", errorText);
-        return alert(`Error al crear la fecha: ${response.statusText}`);
-      }
-
-      router.push(`/admin/tournament/${tournamentId}`);
-    } catch (error) {
-      console.error("Error de red:", error);
-      alert("Ocurrió un error al intentar crear la fecha.");
-    }
+    router.push(`/admin/tournament/${tournamentId}`);
   };
 
   if (loading) {
@@ -431,7 +408,6 @@ export default function CreateRoundPage() {
                 <div
                   key={match.id}
                   className="flex flex-wrap items-center justify-between gap-3 p-4 border rounded-lg"
-
                 >
                   {/* Equipo local */}
                   <div className="flex-1 min-w-[120px] max-w-[180px]">
@@ -566,7 +542,10 @@ export default function CreateRoundPage() {
             >
               Crear Fecha
             </Button>
-            <Button variant="outline" onClick={() => router.push(`/admin/tournament/${tournamentId}`)}>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/admin/tournament/${tournamentId}`)}
+            >
               Cancelar
             </Button>
           </div>

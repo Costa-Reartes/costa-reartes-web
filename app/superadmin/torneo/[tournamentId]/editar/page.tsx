@@ -24,6 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, X, Search, Loader2, Trophy } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 interface UpdateTournamentDto {
   sportId: string;
@@ -33,12 +34,8 @@ interface UpdateTournamentDto {
   commissionPercentage: number;
   adminIds: string[];
 }
-interface Sport {
-  id: string;
-  name: string;
-}
 
-interface League {
+interface Sport {
   id: string;
   name: string;
 }
@@ -56,12 +53,6 @@ enum TournamentStatus {
   FINISHED = "FINISHED",
 }
 
-interface User {
-  id: string;
-  name: string;
-  email: string;
-  avatarUrl?: string;
-}
 export interface Tournament {
   id: string;
   name: string;
@@ -76,7 +67,7 @@ export interface Tournament {
   description?: string;
   predictionCost: number;
   commissionPercentage: number;
-  startDate?: string; // ISO
+  startDate?: string;
   status: TournamentStatus;
   createdAt: string;
   currentParticipants: number;
@@ -91,9 +82,8 @@ export default function EditTournamentPage() {
 
   const [isLoading, setIsLoading] = useState(true);
   const [sports, setSports] = useState<Sport[]>([]);
-  const [searchError, setSearchError] = useState<string | null>();
-  const [searchEmail, setSearchEmail] = useState("");
-  const [searchResult, setSearchResult] = useState<User>();
+  const [searchUser, setSearchUser] = useState("");
+  const [searchResult, setSearchResult] = useState<User[]>([]);
   const [isSearching, setIsSearching] = useState(false);
 
   const [formData, setFormData] = useState<UpdateTournamentDto>({
@@ -107,37 +97,21 @@ export default function EditTournamentPage() {
 
   const [selectedAdmins, setSelectedAdmins] = useState<User[]>([]);
 
-  // Mock fetch tournament data
   useEffect(() => {
     const fetchTournament = async () => {
       setIsLoading(true);
 
-      const fetchTorunament = async () => {
-        const res = await fetch(
-          `http://localhost:4000/tournament/${tournamentId}`,
-          {
-            method: "GET",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-            },
-          }
-        );
-        const data: Tournament = await res.json();
-        setFormData({
-          sportId: data.sport.id,
-          name: data.name,
-          description: data.description || "",
-          predictionCost: data.predictionCost,
-          commissionPercentage: data.commissionPercentage,
-          adminIds: data.admins.map(({ id }) => id),
-        });
+      const data = await api.get<Tournament>(`/tournament/${tournamentId}`);
 
-        setSelectedAdmins(data.admins);
-      };
-
-      fetchTorunament();
-
+      setFormData({
+        sportId: data.sport.id,
+        name: data.name,
+        description: data.description || "",
+        predictionCost: data.predictionCost,
+        commissionPercentage: data.commissionPercentage,
+        adminIds: data.admins.map(({ id }) => id),
+      });
+      setSelectedAdmins(data.admins);
       setIsLoading(false);
     };
 
@@ -146,93 +120,67 @@ export default function EditTournamentPage() {
 
   useEffect(() => {
     const fetchSports = async () => {
-      const res = await fetch("http://localhost:4000/sport", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: Sport[] = await res.json();
-      setSports(data);
+      const sportList = await api.get<Sport[]>("/sport");
+
+      setSports(sportList);
     };
 
     fetchSports();
   }, []);
 
   const handleSearchUser = async () => {
-    if (!searchEmail.trim()) return;
+    if (!searchUser.trim()) {
+      setSearchResult([]);
+      return;
+    }
 
     setIsSearching(true);
-    setSearchError(null);
-    setSearchResult(undefined);
+    const users = await api.get<User[]>(`/user/search?filter=${searchUser}`);
 
-    try {
-      const res = await fetch(
-        `http://localhost:4000/user/email/${searchEmail}`,
-        {
-          method: "GET",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-
-      if (res.status === 404) {
-        setSearchError("Usuario no encontrado");
-        setSearchResult(undefined);
-      } else if (!res.ok) {
-        setSearchError("Error al buscar usuario");
-        setSearchResult(undefined);
-      } else {
-        const data: User = await res.json();
-        setSearchResult(data);
-      }
-    } catch (error) {
-      console.error(error);
-      setSearchError("Error al buscar usuario");
-    } finally {
-      setIsSearching(false);
-      setTimeout(() => {
-        setSearchError(null);
-      }, 1000);
-    }
+    setSearchResult(users);
+    setIsSearching(false);
   };
 
+  // 🕐 Debounce: esperar 500 ms después del último cambio
+  useEffect(() => {
+    if (!searchUser.trim()) {
+      setSearchResult([]);
+      return;
+    }
+
+    const timeout = setTimeout(() => {
+      handleSearchUser();
+    }, 500);
+
+    return () => clearTimeout(timeout);
+  }, [searchUser]);
+
+  // 👤 Agregar o quitar admins
   const handleSelectAdmin = (user: User) => {
     if (!selectedAdmins.find((admin) => admin.id === user.id)) {
       setSelectedAdmins([...selectedAdmins, user]);
       setFormData({
         ...formData,
-        adminIds: formData.adminIds
-          ? [...formData.adminIds, user.id]
-          : [user.id],
+        adminIds: [...formData.adminIds, user.id],
       });
     }
-    setSearchEmail("");
-    setSearchResult(undefined);
+    setSearchUser("");
+    setSearchResult([]);
   };
 
   const handleRemoveAdmin = (userId: string) => {
-    setSelectedAdmins(selectedAdmins.filter((admin) => admin.id !== userId));
+    setSelectedAdmins(selectedAdmins.filter((a) => a.id !== userId));
     setFormData({
       ...formData,
-      adminIds: formData.adminIds?.filter((id) => id !== userId),
+      adminIds: formData.adminIds.filter((id) => id !== userId),
     });
   };
 
+  // 💾 Guardar cambios
   const handleSaveLeague = async () => {
     setIsLoading(true);
 
-    await fetch(`http://localhost:4000/tournament/${tournamentId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-      body: JSON.stringify(formData),
-    });
+    await api.patch(`/tournament/${tournamentId}`, formData);
 
     setIsLoading(false);
     router.push(`/superadmin/torneo/${tournamentId}`);
@@ -279,7 +227,7 @@ export default function EditTournamentPage() {
           </CardHeader>
           <CardContent>
             <div className="space-y-6">
-              {/* Basic Info */}
+              {/* 🏷️ Info básica */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="name">Nombre del Torneo *</Label>
@@ -329,7 +277,7 @@ export default function EditTournamentPage() {
                 />
               </div>
 
-              {/* Financial Info */}
+              {/* 💰 Info financiera */}
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
                   <Label htmlFor="predictionCost">Costo por Predicción *</Label>
@@ -370,60 +318,55 @@ export default function EditTournamentPage() {
                   />
                 </div>
               </div>
-              {/* Admin Selection */}
+
+              {/* 👥 Admins */}
               <div className="space-y-2">
                 <Label>Administradores del Torneo</Label>
                 <div className="flex space-x-2">
                   <div className="flex-1 relative">
                     <Input
-                      value={searchEmail}
-                      onChange={(e) => setSearchEmail(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter") {
-                          e.preventDefault();
-                          handleSearchUser();
-                        }
-                      }}
+                      value={searchUser}
+                      onChange={(e) => setSearchUser(e.target.value)}
                       placeholder="Buscar por email o nombre"
                     />
-                    {(searchResult || searchError) && (
-                      <div className="absolute z-10 w-full mt-1 bg-white border rounded-md shadow-lg max-h-60 overflow-auto">
-                        {searchResult ? (
+
+                    {searchResult.length > 0 && (
+                      <div className="absolute z-20 w-full mt-1 bg-white border border-gray-200 rounded-md shadow-lg max-h-60 overflow-auto">
+                        {searchResult.map((user) => (
                           <div
-                            key={searchResult.id}
-                            className="p-3 hover:bg-gray-50 cursor-pointer flex items-center space-x-3"
-                            onClick={() => handleSelectAdmin(searchResult)}
+                            key={user.id}
+                            className="p-3 hover:bg-gray-50 cursor-pointer flex items-center space-x-3 transition-colors"
+                            onClick={() => handleSelectAdmin(user)}
                           >
                             <img
-                              src={searchResult.avatarUrl || "/placeholder.svg"}
-                              alt={searchResult.name}
-                              className="h-8 w-8 rounded-full"
+                              src={user.avatarUrl || "/placeholder.svg"}
+                              alt={`Avatar de ${user.name}`}
+                              className="h-8 w-8 rounded-full object-cover"
                             />
                             <div>
-                              <div className="font-medium">
-                                {searchResult.name}
+                              <div className="font-medium leading-tight">
+                                {user.name}
                               </div>
                               <div className="text-sm text-gray-500">
-                                {searchResult.email}
+                                {user.email}
                               </div>
                             </div>
                           </div>
-                        ) : (
-                          searchError && (
-                            <div className="p-3 text-gray-500">
-                              {searchError}
-                            </div>
-                          )
-                        )}
+                        ))}
                       </div>
                     )}
                   </div>
+
                   <Button
                     type="button"
                     onClick={handleSearchUser}
                     disabled={isSearching}
                   >
-                    <Search className="h-4 w-4" />
+                    {isSearching ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Search className="h-4 w-4" />
+                    )}
                   </Button>
                 </div>
 
@@ -440,14 +383,14 @@ export default function EditTournamentPage() {
                         >
                           <img
                             src={admin.avatarUrl || "/placeholder.svg"}
-                            alt={admin.name}
-                            className="h-5 w-5 rounded-full"
+                            alt={`Avatar de ${admin.name}`}
+                            className="h-5 w-5 rounded-full object-cover"
                           />
                           <span>{admin.email}</span>
                           <button
                             type="button"
                             onClick={() => handleRemoveAdmin(admin.id)}
-                            className="ml-2 hover:text-red-600"
+                            className="ml-2 hover:text-red-600 transition-colors"
                           >
                             <X className="h-3 w-3" />
                           </button>
@@ -458,7 +401,7 @@ export default function EditTournamentPage() {
                 )}
               </div>
 
-              {/* Submit Buttons */}
+              {/* ✅ Submit */}
               <div className="flex justify-end space-x-4 pt-4">
                 <Link href={`/superadmin/torneo/${tournamentId}`}>
                   <Button type="button" variant="outline">

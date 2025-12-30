@@ -15,6 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Loader2, Trophy, Search } from "lucide-react";
+import { api } from "@/lib/api";
 
 enum TournamentStatus {
   UPCOMING = "UPCOMING",
@@ -76,25 +77,14 @@ export default function Dashboard() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const token = localStorage.getItem("auth_token");
 
         const [userRes, availableRes] = await Promise.all([
-          fetch("http://localhost:4000/tournament/user", {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          }),
-          fetch("http://localhost:4000/tournament", {
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-          }),
+          api.get<UserTournament[]>("/tournament/user"),
+          api.get<AvailableTournament[]>("/tournament"),
         ]);
 
-        if (userRes.ok) setUserTournaments(await userRes.json());
-        if (availableRes.ok) setAvailableTournaments(await availableRes.json());
+        setUserTournaments(userRes);
+        setAvailableTournaments(availableRes);
       } catch (error) {
         console.error("Error fetching tournaments:", error);
       } finally {

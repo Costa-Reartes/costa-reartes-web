@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Search, Users, Trophy, Calendar, DollarSign } from "lucide-react";
 import { useEffect, useState } from "react";
 import Link from "next/link";
+import { api } from "@/lib/api";
 
 const tournaments = [
   {
@@ -107,14 +108,8 @@ export default function BuscarTorneos() {
 
   useEffect(() => {
     const fetchTournaments = async () => {
-      const res = await fetch("http://localhost:4000/tournament", {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: TournamentResponse[] = await res.json();
+      const data = await api.get<TournamentResponse[]>("/tournament");
+      
       setTournaments(data);
     };
 

@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Building } from "lucide-react";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
+import { api } from "@/lib/api";
 
 interface League {
   id: string;
@@ -54,15 +55,8 @@ export default function EditLeaguePage() {
   // Load league data
   useEffect(() => {
     const fetchLeague = async () => {
-      const res = await fetch(`http://localhost:4000/league/${leagueId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
+      const data = await api.get<League>(`/league/${leagueId}`);
 
-      const data: League = await res.json();
       setLeagueForm({
         name: data.name,
         description: data.description ?? "",
@@ -82,14 +76,7 @@ export default function EditLeaguePage() {
   const handleSaveLeague = async () => {
     setIsLoading(true);
 
-    await fetch(`http://localhost:4000/league/${leagueId}`, {
-      method: "PATCH",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-      body: JSON.stringify(leagueForm),
-    });
+    await api.patch(`/league/${leagueId}`, leagueForm);
 
     setIsLoading(false);
     router.push(`/superadmin/liga/${leagueId}`);

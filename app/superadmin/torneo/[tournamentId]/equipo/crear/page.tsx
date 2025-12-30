@@ -17,6 +17,7 @@ import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
+import { api } from "@/lib/api";
 
 interface TeamForm {
   name: string;
@@ -48,14 +49,7 @@ export default function CreateTeamPage() {
   const handleSaveTeam = async () => {
     setIsSubmitting(true);
 
-    await fetch("http://localhost:4000/team", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-      body: JSON.stringify(teamForm),
-    });
+    await api.post("/team", teamForm);
 
     setIsSubmitting(false);
     router.push(`/superadmin/torneo/${tournamentId}`);

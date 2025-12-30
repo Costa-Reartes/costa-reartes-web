@@ -46,6 +46,7 @@ import {
 } from "@radix-ui/react-collapsible";
 import { formatDistanceToNow } from "date-fns";
 import { es } from "date-fns/locale";
+import { api } from "@/lib/api";
 
 interface TournamentStats {
   totalParticipants: number;
@@ -209,126 +210,62 @@ export default function TournamentDashboard() {
   const [activeTab, setActiveTab] = useState("fechas");
 
   const fetchTournamentInfo = async () => {
-    try {
-      const response = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    const data = await api.get<{
+      id: string;
+      name: string;
+      league: { name: string };
+    }>(`/tournament/${tournamentId}`);
 
-      if (!response.ok)
-        throw new Error("Error al cargar información del torneo");
-
-      const data = await response.json();
-      setTournamentInfo({
-        id: data.id,
-        tournamentName: data.name,
-        leagueName: data.league.name,
-      });
-    } catch (error) {
-      console.error("Error fetching tournament info:", error);
-    }
+    setTournamentInfo({
+      id: data.id,
+      tournamentName: data.name,
+      leagueName: data.league.name,
+    });
   };
 
   const fetchStats = async () => {
     setIsLoadingStats(true);
 
-    try {
-      const statsResponse = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}/stats`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const stats: TournamentStats = await statsResponse.json();
-      setStatsData(stats);
-    } catch (error) {
-      console.error("Error fetching stats:", error);
-    } finally {
-      setIsLoadingStats(false);
-    }
+    const stats = await api.get<TournamentStats>(
+      `/tournament/${tournamentId}/stats`
+    );
+
+    setStatsData(stats);
+    setIsLoadingStats(false);
   };
 
   const fetchRounds = async () => {
     if (roundsData && roundsData.length > 0) return;
     setIsLoadingRounds(true);
 
-    try {
-      const roundsResponse = await fetch(
-        `http://localhost:4000/round/tournament/${tournamentId}`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
-      const rounds = await roundsResponse.json();
-      console.log("Fetched rounds:", rounds);
-      setRoundsData(rounds);
-    } catch (error) {
-      console.error("Error fetching rounds:", error);
-    } finally {
-      setIsLoadingRounds(false);
-    }
+    const rounds = await api.get<Round[]>(`/round/tournament/${tournamentId}`);
+
+    setRoundsData(rounds);
+    setIsLoadingRounds(false);
   };
 
   const fetchTeams = async () => {
     if (teamsData && teamsData.length > 0) return;
 
     setIsLoadingTeams(true);
-    try {
-      const teamsResponse = await fetch(
-        `http://localhost:4000/team/tournament/${tournamentId}/standings`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    const teams = await api.get<TeamStanding[]>(
+      `/team/tournament/${tournamentId}/standings`
+    );
 
-      const teams = await teamsResponse.json();
-      console.log("Fetched teams:", teams);
-      setTeamsData(teams);
-    } catch (error) {
-      console.error("Error fetching teams:", error);
-    } finally {
-      setIsLoadingTeams(false);
-    }
+    setTeamsData(teams);
+    setIsLoadingTeams(false);
   };
 
   const fetchUserPredictions = async () => {
     if (teamsData && teamsData.length > 0) return;
 
     setIsLoadingUserPredictions(true);
-    try {
-      const userPredictionsResponse = await fetch(
-        `http://localhost:4000/tournament/${tournamentId}/user-predictions`,
-        {
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    const userPredictions = await api.get<UserPredictions[]>(
+      `/tournament/${tournamentId}/user-predictions`
+    );
 
-      const userPredictions: UserPredictions[] =
-        await userPredictionsResponse.json();
-      console.log("Fetched userPredictions:", userPredictions);
-      setUserPredictionsData(userPredictions);
-    } catch (error) {
-      console.error("Error fetching teams:", error);
-    } finally {
-      setIsLoadingUserPredictions(false);
-    }
+    setUserPredictionsData(userPredictions);
+    setIsLoadingUserPredictions(false);
   };
 
   const toggleRound = (roundName: string) => {

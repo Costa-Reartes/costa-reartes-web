@@ -16,6 +16,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { ArrowLeft, Building } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 interface CreateLeagueDto {
   name: string;
@@ -49,14 +50,7 @@ export default function CreateLeaguePage() {
   const handleSaveLeague = async () => {
     setIsLoading(true);
 
-    await fetch("http://localhost:4000/league", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-      body: JSON.stringify(leagueForm),
-    });
+    await api.post("/league", leagueForm);
 
     setIsLoading(false);
     router.push("/superadmin");

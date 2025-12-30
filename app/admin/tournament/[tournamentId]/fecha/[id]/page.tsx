@@ -33,6 +33,7 @@ import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { format } from "date-fns";
 import { es } from "date-fns/locale";
+import { api } from "@/lib/api";
 
 enum RoundStatus {
   UPCOMING = "UPCOMING",
@@ -50,6 +51,7 @@ interface Match {
   matchDate: Date;
   homeScore?: number;
   awayScore?: number;
+  finished?: boolean;
 }
 
 interface RoundDetail {
@@ -98,59 +100,29 @@ export default function FechaDetailPage() {
       return alert("Completa ambos scores");
 
     setSavingResult(true);
-    try {
-      const response = await fetch(
-        `http://localhost:4000/match/${currentMatch.id}/result`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-          body: JSON.stringify({ homeScore, awayScore }),
-        }
-      );
 
-      if (!response.ok) {
-        const text = await response.text();
-        console.error("Error guardando resultado:", text);
-        return alert("Error al guardar resultado");
-      }
+    const payload = { homeScore, awayScore };
+    await api.patch(`/match/${currentMatch.id}/result`, payload);
 
-      setResultModalOpen(false);
-      fetchRoundDetail();
-    } catch (error) {
-      console.error(error);
-      alert("Error de red al guardar resultado");
-    } finally {
-      setSavingResult(false);
-    }
+    setResultModalOpen(false);
+    fetchRoundDetail();
+    setSavingResult(false);
+  };
+
+  const handleFinishMatch = async (matchId: string) => {
+    await api.patch(`/match/${matchId}/finish`);
+
+    await fetchRoundDetail();
   };
 
   const handleCloseRound = async () => {
     setClosingRound(true);
-    try {
-      const response = await fetch(
-        `http://localhost:4000/round/${roundId}/close`,
-        {
-          method: "PATCH",
-          headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        }
-      );
+    await api.patch(`/round/${roundId}/close`);
 
-      if (!response.ok) throw new Error("Error al cerrar la fecha");
+    setConfirmCloseModalOpen(false);
+    fetchRoundDetail();
 
-      setConfirmCloseModalOpen(false);
-      fetchRoundDetail();
-    } catch (error) {
-      console.error(error);
-      alert("Error al cerrar la fecha");
-    } finally {
-      setClosingRound(false);
-    }
+    setClosingRound(false);
   };
 
   useEffect(() => {
@@ -161,23 +133,10 @@ export default function FechaDetailPage() {
 
   const fetchRoundDetail = async () => {
     setIsLoading(true);
-    try {
-      const response = await fetch(`http://localhost:4000/round/${roundId}`, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
+    const roundDetail = await api.get<RoundDetail>(`/round/${roundId}`);
 
-      if (!response.ok) throw new Error("Error al cargar fecha");
-
-      const data = await response.json();
-      setRoundData(data);
-    } catch (error) {
-      console.error("Error fetching round detail:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    setRoundData(roundDetail);
+    setIsLoading(false);
   };
 
   if (isLoading) {
@@ -208,16 +167,9 @@ export default function FechaDetailPage() {
     );
   }
 
-  const allMatchesHaveResults = roundData.matches.every(
-    (m) =>
-      m.homeScore !== null &&
-      m.homeScore !== undefined &&
-      m.awayScore !== null &&
-      m.awayScore !== undefined
-  );
-
+  const allMatchesFinished = roundData.matches.every((m) => m.finished);
   const canCloseRound =
-    roundData.status === RoundStatus.COMPLETED && allMatchesHaveResults;
+    roundData.status === RoundStatus.COMPLETED && allMatchesFinished;
 
   return (
     <ProtectedRoute>
@@ -405,8 +357,9 @@ export default function FechaDetailPage() {
                   const matchDate = new Date(match.matchDate);
                   const now = new Date();
                   const hasPassed = matchDate < now;
-                  const showScores =
-                    match.homeScore !== null && match.awayScore !== null;
+                  const hasScores =
+                    typeof match.homeScore === "number" &&
+                    typeof match.awayScore === "number";
 
                   return (
                     <div
@@ -430,7 +383,7 @@ export default function FechaDetailPage() {
                         </div>
 
                         <div className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg min-w-[90px] justify-center">
-                          {showScores ? (
+                          {hasScores ? (
                             <>
                               <span className="text-xl font-bold">
                                 {match.homeScore}
@@ -474,17 +427,42 @@ export default function FechaDetailPage() {
                             })}
                           </div>
                         ) : (
-                          <Button
-                            size="sm"
-                            variant={showScores ? "secondary" : "default"}
-                            disabled={roundData.status === RoundStatus.CLOSED}
-                            onClick={() => openResultModal(match)}
-                          >
-                            <Upload className="h-4 w-4 mr-2" />
-                            {showScores
-                              ? "Editar Resultado"
-                              : "Ingresar Resultado"}
-                          </Button>
+                          <div className="flex gap-2">
+                            {/* Cargar / editar resultado */}
+                            <Button
+                              size="sm"
+                              variant={hasScores ? "secondary" : "default"}
+                              disabled={
+                                roundData.status === RoundStatus.CLOSED ||
+                                match.finished // 🛑 no se puede editar si ya está finalizado
+                              }
+                              onClick={() => openResultModal(match)}
+                            >
+                              <Upload className="h-4 w-4 mr-2" />
+                              {hasScores
+                                ? "Editar Resultado"
+                                : "Ingresar Resultado"}
+                            </Button>
+
+                            {/* Finalizar partido */}
+                            <Button
+                              size="sm"
+                              variant={match.finished ? "secondary" : "default"}
+                              className={
+                                match.finished
+                                  ? "bg-green-100 text-green-800"
+                                  : ""
+                              }
+                              disabled={
+                                !hasScores ||
+                                roundData.status === RoundStatus.CLOSED ||
+                                match.finished
+                              }
+                              onClick={() => handleFinishMatch(match.id)}
+                            >
+                              {match.finished ? "Finalizado ✅" : "Finalizar"}
+                            </Button>
+                          </div>
                         )}
                       </div>
                     </div>

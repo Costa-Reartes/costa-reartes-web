@@ -9,6 +9,7 @@ import { ArrowLeft, Loader2, CalendarIcon, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 enum RoundStatus {
   UPCOMING = "UPCOMING",
@@ -26,6 +27,7 @@ interface Match {
   matchDate: Date;
   homeScore?: number;
   awayScore?: number;
+  finished: boolean;
 }
 
 interface RoundDetail {
@@ -61,23 +63,11 @@ export default function FechaDetailPage() {
 
   const fetchRoundDetail = async () => {
     setIsLoading(true);
-    try {
-      const response = await fetch(`http://localhost:4000/round/${roundId}`, {
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
+    const data = await api.get<RoundDetail>(`/round/${roundId}`);
 
-      if (!response.ok) throw new Error("Error al cargar fecha");
+    setRoundData(data);
 
-      const data = await response.json();
-      setRoundData(data);
-    } catch (error) {
-      console.error("Error fetching round detail:", error);
-    } finally {
-      setIsLoading(false);
-    }
+    setIsLoading(false);
   };
 
   if (isLoading) {
@@ -201,16 +191,42 @@ export default function FechaDetailPage() {
               <div className="flex flex-col gap-4">
                 {roundData.matches.map((match) => {
                   const matchDate = new Date(match.matchDate);
-                  const showScores =
-                    match.homeScore !== null && match.awayScore !== null;
+                  const now = new Date();
+
+                  const hasStarted = now >= matchDate;
+                  const isFinished = match.finished;
+                  const hasScores =
+                    match.homeScore !== null &&
+                    match.homeScore !== undefined &&
+                    match.awayScore !== null &&
+                    match.awayScore !== undefined;
+
+                  const displayHome = hasScores
+                    ? match.homeScore
+                    : hasStarted
+                    ? 0
+                    : null;
+                  const displayAway = hasScores
+                    ? match.awayScore
+                    : hasStarted
+                    ? 0
+                    : null;
+
+                  let matchLabel = "";
+                  if (!hasStarted) matchLabel = "Programado";
+                  else if (hasStarted && !isFinished) matchLabel = "En curso";
+                  else if (isFinished) matchLabel = "Finalizado";
 
                   return (
                     <div
                       key={match.id}
-                      className="flex flex-col sm:flex-row items-center justify-between rounded-xl border p-4 hover:shadow-sm transition-all bg-white"
+                      className={`flex flex-col sm:flex-row items-center justify-between rounded-xl border p-4 hover:shadow-sm transition-all bg-white ${
+                        isFinished ? "opacity-90" : ""
+                      }`}
                     >
                       {/* Equipos */}
                       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 flex-1">
+                        {/* Local */}
                         <div className="flex items-center gap-2 sm:justify-end flex-1">
                           <span className="hidden sm:inline font-medium text-right">
                             {match.homeTeam.name}
@@ -225,26 +241,58 @@ export default function FechaDetailPage() {
                           </span>
                         </div>
 
-                        <div className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg min-w-[90px] justify-center">
-                          {showScores ? (
-                            <>
-                              <span className="text-xl font-bold">
-                                {match.homeScore}
-                              </span>
+                        {/* Resultado + Estado */}
+                        <div className="flex flex-col items-center text-center min-w-[100px]">
+                          <div className="flex items-center gap-3 px-3 py-2 bg-gray-50 rounded-lg justify-center">
+                            {displayHome !== null && displayAway !== null ? (
+                              <>
+                                <span className="text-xl font-bold">
+                                  {displayHome}
+                                </span>
+                                <span className="text-gray-400 font-medium">
+                                  -
+                                </span>
+                                <span className="text-xl font-bold">
+                                  {displayAway}
+                                </span>
+                              </>
+                            ) : (
                               <span className="text-gray-400 font-medium">
-                                -
+                                vs
                               </span>
-                              <span className="text-xl font-bold">
-                                {match.awayScore}
+                            )}
+                          </div>
+
+                          {/* Estado del partido */}
+                          <div className="flex flex-col mt-1 items-center">
+                            {matchLabel === "Programado" ? (
+                              <>
+                                <span className="text-xs text-gray-500 font-medium">
+                                  Programado
+                                </span>
+                                <span className="text-[11px] text-gray-400">
+                                  {matchDate.toLocaleDateString("es-AR", {
+                                    day: "numeric",
+                                    month: "short",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}
+                                </span>
+                              </>
+                            ) : matchLabel === "En curso" ? (
+                              <span className="text-xs text-blue-600 flex items-center gap-1 animate-pulse font-medium">
+                                <span className="inline-block w-2 h-2 bg-blue-600 rounded-full"></span>
+                                En curso
                               </span>
-                            </>
-                          ) : (
-                            <span className="text-gray-400 font-medium">
-                              vs
-                            </span>
-                          )}
+                            ) : (
+                              <span className="text-xs text-gray-500 font-medium">
+                                Finalizado
+                              </span>
+                            )}
+                          </div>
                         </div>
 
+                        {/* Visitante */}
                         <div className="flex items-center gap-2 flex-1">
                           <img
                             src={match.awayTeam.logoUrl || "/placeholder.svg"}
@@ -254,19 +302,6 @@ export default function FechaDetailPage() {
                           <span className="font-medium">
                             {match.awayTeam.name}
                           </span>
-                        </div>
-                      </div>
-
-                      {/* Fecha o acción */}
-                      <div className="flex items-center justify-end mt-3 sm:mt-0 w-full sm:w-auto">
-                        <div className="text-sm text-gray-600 flex items-center gap-2 bg-gray-100 px-3 py-1 rounded-md">
-                          <CalendarIcon className="h-4 w-4 text-gray-500" />
-                          {matchDate.toLocaleDateString("es-AR", {
-                            day: "numeric",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
                         </div>
                       </div>
                     </div>

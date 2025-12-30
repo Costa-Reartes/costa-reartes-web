@@ -25,6 +25,7 @@ import {
 import { ArrowLeft, Edit, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
+import { api } from "@/lib/api";
 
 interface Team {
   name: string;
@@ -52,16 +53,10 @@ export default function TeamDetailPage() {
   useEffect(() => {
     const fetchTeam = async () => {
       setIsLoading(true);
-      const res = await fetch(`http://localhost:4000/team/${teamId}`, {
-        method: "GET",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-      });
-      const data: Team = await res.json();
+      
+      const team = await api.get<Team>(`/team/${teamId}`);
 
-      setTeam(data);
+      setTeam(team);
       setIsLoading(false);
     };
 
@@ -69,13 +64,8 @@ export default function TeamDetailPage() {
   }, [teamId, tournamentId]);
 
   const handleDeleteTeam = async () => {
-    await fetch(`http://localhost:4000/team/${teamId}`, {
-      method: "DELETE",
-      headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-      },
-    });
+    await api.delete(`/team/${teamId}`);
+
     router.push(`/superadmin/torneo/${tournamentId}`);
   };
 

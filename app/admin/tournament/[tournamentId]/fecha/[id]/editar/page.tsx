@@ -31,6 +31,7 @@ import { format } from "date-fns";
 import { es } from "date-fns/locale";
 import Link from "next/link";
 import { useRouter, useParams } from "next/navigation";
+import { api } from "@/lib/api";
 
 type Match = {
   id: string;
@@ -46,6 +47,22 @@ type Team = {
   id: string;
   name: string;
   logoUrl: string;
+};
+
+type RoundDetail = {
+  tournamentId: string;
+  roundNumber: number;
+  name: string;
+  predictionStartAt?: string;
+  predictionCloseAt: string;
+  matches: {
+    id: string;
+    homeTeam: { id: string; name: string };
+    awayTeam: { id: string; name: string };
+    matchDate: string;
+    homeScore?: number | null;
+    awayScore?: number | null;
+  }[];
 };
 
 const isLocked = (match: Match): boolean =>
@@ -67,60 +84,41 @@ export default function EditRoundPage() {
   const [allTeams, setAllTeams] = useState<Team[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // === Cargar datos iniciales ===
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const roundRes = await fetch(`http://localhost:4000/round/${roundId}`, {
-          headers: {
-            Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-          },
-        });
-        const round = await roundRes.json();
+      const round = await api.get<RoundDetail>(`/round/${roundId}`);
 
-        setTournamentId(round.tournamentId);
-        setRoundNumber(round.roundNumber.toString());
-        setRoundName(round.name);
-        setPredictionStart(
-          round.predictionStartAt ? new Date(round.predictionStartAt) : null
-        );
-        setPredictionEnd(new Date(round.predictionCloseAt));
+      setTournamentId(round.tournamentId);
+      setRoundNumber(round.roundNumber.toString());
+      setRoundName(round.name);
+      setPredictionStart(
+        round.predictionStartAt ? new Date(round.predictionStartAt) : null
+      );
+      setPredictionEnd(new Date(round.predictionCloseAt));
 
-        // ✅ matches ya vienen completos desde el backend
-        const mappedMatches = round.matches.map((m: any) => ({
-          id: m.id,
-          homeTeam: m.homeTeam.id,
-          awayTeam: m.awayTeam.id,
-          date: new Date(m.matchDate),
-          time: new Date(m.matchDate).toISOString().slice(11, 16),
-          homeScore: m.homeScore,
-          awayScore: m.awayScore,
-        }));
+      const mappedMatches = round.matches.map((m: any) => ({
+        id: m.id,
+        homeTeam: m.homeTeam.id,
+        awayTeam: m.awayTeam.id,
+        date: new Date(m.matchDate),
+        time: new Date(m.matchDate).toISOString().slice(11, 16),
+        homeScore: m.homeScore,
+        awayScore: m.awayScore,
+      }));
 
-        setMatches(mappedMatches);
+      setMatches(mappedMatches);
 
-        // ✅ Traer equipos activos del torneo
-        const teamsResponse = await fetch(
-          `http://localhost:4000/team/tournament/${round.tournamentId}`,
-          {
-            headers: {
-              Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-            },
-          }
-        );
-        const teams = await teamsResponse.json();
-        setAllTeams(teams);
-      } catch (error) {
-        console.error("Error cargando datos de la ronda:", error);
-      } finally {
-        setLoading(false);
-      }
+      const teams = await api.get<Team[]>(
+        `/team/tournament/${round.tournamentId}`
+      );
+
+      setAllTeams(teams);
+      setLoading(false);
     };
 
     fetchData();
   }, [roundId]);
 
-  // === Funciones de la UI ===
   const getAvailableTeams = (currentMatchId: string | null): Team[] => {
     const usedTeams = matches
       .filter((m) => m.id !== currentMatchId)
@@ -210,27 +208,9 @@ export default function EditRoundPage() {
       matches: matchesPayload,
     };
 
-    try {
-      const response = await fetch(`http://localhost:4000/round/${roundId}`, {
-        method: "PUT",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${localStorage.getItem("auth_token")}`,
-        },
-        body: JSON.stringify(payload),
-      });
+    await api.put(`/round/${roundId}`, payload);
 
-      if (!response.ok) {
-        const errorText = await response.text();
-        console.error("Error al actualizar la fecha:", errorText);
-        return alert(`Error al actualizar: ${response.statusText}`);
-      }
-
-      router.push(`/admin/tournament/${tournamentId}`);
-    } catch (error) {
-      console.error("Error de red:", error);
-      alert("Ocurrió un error al intentar guardar los cambios.");
-    }
+    router.push(`/admin/tournament/${tournamentId}`);
   };
 
   // === Render ===
@@ -616,7 +596,10 @@ export default function EditRoundPage() {
             >
               Guardar Cambios
             </Button>
-            <Button variant="outline" onClick={() => router.push(`/admin/tournament/${tournamentId}`)}>
+            <Button
+              variant="outline"
+              onClick={() => router.push(`/admin/tournament/${tournamentId}`)}
+            >
               Cancelar
             </Button>
           </div>
