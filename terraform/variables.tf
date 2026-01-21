@@ -1,16 +1,20 @@
 locals {
   service_name = "prode360-web"
   aws_region   = "us-east-1"
-  backend_url  = "http://${data.terraform_remote_state.backend.outputs.backend_alb_dns_name}"
 }
 
 variable "environment_short_name" {
-  description = "Environment short name (e.g. devl, prod)"
+  type        = string
+  description = "Short name for environment (devl, prod)"
+}
+
+variable "web_image" {
+  description = "Docker image URI for the web app"
   type        = string
 }
 
-variable "domain_name" {
-  description = "Optional custom domain for CloudFront (e.g. app.prode360.com)"
-  type        = string
-  default     = ""
+variable "tags" {
+  type        = map(string)
+  description = "Default tags for all resources"
+  default     = {}
 }

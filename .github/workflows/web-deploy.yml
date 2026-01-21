@@ -1,4 +1,4 @@
-name: Web Deploy (Next.js + S3 + CloudFront + Terraform)
+name: Web Deploy (Next.js + ECS + Terraform)
 
 on:
   push:
@@ -7,6 +7,7 @@ on:
 
 env:
   AWS_REGION: ${{ vars.AWS_REGION }}
+  ECR_URL: ${{ vars.ECR_REPOSITORY_URL }}
   TF_DIR: terraform
   TF_BUCKET: prode360-terraform-states
   TF_LOCK_TABLE: prode360-terraform-locks
@@ -15,33 +16,60 @@ env:
 
 jobs:
   # ============================
-  # 1️⃣ Deploy Devl
+  # 1️⃣ Build & Push Docker Image
+  # ============================
+  docker:
+    name: Build & Push Docker Image
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v3
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v2
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and Push image
+        run: |
+          set -e
+          IMAGE_TAG="${{ github.sha }}"
+          IMAGE_URI="${{ env.ECR_URL }}:${IMAGE_TAG}"
+
+          echo "🚀 Building image: $IMAGE_URI"
+          docker build -t "$IMAGE_URI" .
+
+          echo "📦 Pushing image: $IMAGE_URI"
+          docker push "$IMAGE_URI"
+
+          docker tag "$IMAGE_URI" "${{ env.ECR_URL }}:latest"
+          docker push "${{ env.ECR_URL }}:latest"
+
+          echo "✅ Image pushed successfully"
+
+  # ============================
+  # 2️⃣ Deploy Devl Environment
   # ============================
   devl:
     name: Deploy Devl
     runs-on: ubuntu-latest
+    needs: docker
     environment: development
+    env:
+      WEB_IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v3
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
         with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Next.js (DEVL)
-        env:
-          NEXT_PUBLIC_PRODE360_BACKEND_URL: ${{ vars.NEXT_PUBLIC_PRODE360_BACKEND_URL }}
-        run: |
-          echo "🌐 Building..."
-          npm run build
-          npx next export
-          echo "✅ Build complete for DEVL"
+          terraform_version: 1.5.7
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v2
@@ -62,48 +90,27 @@ jobs:
       - name: Terraform Apply (DEVL)
         run: |
           terraform -chdir=${{ env.TF_DIR }} apply -auto-approve \
-            -var-file=environments/development.tfvars
-
-      - name: Upload to S3 (DEVL)
-        run: |
-          aws s3 sync out s3://prode360-web-devl-bucket --delete
-          echo "✅ Uploaded static files to S3 (DEVL)."
-
-      - name: Invalidate CloudFront Cache (DEVL)
-        run: |
-          CLOUDFRONT_ID=$(terraform -chdir=${{ env.TF_DIR }} output -raw cloudfront_distribution_id)
-          aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_ID" --paths "/*"
-          echo "✅ Cache invalidated (DEVL)."
+            -var-file=environments/development.tfvars \
+            -var="web_image=$WEB_IMAGE"
 
   # ============================
-  # 2️⃣ Deploy Prod
+  # 3️⃣ Deploy Prod Environment
   # ============================
   prod:
     name: Deploy Prod
     runs-on: ubuntu-latest
-    needs: devl
+    needs: [docker, devl]
     environment: production
+    env:
+      WEB_IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
 
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v3
+      - uses: actions/checkout@v3
 
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v2
         with:
-          node-version: 20
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Build Next.js (PROD)
-        env:
-          NEXT_PUBLIC_PRODE360_BACKEND_URL: ${{ vars.NEXT_PUBLIC_PRODE360_BACKEND_URL }}
-        run: |
-          echo "🌐 Building..."
-          npm run build
-          npx next export
-          echo "✅ Build complete for PROD"
+          terraform_version: 1.5.7
 
       - name: Configure AWS credentials
         uses: aws-actions/configure-aws-credentials@v2
@@ -124,15 +131,5 @@ jobs:
       - name: Terraform Apply (PROD)
         run: |
           terraform -chdir=${{ env.TF_DIR }} apply -auto-approve \
-            -var-file=environments/production.tfvars
-
-      - name: Upload to S3 (PROD)
-        run: |
-          aws s3 sync out s3://prode360-web-prod-bucket --delete
-          echo "✅ Uploaded static files to S3 (PROD)."
-
-      - name: Invalidate CloudFront Cache (PROD)
-        run: |
-          CLOUDFRONT_ID=$(terraform -chdir=${{ env.TF_DIR }} output -raw cloudfront_distribution_id)
-          aws cloudfront create-invalidation --distribution-id "$CLOUDFRONT_ID" --paths "/*"
-          echo "✅ Cache invalidated (PROD)."
+            -var-file=environments/production.tfvars \
+            -var="web_image=$WEB_IMAGE"
