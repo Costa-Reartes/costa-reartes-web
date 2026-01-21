@@ -18,25 +18,7 @@ resource "aws_security_group" "alb_sg" {
   }
 }
 
-resource "aws_security_group" "web_sg" {
-  name        = "${local.service_name}-${var.environment_short_name}-sg"
-  vpc_id      = data.terraform_remote_state.core.outputs.vpc_id
-  description = "Allow traffic from ALB"
 
-  ingress {
-    from_port       = 3000
-    to_port         = 3000
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb_sg.id]
-  }
-
-  egress {
-    from_port   = 0
-    to_port     = 0
-    protocol    = "-1"
-    cidr_blocks = ["0.0.0.0/0"]
-  }
-}
 
 resource "aws_lb" "web" {
   name               = "${local.service_name}-${var.environment_short_name}-alb"
