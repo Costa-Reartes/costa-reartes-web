@@ -10,6 +10,7 @@ variable "environment_short_name" {
 
 variable "web_image" {
   description = "Docker image URI for the web app"
+  default     = ""
   type        = string
 }
 
