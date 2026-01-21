@@ -40,7 +40,7 @@ jobs:
         run: |
           echo "🌐 Building..."
           npm run build
-          npx next export -o out
+          npx next export
           echo "✅ Build complete for DEVL"
 
       - name: Configure AWS credentials
@@ -102,7 +102,7 @@ jobs:
         run: |
           echo "🌐 Building..."
           npm run build
-          npx next export -o out
+          npx next export
           echo "✅ Build complete for PROD"
 
       - name: Configure AWS credentials
