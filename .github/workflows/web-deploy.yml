@@ -96,40 +96,40 @@ jobs:
   # ============================
   # 3️⃣ Deploy Prod Environment
   # ============================
-  prod:
-    name: Deploy Prod
-    runs-on: ubuntu-latest
-    needs: [docker, devl]
-    environment: production
-    env:
-      WEB_IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
+  # prod:
+  #   name: Deploy Prod
+  #   runs-on: ubuntu-latest
+  #   needs: [docker, devl]
+  #   environment: production
+  #   env:
+  #     WEB_IMAGE: ${{ vars.ECR_REPOSITORY_URL }}:${{ github.sha }}
 
-    steps:
-      - uses: actions/checkout@v3
+  #   steps:
+  #     - uses: actions/checkout@v3
 
-      - name: Setup Terraform
-        uses: hashicorp/setup-terraform@v2
-        with:
-          terraform_version: 1.5.7
+  #     - name: Setup Terraform
+  #       uses: hashicorp/setup-terraform@v2
+  #       with:
+  #         terraform_version: 1.5.7
 
-      - name: Configure AWS credentials
-        uses: aws-actions/configure-aws-credentials@v2
-        with:
-          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
-          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
-          aws-region: ${{ env.AWS_REGION }}
+  #     - name: Configure AWS credentials
+  #       uses: aws-actions/configure-aws-credentials@v2
+  #       with:
+  #         aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+  #         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+  #         aws-region: ${{ env.AWS_REGION }}
 
-      - name: Terraform Init (PROD)
-        run: |
-          terraform -chdir=${{ env.TF_DIR }} init \
-            -backend-config="bucket=${{ env.TF_BUCKET }}" \
-            -backend-config="key=${{ env.TF_KEY_PROD }}" \
-            -backend-config="region=${{ env.AWS_REGION }}" \
-            -backend-config="dynamodb_table=${{ env.TF_LOCK_TABLE }}" \
-            -backend-config="encrypt=true"
+  #     - name: Terraform Init (PROD)
+  #       run: |
+  #         terraform -chdir=${{ env.TF_DIR }} init \
+  #           -backend-config="bucket=${{ env.TF_BUCKET }}" \
+  #           -backend-config="key=${{ env.TF_KEY_PROD }}" \
+  #           -backend-config="region=${{ env.AWS_REGION }}" \
+  #           -backend-config="dynamodb_table=${{ env.TF_LOCK_TABLE }}" \
+  #           -backend-config="encrypt=true"
 
-      - name: Terraform Apply (PROD)
-        run: |
-          terraform -chdir=${{ env.TF_DIR }} apply -auto-approve \
-            -var-file=environments/production.tfvars \
-            -var="web_image=$WEB_IMAGE"
+  #     - name: Terraform Apply (PROD)
+  #       run: |
+  #         terraform -chdir=${{ env.TF_DIR }} apply -auto-approve \
+  #           -var-file=environments/production.tfvars \
+  #           -var="web_image=$WEB_IMAGE"
