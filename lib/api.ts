@@ -1,4 +1,4 @@
-let API_BASE_URL: string | null = "http://localhost:4000";
+let API_BASE_URL: string | null = null;
 
 async function getBackendUrl() {
   if (API_BASE_URL) return API_BASE_URL;
