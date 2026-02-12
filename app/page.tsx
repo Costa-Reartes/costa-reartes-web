@@ -13,7 +13,7 @@ export default function HomePage() {
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
               <Trophy className="h-8 w-8 text-green-600" />
-              <span className="text-2xl font-bold text-gray-900">ProdeApp</span>
+              <span className="text-2xl font-bold text-gray-900">Prode360</span>
             </div>
             <nav className="hidden md:flex space-x-8">
               <Link href="/torneos" className="text-gray-700 hover:text-green-600 font-medium">
@@ -62,7 +62,7 @@ export default function HomePage() {
       {/* Features */}
       <section className="py-16 px-4 sm:px-6 lg:px-8 bg-white">
         <div className="max-w-7xl mx-auto">
-          <h2 className="text-3xl font-bold text-center text-gray-900 mb-12">¿Por qué elegir ProdeApp?</h2>
+          <h2 className="text-3xl font-bold text-center text-gray-900 mb-12">¿Por qué elegir Prode360?</h2>
           <div className="grid md:grid-cols-3 gap-8">
             <Card className="text-center">
               <CardHeader>
@@ -199,7 +199,7 @@ export default function HomePage() {
             <div>
               <div className="flex items-center space-x-2 mb-4">
                 <Trophy className="h-6 w-6" />
-                <span className="text-xl font-bold">ProdeApp</span>
+                <span className="text-xl font-bold">Prode360</span>
               </div>
               <p className="text-gray-400">La plataforma líder para predicciones deportivas y torneos organizados.</p>
             </div>
@@ -265,7 +265,7 @@ export default function HomePage() {
             </div>
           </div>
           <div className="border-t border-gray-800 mt-8 pt-8 text-center text-gray-400">
-            <p>&copy; 2024 ProdeApp. Todos los derechos reservados.</p>
+            <p>&copy; 2026 Prode360. Todos los derechos reservados.</p>
           </div>
         </div>
       </footer>

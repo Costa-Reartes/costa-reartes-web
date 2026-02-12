@@ -46,7 +46,7 @@ NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY="your-stripe-publishable-key"
 
 # App Configuration
 NEXT_PUBLIC_APP_URL="http://localhost:3000"
-NEXT_PUBLIC_APP_NAME="ProdeApp"
+NEXT_PUBLIC_APP_NAME="Prode360"
 EOL
     echo "✅ Created .env.local file"
     echo "⚠️  Please update the environment variables in .env.local"

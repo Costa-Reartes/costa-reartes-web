@@ -15,9 +15,13 @@ const geistMono = Geist_Mono({
 })
 
 export const metadata: Metadata = {
-  title: "ProdeApp - Predicciones Deportivas",
+  title: "Prode360 - Predicciones Deportivas",
   description: "Plataforma de predicciones deportivas con premios reales",
-    generator: 'v0.app'
+  icons: {
+    icon: "/favicon.svg",
+    shortcut: "/favicon.svg",
+    apple: "/favicon.svg",
+  },
 }
 
 export default function RootLayout({

@@ -238,7 +238,7 @@ export default function MobileProfile() {
         </div>
 
         {/* App Version */}
-        <div className="text-center text-xs text-gray-500 py-4">ProdeApp v1.2.0</div>
+        <div className="text-center text-xs text-gray-500 py-4">Prode360 v1.2.0</div>
       </div>
 
       {/* Bottom padding for navigation */}

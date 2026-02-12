@@ -11,7 +11,7 @@ export default function LoginPage() {
           <div className="flex justify-between items-center h-16">
             <Link href="/" className="flex items-center space-x-2">
               <Trophy className="h-8 w-8 text-green-600" />
-              <span className="text-2xl font-bold text-gray-900">ProdeApp</span>
+              <span className="text-2xl font-bold text-gray-900">Prode360</span>
             </Link>
           </div>
         </div>
