@@ -1,4 +1,13 @@
-const API_BASE_URL = process.env.NEXT_PUBLIC_PRODE360_BACKEND_URL;
+let API_BASE_URL: string | null = null;
+
+async function getBackendUrl() {
+  if (API_BASE_URL) return API_BASE_URL;
+
+  const res = await fetch("/api/config");
+  const data = await res.json();
+  API_BASE_URL = data.backendUrl;
+  return API_BASE_URL;
+}
 
 export async function apiFetch<T>(
   url: string,
@@ -24,7 +33,9 @@ export async function apiFetch<T>(
   }
 
   try {
-    const res = await fetch(`${API_BASE_URL}${url}`, {
+    const baseUrl = await getBackendUrl();
+
+    const res = await fetch(`${baseUrl}${url}`, {
       ...options,
       headers,
     });

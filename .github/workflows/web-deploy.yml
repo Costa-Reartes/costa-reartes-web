@@ -42,10 +42,7 @@ jobs:
           IMAGE_URI="${{ env.ECR_URL }}:${IMAGE_TAG}"
 
           echo "🚀 Building image: $IMAGE_URI"
-
-          docker build \
-            --build-arg NEXT_PUBLIC_PRODE360_BACKEND_URL="${{ vars.BACKEND_ALB_URL }}" \
-            -t "$IMAGE_URI" .
+          docker build -t "$IMAGE_URI" .
 
           echo "📦 Pushing image: $IMAGE_URI"
           docker push "$IMAGE_URI"
