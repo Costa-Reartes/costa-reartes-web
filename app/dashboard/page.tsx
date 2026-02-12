@@ -23,18 +23,6 @@ enum TournamentStatus {
   FINISHED = "FINISHED",
 }
 
-interface UserTournament {
-  id: string;
-  name: string;
-  league_name: string;
-  status: TournamentStatus;
-  current_participants: number;
-  prediction_cost: number;
-  tickets_available: number;
-  current_rank: number | null;
-  total_predictions: number;
-}
-
 interface User {
   id: string;
   name: string;
@@ -42,7 +30,7 @@ interface User {
   avatarUrl?: string;
 }
 
-interface AvailableTournament {
+interface Tournament {
   id: string;
   name: string;
   league: {
@@ -65,9 +53,9 @@ interface AvailableTournament {
 
 export default function Dashboard() {
   const router = useRouter();
-  const [userTournaments, setUserTournaments] = useState<UserTournament[]>([]);
+  const [userTournaments, setUserTournaments] = useState<Tournament[]>([]);
   const [availableTournaments, setAvailableTournaments] = useState<
-    AvailableTournament[]
+    Tournament[]
   >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
@@ -77,10 +65,9 @@ export default function Dashboard() {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-
         const [userRes, availableRes] = await Promise.all([
-          api.get<UserTournament[]>("/tournament/user"),
-          api.get<AvailableTournament[]>("/tournament"),
+          api.get<Tournament[]>("/tournament/user"),
+          api.get<Tournament[]>("/tournament"),
         ]);
 
         setUserTournaments(userRes);
@@ -158,27 +145,17 @@ export default function Dashboard() {
           </div>
 
           {/* User Tournaments */}
-          <section className="mb-12">
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              Mis Torneos
-            </h2>
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {userTournaments.length === 0 ? (
-                <div className="col-span-full text-center py-12 border-2 border-dashed border-gray-300 rounded-lg">
-                  <Trophy className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                  <p className="text-gray-600 mb-2">
-                    No estás participando en ningún torneo
-                  </p>
-                  <p className="text-sm text-gray-500">
-                    Busca torneos disponibles más abajo para comenzar
-                  </p>
-                </div>
-              ) : (
-                userTournaments.map((t) => (
+          {userTournaments.length > 0 && (
+            <section className="mb-12">
+              <h2 className="text-2xl font-bold text-gray-900 mb-4">
+                Mis Torneos
+              </h2>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                {userTournaments.map((t) => (
                   <Card
                     key={t.id}
                     onClick={() => handleTournamentClick(t.id)}
-                    className="cursor-pointer transition-all hover:shadow-md hover:scale-[1.02]"
+                    className="hover:shadow-md transition-all cursor-pointer"
                   >
                     <CardHeader>
                       <div className="flex items-center justify-between">
@@ -187,7 +164,7 @@ export default function Dashboard() {
                             {t.name}
                           </CardTitle>
                           <p className="text-sm text-gray-600">
-                            {t.league_name}
+                            {t.league.name}
                           </p>
                         </div>
                         <div className="ml-3 flex-shrink-0 self-start">
@@ -195,39 +172,59 @@ export default function Dashboard() {
                         </div>
                       </div>
                     </CardHeader>
+
                     <CardContent>
-                      <div className="space-y-2 text-sm">
+                      {t.description && (
+                        <p className="text-sm text-gray-600 mb-4 line-clamp-2">
+                          {t.description}
+                        </p>
+                      )}
+
+                      <div className="space-y-3 text-sm">
                         <div className="flex justify-between">
                           <span className="text-gray-600">
-                            Tickets disponibles
+                            Costo por predicción
                           </span>
-                          <span className="font-medium text-right">
-                            {t.tickets_available}
+                          <span className="font-medium">
+                            ${t.predictionCost}
                           </span>
                         </div>
-                        {t.current_rank && (
-                          <div className="flex justify-between">
-                            <span className="text-gray-600">
-                              Ranking actual
-                            </span>
-                            <span className="font-medium text-right">
-                              #{t.current_rank}
-                            </span>
-                          </div>
-                        )}
+
                         <div className="flex justify-between">
-                          <span className="text-gray-600">Predicciones</span>
-                          <span className="font-medium text-right">
-                            {t.total_predictions}
+                          <span className="text-gray-600">Participantes</span>
+                          <span className="font-medium">
+                            {t.currentParticipants}
+                          </span>
+                        </div>
+
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Equipos</span>
+                          <span className="font-medium">{t.teams_count}</span>
+                        </div>
+
+                        <div className="flex justify-between">
+                          <span className="text-gray-600">Inicio</span>
+                          <span className="font-medium">
+                            {t.startDate
+                              ? new Date(t.startDate).toLocaleDateString(
+                                  "es-AR",
+                                  {
+                                    day: "numeric",
+                                    month: "short",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  },
+                                )
+                              : "-"}
                           </span>
                         </div>
                       </div>
                     </CardContent>
                   </Card>
-                ))
-              )}
-            </div>
-          </section>
+                ))}
+              </div>
+            </section>
+          )}
 
           {/* Available Tournaments */}
           <section>
@@ -324,7 +321,7 @@ export default function Dashboard() {
                                   month: "short",
                                   hour: "2-digit",
                                   minute: "2-digit",
-                                }
+                                },
                               )
                             : "-"}
                         </span>
