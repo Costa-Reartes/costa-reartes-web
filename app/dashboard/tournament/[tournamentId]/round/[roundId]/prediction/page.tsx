@@ -49,7 +49,7 @@ export default function PredictionPage() {
   >({});
 
   const [paymentMethod, setPaymentMethod] = useState<"ticket" | "mercado_pago">(
-    "ticket"
+    "ticket",
   );
   const [processing, setProcessing] = useState(false);
 
@@ -64,7 +64,7 @@ export default function PredictionPage() {
           ...acc,
           [match.id]: { home_team: "", away_team: "" },
         }),
-        {}
+        {},
       );
       setPredictions(initialPreds);
 
@@ -77,7 +77,7 @@ export default function PredictionPage() {
   const handlePredictionChange = (
     matchId: string,
     team: "home_team" | "away_team",
-    value: string
+    value: string,
   ) => {
     setPredictions((prev) => ({
       ...prev,
@@ -97,11 +97,11 @@ export default function PredictionPage() {
 
     const data = await api.post<{ paymentUrl?: string }>(
       `/round/${roundId}/prediction`,
-      payload
+      payload,
     );
 
     if (paymentMethod === "mercado_pago" && data.paymentUrl) {
-      window.location.href = data.paymentUrl; // redirigir al checkout
+      window.location.href = data.paymentUrl;
     }
 
     setProcessing(false);
@@ -110,10 +110,9 @@ export default function PredictionPage() {
   const canSubmit =
     matches.length > 0 &&
     Object.values(predictions).every(
-      (pred) => pred.home_team !== "" && pred.away_team !== ""
+      (pred) => pred.home_team !== "" && pred.away_team !== "",
     );
 
-  // === 4️⃣ Estado de carga ===
   if (isLoading) {
     return (
       <ProtectedRoute>
@@ -132,73 +131,89 @@ export default function PredictionPage() {
       <div className="min-h-screen bg-gray-50">
         <AuthenticatedHeader />
 
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-8">
-            <Button variant="ghost" asChild className="mb-4">
-              <a
-                href={`/dashboard/tournament/${tournamentId}/round/${roundId}`}
-                className="flex items-center space-x-2"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                <span>Volver</span>
-              </a>
-            </Button>
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8">
+          <Button variant="ghost" asChild className="mb-4 sm:mb-6">
+            <a
+              href={`/dashboard/tournament/${tournamentId}/round/${roundId}`}
+              className="flex items-center gap-2 text-sm sm:text-base"
+            >
+              <ArrowLeft className="h-4 w-4" />
+              Volver
+            </a>
+          </Button>
 
-            <div className="flex items-center justify-between mb-6">
-              <div>
-                <h1 className="text-3xl font-bold text-gray-900">
-                  Hacer Predicción
-                </h1>
-                <p className="text-gray-600">
-                  Ingresá tus resultados para los partidos de la fecha
-                </p>
-              </div>
-              <div className="flex items-center space-x-4">
-                <Badge
-                  variant="outline"
-                  className="text-orange-600 border-orange-600"
-                >
-                  <Clock className="h-4 w-4 mr-1" />
-                  Cierra pronto
-                </Badge>
-              </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 mb-6">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900">
+                Hacer Predicción
+              </h1>
+              <p className="text-sm sm:text-base text-gray-600">
+                Ingresá tus resultados para los partidos de la fecha
+              </p>
             </div>
+
+            <Badge
+              variant="outline"
+              className="text-orange-600 border-orange-600 w-fit self-start sm:self-auto"
+            >
+              <Clock className="h-4 w-4 mr-1" />
+              Cierra pronto
+            </Badge>
           </div>
 
-          {/* Contenido principal */}
-          <div className="grid lg:grid-cols-3 gap-6">
-            {/* === Partidos === */}
-            <div className="lg:col-span-2">
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <div className="lg:col-span-2 space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="flex items-center gap-2">
+                  <CardTitle className="flex items-center gap-2 text-lg sm:text-xl">
                     <Target className="h-5 w-5" /> Partidos de la Fecha
                   </CardTitle>
-                  <CardDescription>
-                    Ingresa tus predicciones para cada partido
+                  <CardDescription className="text-sm sm:text-base">
+                    Ingresá tus predicciones para cada partido
                   </CardDescription>
                 </CardHeader>
 
                 <CardContent className="space-y-6">
                   {matches.map((match) => (
-                    <div key={match.id} className="border rounded-lg p-4">
-                      <div className="flex items-center justify-between mb-4">
-                        <div className="text-lg font-medium">
-                          {match.homeTeam.name} vs {match.awayTeam.name}
+                    <div
+                      key={match.id}
+                      className="border rounded-lg p-4 sm:p-5"
+                    >
+                      {/* Header */}
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-3 gap-2">
+                        <div className="text-center sm:text-left">
+                          <div className="text-base sm:text-lg font-medium text-gray-900">
+                            {match.homeTeam.name} vs {match.awayTeam.name}
+                          </div>
                         </div>
-                        <Badge variant="outline">
-                          {new Date(match.matchDate).toLocaleString("es-AR", {
-                            day: "numeric",
-                            month: "short",
-                            hour: "2-digit",
-                            minute: "2-digit",
-                          })}
-                        </Badge>
+
+                        <div className="flex justify-center sm:justify-end">
+                          <span
+                            className="
+            inline-flex items-center px-2.5 py-0.5 
+            rounded-md text-[11px] sm:text-xs font-medium
+            text-gray-600 bg-gray-100 border border-gray-200
+            whitespace-nowrap
+          "
+                          >
+                            {new Date(match.matchDate).toLocaleString("es-AR", {
+                              day: "numeric",
+                              month: "short",
+                              hour: "2-digit",
+                              minute: "2-digit",
+                            })}
+                          </span>
+                        </div>
                       </div>
 
-                      <div className="grid grid-cols-3 gap-4 items-center">
+                      {/* Inputs */}
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 items-center text-center">
+                        {/* Local */}
                         <div>
-                          <Label htmlFor={`${match.id}-home`}>
+                          <Label
+                            htmlFor={`${match.id}-home`}
+                            className="block text-xs sm:text-sm text-gray-700 mb-1 truncate"
+                          >
                             {match.homeTeam.name}
                           </Label>
                           <Input
@@ -212,19 +227,24 @@ export default function PredictionPage() {
                               handlePredictionChange(
                                 match.id,
                                 "home_team",
-                                e.target.value
+                                e.target.value,
                               )
                             }
-                            className="text-center text-lg font-bold"
+                            className="text-center text-lg sm:text-xl font-bold"
                           />
                         </div>
 
-                        <div className="text-center text-2xl font-bold text-gray-400">
+                        {/* Separador */}
+                        <div className="hidden sm:block text-2xl font-bold text-gray-400">
                           -
                         </div>
 
+                        {/* Visitante */}
                         <div>
-                          <Label htmlFor={`${match.id}-away`}>
+                          <Label
+                            htmlFor={`${match.id}-away`}
+                            className="block text-xs sm:text-sm text-gray-700 mb-1 truncate"
+                          >
                             {match.awayTeam.name}
                           </Label>
                           <Input
@@ -238,10 +258,10 @@ export default function PredictionPage() {
                               handlePredictionChange(
                                 match.id,
                                 "away_team",
-                                e.target.value
+                                e.target.value,
                               )
                             }
-                            className="text-center text-lg font-bold"
+                            className="text-center text-lg sm:text-xl font-bold"
                           />
                         </div>
                       </div>
@@ -252,14 +272,20 @@ export default function PredictionPage() {
             </div>
 
             {/* === Confirmar predicción === */}
-            <div>
-              <Card>
+            <div className="lg:col-span-1">
+              <Card className="sticky top-4">
                 <CardHeader>
-                  <CardTitle>Confirmar Predicción</CardTitle>
+                  <CardTitle className="text-lg sm:text-xl">
+                    Confirmar Predicción
+                  </CardTitle>
                 </CardHeader>
+
                 <CardContent className="space-y-6">
+                  {/* Métodos de pago */}
                   <div className="space-y-4">
-                    <h4 className="font-medium">Método de Pago</h4>
+                    <h4 className="font-medium text-sm sm:text-base">
+                      Método de Pago
+                    </h4>
 
                     <RadioGroup
                       value={paymentMethod}
@@ -271,11 +297,11 @@ export default function PredictionPage() {
                         <RadioGroupItem value="ticket" id="ticket" />
                         <Label
                           htmlFor="ticket"
-                          className="flex items-center gap-2 cursor-pointer flex-1"
+                          className="flex items-center gap-2 cursor-pointer flex-1 text-sm sm:text-base"
                         >
                           <Ticket className="h-4 w-4 text-green-600" />
                           <span>Usar Ticket</span>
-                          <Badge variant="outline" className="ml-auto">
+                          <Badge variant="outline" className="ml-auto text-xs">
                             5 disponibles
                           </Badge>
                         </Label>
@@ -288,7 +314,7 @@ export default function PredictionPage() {
                         />
                         <Label
                           htmlFor="mercado_pago"
-                          className="flex items-center gap-2 cursor-pointer flex-1"
+                          className="flex items-center gap-2 cursor-pointer flex-1 text-sm sm:text-base"
                         >
                           <CreditCard className="h-4 w-4 text-blue-600" />
                           <span>Pagar con Mercado Pago</span>
@@ -297,6 +323,7 @@ export default function PredictionPage() {
                     </RadioGroup>
                   </div>
 
+                  {/* Botón principal */}
                   <Button
                     className="w-full"
                     size="lg"
@@ -321,6 +348,7 @@ export default function PredictionPage() {
                     )}
                   </Button>
 
+                  {/* Warnings */}
                   {!canSubmit && (
                     <div className="flex items-center gap-2 text-amber-600 text-sm">
                       <AlertCircle className="h-4 w-4" />
@@ -331,8 +359,7 @@ export default function PredictionPage() {
                   )}
 
                   <div className="text-xs text-gray-500 text-center">
-                    Las predicciones se cierran automáticamente 30 minutos antes
-                    del primer partido
+                    Las predicciones se cierran 30 min antes del primer partido
                   </div>
                 </CardContent>
               </Card>

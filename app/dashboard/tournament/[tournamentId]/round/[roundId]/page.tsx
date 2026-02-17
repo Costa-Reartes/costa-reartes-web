@@ -103,7 +103,7 @@ export default function FechaDetailPage() {
       m.homeScore !== null &&
       m.homeScore !== undefined &&
       m.awayScore !== null &&
-      m.awayScore !== undefined
+      m.awayScore !== undefined,
   );
 
   const canCloseRound =
@@ -115,61 +115,69 @@ export default function FechaDetailPage() {
         <AuthenticatedHeader />
 
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          <div className="mb-6">
+          {/* Back button */}
+          <div className="mb-4">
             <Link href={`/dashboard/tournament/${tournamentId}`}>
-              <Button variant="ghost" size="sm">
-                <ArrowLeft className="h-4 w-4 mr-2" />
+              <Button
+                variant="ghost"
+                size="sm"
+                className="flex items-center gap-2"
+              >
+                <ArrowLeft className="h-4 w-4" />
                 Volver
               </Button>
             </Link>
           </div>
 
-          <div className="flex justify-between items-start mb-6">
-            <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+          {/* Header info */}
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            {/* Left side: title + status */}
+            <div className="flex flex-col">
+              <h1 className="text-2xl sm:text-3xl font-bold text-gray-900 mb-1 sm:mb-2">
                 {roundData.name}
               </h1>
-              <div className="flex items-center gap-3">
+
+              <div className="flex flex-wrap items-center gap-2 sm:gap-3">
                 <Badge
-                  className={
+                  className={`text-xs sm:text-sm px-2 py-0.5 ${
                     roundData.status === RoundStatus.PREDICTION_OPEN
                       ? "bg-green-600 text-white"
                       : roundData.status === RoundStatus.IN_PROGRESS
-                      ? "border border-blue-600 text-blue-700"
-                      : roundData.status === RoundStatus.PREDICTION_CLOSED
-                      ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
-                      : roundData.status === RoundStatus.CLOSED
-                      ? "bg-red-600 text-white"
-                      : "bg-gray-200 text-gray-700"
-                  }
+                        ? "border border-blue-600 text-blue-700"
+                        : roundData.status === RoundStatus.PREDICTION_CLOSED
+                          ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
+                          : roundData.status === RoundStatus.CLOSED
+                            ? "bg-red-600 text-white"
+                            : "bg-gray-200 text-gray-700"
+                  }`}
                 >
                   {roundData.status === RoundStatus.PREDICTION_OPEN
                     ? "Abierta para Predicciones"
                     : roundData.status === RoundStatus.PREDICTION_CLOSED
-                    ? "Predicciones Cerradas"
-                    : roundData.status === RoundStatus.IN_PROGRESS
-                    ? "Partidos en Curso"
-                    : roundData.status === RoundStatus.COMPLETED
-                    ? "Finalizada"
-                    : roundData.status === RoundStatus.CLOSED
-                    ? "Cerrada"
-                    : "Programada"}
+                      ? "Predicciones Cerradas"
+                      : roundData.status === RoundStatus.IN_PROGRESS
+                        ? "Partidos en Curso"
+                        : roundData.status === RoundStatus.COMPLETED
+                          ? "Finalizada"
+                          : roundData.status === RoundStatus.CLOSED
+                            ? "Cerrada"
+                            : "Programada"}
                 </Badge>
 
-                <span className="text-sm text-gray-600">
+                <span className="text-sm text-gray-600 whitespace-nowrap">
                   {roundData.matches.length} partidos
                 </span>
               </div>
             </div>
 
-            {/* Botones */}
-            <div className="flex gap-2">
+            {/* Right side: action button */}
+            <div className="w-full sm:w-auto">
               <Button
-                className="flex items-center space-x-2"
+                className="w-full sm:w-auto flex items-center justify-center gap-2"
                 disabled={roundData.status !== RoundStatus.PREDICTION_OPEN}
                 onClick={() =>
                   router.push(
-                    `/dashboard/tournament/${tournamentId}/round/${roundData.id}/prediction`
+                    `/dashboard/tournament/${tournamentId}/round/${roundData.id}/prediction`,
                   )
                 }
               >
@@ -204,13 +212,13 @@ export default function FechaDetailPage() {
                   const displayHome = hasScores
                     ? match.homeScore
                     : hasStarted
-                    ? 0
-                    : null;
+                      ? 0
+                      : null;
                   const displayAway = hasScores
                     ? match.awayScore
                     : hasStarted
-                    ? 0
-                    : null;
+                      ? 0
+                      : null;
 
                   let matchLabel = "";
                   if (!hasStarted) matchLabel = "Programado";
@@ -220,12 +228,95 @@ export default function FechaDetailPage() {
                   return (
                     <div
                       key={match.id}
-                      className={`flex flex-col sm:flex-row items-center justify-between rounded-xl border p-4 hover:shadow-sm transition-all bg-white ${
+                      className={`rounded-xl border p-4 hover:shadow-sm transition-all bg-white ${
                         isFinished ? "opacity-90" : ""
                       }`}
                     >
-                      {/* Equipos */}
-                      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 flex-1">
+                      {/* --- MOBILE LAYOUT --- */}
+                      <div className="flex flex-col items-center text-center gap-2 sm:hidden">
+                        {/* Línea de equipos con “vs” */}
+                        <div className="flex items-center justify-center gap-2 flex-wrap">
+                          <div className="flex items-center gap-1">
+                            <img
+                              src={match.homeTeam.logoUrl || "/placeholder.svg"}
+                              alt={match.homeTeam.name}
+                              className="w-7 h-7 rounded-md"
+                            />
+                            <span className="font-medium text-gray-900 text-sm">
+                              {match.homeTeam.name}
+                            </span>
+                          </div>
+
+                          <span className="text-gray-500 text-sm font-medium">
+                            vs
+                          </span>
+
+                          <div className="flex items-center gap-1">
+                            <span className="font-medium text-gray-900 text-sm">
+                              {match.awayTeam.name}
+                            </span>
+                            <img
+                              src={match.awayTeam.logoUrl || "/placeholder.svg"}
+                              alt={match.awayTeam.name}
+                              className="w-7 h-7 rounded-md"
+                            />
+                          </div>
+                        </div>
+
+                        {/* Resultado */}
+                        {displayHome !== null && displayAway !== null && (
+                          <div className="flex items-center justify-center gap-3 mt-1 px-3 py-1.5 bg-gray-50 rounded-lg">
+                            <span className="text-lg font-bold">
+                              {displayHome}
+                            </span>
+                            <span className="text-gray-400 font-medium">-</span>
+                            <span className="text-lg font-bold">
+                              {displayAway}
+                            </span>
+                          </div>
+                        )}
+
+                        {/* Estado y fecha */}
+                        <div className="flex flex-col items-center mt-1 text-xs">
+                          {matchLabel === "Programado" ? (
+                            <>
+                              <span className="text-gray-500 font-medium">
+                                Programado
+                              </span>
+                              <span className="text-[11px] text-gray-400">
+                                {matchDate.toLocaleDateString("es-AR", {
+                                  day: "numeric",
+                                  month: "short",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            </>
+                          ) : matchLabel === "En curso" ? (
+                            <span className="text-blue-600 flex items-center gap-1 animate-pulse font-medium">
+                              <span className="inline-block w-2 h-2 bg-blue-600 rounded-full"></span>
+                              En curso
+                            </span>
+                          ) : (
+                            <>
+                              <span className="text-gray-600 font-medium">
+                                Finalizado
+                              </span>
+                              <span className="text-[11px] text-gray-400">
+                                {matchDate.toLocaleDateString("es-AR", {
+                                  day: "numeric",
+                                  month: "short",
+                                  hour: "2-digit",
+                                  minute: "2-digit",
+                                })}
+                              </span>
+                            </>
+                          )}
+                        </div>
+                      </div>
+
+                      {/* --- DESKTOP LAYOUT --- */}
+                      <div className="hidden sm:flex flex-row items-center justify-between flex-1">
                         {/* Local */}
                         <div className="flex items-center gap-2 sm:justify-end flex-1">
                           <span className="hidden sm:inline font-medium text-right">
@@ -263,7 +354,6 @@ export default function FechaDetailPage() {
                             )}
                           </div>
 
-                          {/* Estado del partido */}
                           <div className="flex flex-col mt-1 items-center">
                             {matchLabel === "Programado" ? (
                               <>

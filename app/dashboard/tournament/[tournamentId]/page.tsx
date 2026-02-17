@@ -11,22 +11,11 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
-import {
-  Plus,
   Users,
   DollarSign,
   Target,
-  Edit,
   Clock,
   Loader2,
   ArrowLeft,
@@ -35,10 +24,8 @@ import {
 } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
-import { useParams, useRouter } from "next/navigation";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
-import { Input } from "@/components/ui/input";
-import { BuyTicketsModal } from "@/components/tickets/buy-tickets-modal";
 import {
   Collapsible,
   CollapsibleContent,
@@ -115,12 +102,10 @@ interface TeamStanding {
   points: number;
 }
 
-interface UserLeaderboardEntry {
-  fullName: string;
-  emailAddress: string;
-  totalPredictions: number;
-  totalWins: number;
-  predictionAccuracy: string;
+enum PredictionPaymentStatus {
+  PENDING = "PENDING",
+  PAID = "PAID",
+  CANCELLED = "CANCELLED",
 }
 
 interface TournamentReportSummary {
@@ -142,11 +127,6 @@ interface TournamentRoundReport {
   winners: number;
 }
 
-interface TournamentReport {
-  summary: TournamentReportSummary;
-  rounds: TournamentRoundReport[];
-}
-
 interface TournamentInfo {
   id: string;
   tournamentName: string;
@@ -163,7 +143,7 @@ interface MatchPredictionResult {
 interface UserPrediction {
   id: string;
   predictionNumber: number;
-  status: "pending" | "paid" | "cancelled" | "completed";
+  status: PredictionPaymentStatus;
   ranking: number;
   points: number | null;
   correctPredictions: number;
@@ -183,13 +163,9 @@ export default function TournamentDashboard() {
   const params = useParams();
   const tournamentId = params.tournamentId as string;
 
-  const [openRounds, setOpenRounds] = useState<{ [key: string]: boolean }>({
-    "Fecha 15": true,
-  });
+  const [openRounds, setOpenRounds] = useState<{ [key: string]: boolean }>({});
 
   const [isLoadingPage, setIsLoadingPage] = useState(true);
-  const [isEditTeamModalOpen, setIsEditTeamModalOpen] = useState(false);
-
   const [isLoadingStats, setIsLoadingStats] = useState(false);
   const [isLoadingRounds, setIsLoadingRounds] = useState(false);
   const [isLoadingTeams, setIsLoadingTeams] = useState(false);
@@ -197,7 +173,7 @@ export default function TournamentDashboard() {
     useState(false);
 
   const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(
-    null
+    null,
   );
   const [statsData, setStatsData] = useState<TournamentStats>();
   const [roundsData, setRoundsData] = useState<Round[]>([]);
@@ -205,9 +181,24 @@ export default function TournamentDashboard() {
   const [userPredictionsData, setUserPredictionsData] = useState<
     UserPredictions[]
   >([]);
-  const [usersData, setUsersData] = useState<UserLeaderboardEntry[]>([]);
 
-  const [activeTab, setActiveTab] = useState("fechas");
+  const searchParams = useSearchParams();
+  const router = useRouter();
+
+  const validTabs = ["fechas", "predicciones", "equipos"];
+  const tabParam = searchParams.get("tab");
+
+  const initialTab = validTabs.includes(tabParam || "") ? tabParam! : "fechas";
+  const [activeTab, setActiveTab] = useState(initialTab);
+
+  useEffect(() => {
+    const param = searchParams.get("tab");
+    if (param && validTabs.includes(param) && param !== activeTab) {
+      setActiveTab(param);
+    } else if (param && !validTabs.includes(param)) {
+      setActiveTab("fechas");
+    }
+  }, [searchParams, activeTab]);
 
   const fetchTournamentInfo = async () => {
     const data = await api.get<{
@@ -227,7 +218,7 @@ export default function TournamentDashboard() {
     setIsLoadingStats(true);
 
     const stats = await api.get<TournamentStats>(
-      `/tournament/${tournamentId}/stats`
+      `/tournament/${tournamentId}/stats`,
     );
 
     setStatsData(stats);
@@ -249,7 +240,7 @@ export default function TournamentDashboard() {
 
     setIsLoadingTeams(true);
     const teams = await api.get<TeamStanding[]>(
-      `/team/tournament/${tournamentId}/standings`
+      `/team/tournament/${tournamentId}/standings`,
     );
 
     setTeamsData(teams);
@@ -261,7 +252,7 @@ export default function TournamentDashboard() {
 
     setIsLoadingUserPredictions(true);
     const userPredictions = await api.get<UserPredictions[]>(
-      `/tournament/${tournamentId}/user-predictions`
+      `/tournament/${tournamentId}/user-predictions`,
     );
 
     setUserPredictionsData(userPredictions);
@@ -321,31 +312,6 @@ export default function TournamentDashboard() {
         <AuthenticatedHeader />
 
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* <div className="mb-8">
-            <div className="flex justify-between items-start">
-              <div className="flex-1">
-                <h1 className="text-3xl font-bold text-gray-900 mb-2">
-                  {tournamentInfo?.tournamentName}
-                </h1>
-                <p className="text-gray-600 mb-6">
-                  {tournamentInfo?.leagueName}
-                </p>
-
-                <div className="flex items-center space-x-4">
-                  <BuyTicketsModal tournament={selectedTournament}>
-                    <Button className="flex items-center space-x-2">
-                      <Ticket className="h-4 w-4" />
-                      <span>Comprar Tickets</span>
-                      <Badge variant="secondary" className="ml-2">
-                        {selectedTournament.tickets_available} Disponibles
-                      </Badge>
-                    </Button>
-                  </BuyTicketsModal>
-                </div>
-              </div>
-            </div>
-          </div> */}
-
           <div className="mb-8">
             <Link href="/dashboard">
               <Button variant="ghost" size="sm" className="mb-4">
@@ -363,73 +329,157 @@ export default function TournamentDashboard() {
             </div>
           </div>
 
-          <div className="grid md:grid-cols-4 gap-6 mb-8">
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Participantes Totales
-                </CardTitle>
-                <Users className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  {statsData?.totalParticipants}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  +{statsData?.weeklyGrowth} esta semana
-                </p>
-              </CardContent>
-            </Card>
+          {/* Stats Section */}
+          <div className="mb-8">
+            {/* Desktop View */}
+            <div className="hidden md:grid md:grid-cols-4 gap-6">
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Participantes Totales
+                  </CardTitle>
+                  <Users className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    {statsData?.totalParticipants}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    +{statsData?.weeklyGrowth} esta semana
+                  </p>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Recaudación Mensual
-                </CardTitle>
-                <DollarSign className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  ${statsData?.monthlyRevenue.toLocaleString()}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  +{statsData?.revenueGrowth}% vs mes anterior
-                </p>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Recaudación Mensual
+                  </CardTitle>
+                  <DollarSign className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    ${statsData?.monthlyRevenue.toLocaleString()}
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    +{statsData?.revenueGrowth}% vs mes anterior
+                  </p>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Costo por Predicción
-                </CardTitle>
-                <Target className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold">
-                  ${statsData?.predictionCost}
-                </div>
-                <p className="text-xs text-muted-foreground">por fecha</p>
-              </CardContent>
-            </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Costo por Predicción
+                  </CardTitle>
+                  <Target className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <CardContent>
+                  <div className="text-2xl font-bold">
+                    ${statsData?.predictionCost}
+                  </div>
+                  <p className="text-xs text-muted-foreground">por fecha</p>
+                </CardContent>
+              </Card>
 
-            <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">
-                  Próximo Cierre
-                </CardTitle>
-                <Clock className="h-4 w-4 text-muted-foreground" />
-              </CardHeader>
-              <NextCloseTimeCard
-                nextCloseTime={statsData?.nextCloseTime}
-                nextCloseRoundName={statsData?.nextCloseRoundName}
-              />
-            </Card>
+              <Card>
+                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                  <CardTitle className="text-sm font-medium">
+                    Próximo Cierre
+                  </CardTitle>
+                  <Clock className="h-4 w-4 text-muted-foreground" />
+                </CardHeader>
+                <NextCloseTimeCard
+                  nextCloseTime={statsData?.nextCloseTime}
+                  nextCloseRoundName={statsData?.nextCloseRoundName}
+                />
+              </Card>
+            </div>
+
+            {/* Mobile View - Collapsible */}
+            <div className="md:hidden">
+              <details className="bg-white border rounded-lg shadow-sm">
+                <summary className="flex justify-between items-center px-4 py-3 cursor-pointer">
+                  <span className="font-semibold text-gray-900">
+                    Ver estadísticas
+                  </span>
+                  <ChevronDown className="h-5 w-5 text-gray-500 transition-transform group-open:rotate-180" />
+                </summary>
+                <div className="p-4 space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <Card className="p-3">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium flex items-center gap-1">
+                          <Users className="h-4 w-4 text-gray-500" />{" "}
+                          Participantes
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-lg font-semibold">
+                          {statsData?.totalParticipants}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="p-3">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium flex items-center gap-1">
+                          <DollarSign className="h-4 w-4 text-gray-500" />{" "}
+                          Recaudación
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-lg font-semibold">
+                          ${statsData?.monthlyRevenue.toLocaleString()}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="p-3">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium flex items-center gap-1">
+                          <Target className="h-4 w-4 text-gray-500" /> Costo
+                        </CardTitle>
+                      </CardHeader>
+                      <CardContent>
+                        <div className="text-lg font-semibold">
+                          ${statsData?.predictionCost}
+                        </div>
+                      </CardContent>
+                    </Card>
+
+                    <Card className="p-3">
+                      <CardHeader className="pb-2">
+                        <CardTitle className="text-sm font-medium flex items-center gap-1">
+                          <Clock className="h-4 w-4 text-gray-500" /> Cierre
+                        </CardTitle>
+                      </CardHeader>
+                      <NextCloseTimeCard
+                        nextCloseTime={statsData?.nextCloseTime}
+                        nextCloseRoundName={statsData?.nextCloseRoundName}
+                      />
+                    </Card>
+                  </div>
+                </div>
+              </details>
+            </div>
           </div>
 
           <Tabs
             value={activeTab}
-            onValueChange={setActiveTab}
+            onValueChange={(value) => {
+              setActiveTab(value);
+
+              const params = new URLSearchParams(window.location.search);
+
+              if (value === "fechas") {
+                params.delete("tab");
+              } else {
+                params.set("tab", value);
+              }
+
+              router.replace(`?${params.toString()}`, { scroll: false });
+            }}
             className="space-y-6"
           >
             <TabsList className="grid w-full grid-cols-3">
@@ -459,154 +509,126 @@ export default function TournamentDashboard() {
                           round.status === RoundStatus.IN_PROGRESS
                             ? "border-blue-200 bg-blue-50 hover:bg-blue-100"
                             : round.status === RoundStatus.PREDICTION_OPEN
-                            ? "border-green-200 bg-green-50 hover:bg-green-100"
-                            : round.status === RoundStatus.PREDICTION_CLOSED
-                            ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
-                            : round.status === RoundStatus.COMPLETED
-                            ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
-                            : round.status === RoundStatus.CLOSED
-                            ? "border-red-200 bg-red-50 hover:bg-red-100"
-                            : "hover:bg-gray-50"
+                              ? "border-green-200 bg-green-50 hover:bg-green-100"
+                              : round.status === RoundStatus.PREDICTION_CLOSED
+                                ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
+                                : round.status === RoundStatus.COMPLETED
+                                  ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                                  : round.status === RoundStatus.CLOSED
+                                    ? "border-red-200 bg-red-50 hover:bg-red-100"
+                                    : "hover:bg-gray-50"
                         }`}
                       >
-                        <CardHeader>
-                          <div className="flex justify-between items-center">
-                            <div>
-                              <CardTitle className="text-lg font-semibold text-gray-900">
+                        <CardHeader className="pb-2 sm:pb-4">
+                          <div className="flex flex-col gap-1 sm:gap-2">
+                            {/* Primera fila: título + badge */}
+                            <div className="flex flex-wrap items-center justify-between gap-2">
+                              <CardTitle className="text-base sm:text-lg font-semibold text-gray-900 leading-tight">
                                 {round.name}
                               </CardTitle>
-                              <CardDescription className="text-gray-600">
-                                {round.matches.length} partidos •{" "}
-                                {round.status === RoundStatus.UPCOMING &&
-                                round.predictionStartAt
-                                  ? `Predicciones abren: ${new Date(
-                                      round.predictionStartAt
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })}`
+
+                              <Badge
+                                variant={
+                                  round.status === RoundStatus.IN_PROGRESS ||
+                                  round.status === RoundStatus.PREDICTION_OPEN
+                                    ? "default"
+                                    : "outline"
+                                }
+                                className={`text-xs sm:text-sm ${
+                                  round.status === RoundStatus.IN_PROGRESS
+                                    ? "bg-blue-600 text-white"
+                                    : round.status ===
+                                        RoundStatus.PREDICTION_OPEN
+                                      ? "bg-green-600 text-white"
+                                      : round.status ===
+                                          RoundStatus.PREDICTION_CLOSED
+                                        ? "border-amber-500 text-amber-700"
+                                        : round.status === RoundStatus.CLOSED
+                                          ? "bg-red-600 text-white"
+                                          : "border-gray-300 text-gray-700"
+                                }`}
+                              >
+                                {round.status === RoundStatus.IN_PROGRESS
+                                  ? "En Curso"
                                   : round.status === RoundStatus.PREDICTION_OPEN
-                                  ? `Cierre de predicciones: ${new Date(
-                                      round.predictionCloseAt
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })}`
-                                  : round.status ===
-                                    RoundStatus.PREDICTION_CLOSED
-                                  ? `Predicciones cerradas: ${new Date(
-                                      round.predictionCloseAt
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })}`
-                                  : round.status === RoundStatus.IN_PROGRESS &&
-                                    round.firstMatchAt
-                                  ? `En curso: ${new Date(
-                                      round.firstMatchAt
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })} - ${new Date(
-                                      round.lastMatchAt!
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })}`
-                                  : round.status === RoundStatus.COMPLETED &&
-                                    round.lastMatchAt
-                                  ? `Finalizada: ${new Date(
-                                      round.lastMatchAt
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                    })}`
-                                  : round.status === RoundStatus.CLOSED &&
-                                    round.lastMatchAt
-                                  ? `Cerrada el: ${new Date(
-                                      round.lastMatchAt
-                                    ).toLocaleDateString("es-AR", {
-                                      day: "numeric",
-                                      month: "long",
-                                      year: "numeric",
-                                      hour: "2-digit",
-                                      minute: "2-digit",
-                                    })}`
-                                  : ""}
-                              </CardDescription>
+                                    ? "Abierto"
+                                    : round.status ===
+                                        RoundStatus.PREDICTION_CLOSED
+                                      ? "Cerrado"
+                                      : round.status === RoundStatus.UPCOMING
+                                        ? "Programado"
+                                        : round.status === RoundStatus.CLOSED
+                                          ? "Cerrado"
+                                          : "Finalizado"}
+                              </Badge>
                             </div>
 
-                            <Badge
-                              variant={
-                                round.status === RoundStatus.IN_PROGRESS
-                                  ? "default"
-                                  : round.status === RoundStatus.PREDICTION_OPEN
-                                  ? "default"
-                                  : round.status ===
-                                      RoundStatus.PREDICTION_CLOSED ||
-                                    round.status === RoundStatus.UPCOMING
-                                  ? "outline"
-                                  : "secondary"
-                              }
-                              className={
-                                round.status === RoundStatus.IN_PROGRESS
-                                  ? "bg-blue-600 text-white"
-                                  : round.status === RoundStatus.PREDICTION_OPEN
-                                  ? "bg-green-600 text-white"
-                                  : round.status ===
-                                    RoundStatus.PREDICTION_CLOSED
-                                  ? "border-amber-500 text-amber-700"
-                                  : round.status === RoundStatus.CLOSED
-                                  ? "bg-red-600 text-white"
-                                  : ""
-                              }
-                            >
-                              {round.status === RoundStatus.IN_PROGRESS
-                                ? "En Curso"
+                            {/* Segunda fila: descripción */}
+                            <CardDescription className="text-xs sm:text-sm text-gray-600 leading-snug">
+                              {round.matches.length} partidos •{" "}
+                              {round.status === RoundStatus.UPCOMING &&
+                              round.predictionStartAt
+                                ? `Abre: ${new Date(
+                                    round.predictionStartAt,
+                                  ).toLocaleDateString("es-AR", {
+                                    day: "numeric",
+                                    month: "short",
+                                    hour: "2-digit",
+                                    minute: "2-digit",
+                                  })}`
                                 : round.status === RoundStatus.PREDICTION_OPEN
-                                ? "Predicciones Abiertas"
-                                : round.status === RoundStatus.PREDICTION_CLOSED
-                                ? "Predicciones Cerradas"
-                                : round.status === RoundStatus.UPCOMING
-                                ? "Programada"
-                                : round.status === RoundStatus.CLOSED
-                                ? "Cerrada"
-                                : "Finalizada"}
-                            </Badge>
+                                  ? `Cierra: ${new Date(
+                                      round.predictionCloseAt,
+                                    ).toLocaleDateString("es-AR", {
+                                      day: "numeric",
+                                      month: "short",
+                                      hour: "2-digit",
+                                      minute: "2-digit",
+                                    })}`
+                                  : round.status ===
+                                      RoundStatus.PREDICTION_CLOSED
+                                    ? `Cerrado: ${new Date(
+                                        round.predictionCloseAt,
+                                      ).toLocaleDateString("es-AR", {
+                                        day: "numeric",
+                                        month: "short",
+                                        hour: "2-digit",
+                                        minute: "2-digit",
+                                      })}`
+                                    : round.status === RoundStatus.COMPLETED &&
+                                        round.lastMatchAt
+                                      ? `Finalizada: ${new Date(
+                                          round.lastMatchAt,
+                                        ).toLocaleDateString("es-AR", {
+                                          day: "numeric",
+                                          month: "short",
+                                        })}`
+                                      : round.status === RoundStatus.CLOSED &&
+                                          round.lastMatchAt
+                                        ? `Cerrada el: ${new Date(
+                                            round.lastMatchAt,
+                                          ).toLocaleDateString("es-AR", {
+                                            day: "numeric",
+                                            month: "short",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                          })}`
+                                        : ""}
+                            </CardDescription>
                           </div>
                         </CardHeader>
 
-                        <CardContent>
-                          <div className="text-sm text-gray-600">
-                            {round.status === RoundStatus.PREDICTION_OPEN ||
-                            round.status === RoundStatus.PREDICTION_CLOSED ||
-                            round.status === RoundStatus.IN_PROGRESS
-                              ? `${
-                                  round.predictions
-                                } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
-                              : round.status === RoundStatus.UPCOMING
-                              ? `${round.predictions} predicciones • Se abre automáticamente`
-                              : `${
-                                  round.predictions
-                                } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
-                                  round.winners
-                                } ganadores`}
+                        <CardContent className="pt-1 sm:pt-2">
+                          <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center text-xs sm:text-sm text-gray-700 gap-1 sm:gap-0">
+                            <span>
+                              {round.predictions} predicciones{" "}
+                              {round.status === RoundStatus.UPCOMING
+                                ? "• Se abrirá automáticamente"
+                                : round.status === RoundStatus.IN_PROGRESS ||
+                                    round.status === RoundStatus.PREDICTION_OPEN
+                                  ? `• Recaudado: $${round.revenue?.toLocaleString()}`
+                                  : `• Distribuido: $${round.distributed?.toLocaleString()} • ${round.winners} ganadores`}
+                            </span>
                           </div>
                         </CardContent>
                       </Card>
@@ -619,132 +641,207 @@ export default function TournamentDashboard() {
             <TabsContent value="predicciones" className="space-y-6">
               <div className="space-y-4">
                 {isLoadingUserPredictions ? (
-                  <div className="flex items-center justify-center py-8">
-                    <div className="flex items-center gap-2 text-gray-600">
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                      Cargando tus predicciones...
-                    </div>
+                  <div className="flex items-center justify-center py-8 text-gray-600">
+                    <Loader2 className="h-5 w-5 animate-spin mr-2" />
+                    Cargando tus predicciones...
                   </div>
                 ) : userPredictionsData && userPredictionsData.length > 0 ? (
                   userPredictionsData.map((round, index) => (
-                    <Card key={index}>
+                    <Card key={index} className="overflow-hidden">
                       <Collapsible
                         open={openRounds[round.round] || false}
                         onOpenChange={() => toggleRound(round.round)}
                       >
+                        {/* ===== HEADER ===== */}
                         <CollapsibleTrigger asChild>
-                          <CardHeader className="cursor-pointer hover:bg-gray-50">
-                            <div className="flex items-center justify-between">
-                              <div className="flex items-center gap-2">
-                                <Clock className="h-5 w-5" />
-                                <CardTitle>{round.round}</CardTitle>
-                                <Badge variant="secondary" className="ml-2">
+                          <CardHeader className="cursor-pointer hover:bg-gray-50 transition-colors p-4 sm:p-5">
+                            <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                              {/* Left side: round info */}
+                              <div className="flex items-center gap-2 flex-wrap">
+                                <Clock className="h-4 w-4 text-gray-600 shrink-0" />
+                                <CardTitle className="text-base sm:text-lg font-semibold text-gray-900">
+                                  {round.round}
+                                </CardTitle>
+                                <Badge
+                                  variant="secondary"
+                                  className="text-xs sm:text-sm"
+                                >
                                   {round.predictions.length} predicción
                                   {round.predictions.length !== 1 ? "es" : ""}
                                 </Badge>
                                 {openRounds[round.round] ? (
-                                  <ChevronUp className="h-4 w-4" />
+                                  <ChevronUp className="h-4 w-4 text-gray-500 shrink-0" />
                                 ) : (
-                                  <ChevronDown className="h-4 w-4" />
+                                  <ChevronDown className="h-4 w-4 text-gray-500 shrink-0" />
                                 )}
                               </div>
-                              <div className="flex items-center gap-2">
+
+                              {/* Right side: time / points */}
+                              <div className="flex items-center gap-2 text-xs sm:text-sm">
                                 {round.status === "PREDICTION_OPEN" ? (
                                   <Badge
                                     variant="outline"
-                                    className="text-orange-600 border-orange-600"
+                                    className="text-orange-600 border-orange-600 whitespace-nowrap"
                                   >
                                     Cierra en{" "}
                                     {formatDistanceToNow(
                                       new Date(round.closesAt),
-                                      { locale: es }
+                                      {
+                                        locale: es,
+                                      },
                                     )}
                                   </Badge>
                                 ) : (
-                                  <>
-                                    <Badge
-                                      variant="outline"
-                                      className="text-green-600 border-green-600"
-                                    >
-                                      +
-                                      {round.predictions.reduce(
-                                        (sum, pred) => sum + (pred.points || 0),
-                                        0
-                                      )}{" "}
-                                      pts total
-                                    </Badge>
-                                  </>
+                                  <Badge
+                                    variant="outline"
+                                    className="text-green-600 border-green-600 whitespace-nowrap"
+                                  >
+                                    +
+                                    {round.predictions.reduce(
+                                      (sum, pred) => sum + (pred.points || 0),
+                                      0,
+                                    )}{" "}
+                                    pts total
+                                  </Badge>
                                 )}
                               </div>
                             </div>
                           </CardHeader>
                         </CollapsibleTrigger>
 
+                        {/* ===== CONTENT ===== */}
                         <CollapsibleContent>
-                          <CardContent>
-                            <div className="space-y-6">
-                              {round.predictions.map((prediction) => (
+                          <CardContent className="p-3 sm:p-5 space-y-4">
+                            {round.predictions.map((prediction) => {
+                              const isPaid =
+                                prediction.status ===
+                                PredictionPaymentStatus.PAID;
+                              const isPending =
+                                prediction.status ===
+                                PredictionPaymentStatus.PENDING;
+                              const isCancelled =
+                                prediction.status ===
+                                PredictionPaymentStatus.CANCELLED;
+
+                              return (
                                 <div
                                   key={prediction.id}
-                                  className="border rounded-lg p-4 bg-gray-50"
+                                  className={`border rounded-lg p-3 sm:p-4 space-y-3 transition-all ${
+                                    isCancelled
+                                      ? "bg-gray-100 border-gray-300 opacity-70"
+                                      : isPending
+                                        ? "bg-amber-50 border-amber-200"
+                                        : "bg-white border-gray-200"
+                                  }`}
                                 >
-                                  <div className="flex items-center justify-between mb-4">
-                                    <div className="flex items-center gap-2">
-                                      <h4 className="font-semibold">
-                                        Predicción #
-                                        {prediction.predictionNumber}
+                                  {/* Header */}
+                                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                    <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                                      <h4 className="font-semibold text-sm sm:text-base">
+                                        #{prediction.predictionNumber}
                                       </h4>
-                                      <div className="text-sm text-gray-600">
+
+                                      <div className="text-xs sm:text-sm text-gray-600">
                                         {prediction.correctPredictions}/
                                         {prediction.totalPredictions} correctas
                                         • {prediction.exactPredictions} exactas
                                       </div>
+
+                                      {/* Estado (solo pending o cancelada) */}
+                                      {isPending && (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-amber-700 border-amber-400 bg-amber-100 text-[11px] sm:text-xs"
+                                        >
+                                          Pendiente de pago
+                                        </Badge>
+                                      )}
+                                      {isCancelled && (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-gray-600 border-gray-400 bg-gray-200 text-[11px] sm:text-xs"
+                                        >
+                                          Cancelada
+                                        </Badge>
+                                      )}
                                     </div>
-                                    {prediction.points !== null && (
-                                      <Badge
-                                        variant="outline"
-                                        className="text-green-600 border-green-600"
-                                      >
-                                        +{prediction.points} pts
-                                      </Badge>
-                                    )}
+
+                                    {/* Puntos (solo si pagada o pendiente, no si cancelada) */}
+                                    {prediction.points !== null &&
+                                      !isCancelled && (
+                                        <Badge
+                                          variant="outline"
+                                          className="text-xs sm:text-sm text-green-600 border-green-600"
+                                        >
+                                          +{prediction.points} pts
+                                        </Badge>
+                                      )}
                                   </div>
 
-                                  <div className="space-y-3">
+                                  {/* Aviso en caso de no tener validez */}
+                                  {isCancelled && (
+                                    <p className="text-xs text-gray-500 italic">
+                                      Esta predicción fue cancelada y no tiene
+                                      validez.
+                                    </p>
+                                  )}
+                                  {isPending && (
+                                    <p className="text-xs text-amber-700 italic">
+                                      El pago aún no fue confirmado.
+                                    </p>
+                                  )}
+
+                                  {/* Matches list */}
+                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
                                     {prediction.matches.map(
                                       (match, matchIndex) => (
                                         <div
                                           key={matchIndex}
-                                          className="flex items-center justify-between p-3 border rounded-lg bg-white"
+                                          className={`p-2 sm:p-3 border rounded-lg flex justify-between items-start transition-all ${
+                                            isCancelled
+                                              ? "bg-gray-50 border-gray-200"
+                                              : isPending
+                                                ? "bg-amber-50 border-amber-100"
+                                                : "bg-gray-50 border-gray-200"
+                                          }`}
                                         >
-                                          <div>
-                                            <div className="font-medium">
+                                          <div className="space-y-0.5">
+                                            <div className="font-medium text-sm sm:text-base">
                                               {match.match}
                                             </div>
-                                            <div className="text-sm text-green-600">
+                                            <div
+                                              className={`text-xs sm:text-sm ${
+                                                isCancelled
+                                                  ? "text-gray-500 line-through"
+                                                  : "text-green-600"
+                                              }`}
+                                            >
                                               Tu predicción: {match.prediction}
                                             </div>
                                             {match.result && (
-                                              <div className="text-sm text-gray-600">
+                                              <div className="text-xs sm:text-sm text-gray-600">
                                                 Resultado: {match.result}
                                               </div>
                                             )}
                                           </div>
-                                          {match.points !== null && (
-                                            <Badge
-                                              variant="outline"
-                                              className="text-green-600 border-green-600"
-                                            >
-                                              +{match.points} pts
-                                            </Badge>
-                                          )}
+
+                                          {/* Mostrar puntos solo si predicción válida */}
+                                          {match.points !== null &&
+                                            !isCancelled && (
+                                              <Badge
+                                                variant="outline"
+                                                className="text-[10px] sm:text-xs whitespace-nowrap text-green-600 border-green-600"
+                                              >
+                                                +{match.points} pts
+                                              </Badge>
+                                            )}
                                         </div>
-                                      )
+                                      ),
                                     )}
                                   </div>
                                 </div>
-                              ))}
-                            </div>
+                              );
+                            })}
                           </CardContent>
                         </CollapsibleContent>
                       </Collapsible>
@@ -798,18 +895,19 @@ export default function TournamentDashboard() {
                               <td className="p-2 font-medium">
                                 {team.position}
                               </td>
-                              <td className="p-2">
-                                <div className="flex items-center gap-2">
+                              <td className="p-2 align-top">
+                                <div className="flex items-start gap-2 min-w-0 max-w-[160px] sm:max-w-none">
                                   <img
                                     src={team.teamLogoUrl || "/placeholder.svg"}
                                     alt={team.teamName}
-                                    className="w-6 h-6"
+                                    className="w-6 h-6 flex-shrink-0 mt-0.5"
                                   />
-                                  <span className="font-medium">
+                                  <span className="font-medium text-sm text-gray-900 leading-tight whitespace-normal break-words">
                                     {team.teamName}
                                   </span>
                                 </div>
                               </td>
+
                               <td className="text-center p-2">
                                 {team.matchesPlayed}
                               </td>
