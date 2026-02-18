@@ -49,7 +49,7 @@ export default function PredictionPage() {
   >({});
 
   const [paymentMethod, setPaymentMethod] = useState<"ticket" | "mercado_pago">(
-    "ticket",
+    "mercado_pago",
   );
   const [processing, setProcessing] = useState(false);
 
@@ -293,7 +293,7 @@ export default function PredictionPage() {
                         setPaymentMethod(value as "ticket" | "mercado_pago")
                       }
                     >
-                      <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50">
+                      {/* <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50">
                         <RadioGroupItem value="ticket" id="ticket" />
                         <Label
                           htmlFor="ticket"
@@ -305,7 +305,7 @@ export default function PredictionPage() {
                             5 disponibles
                           </Badge>
                         </Label>
-                      </div>
+                      </div> */}
 
                       <div className="flex items-center space-x-2 p-3 border rounded-lg hover:bg-gray-50">
                         <RadioGroupItem
