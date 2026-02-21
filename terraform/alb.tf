@@ -80,5 +80,8 @@ resource "aws_lb_listener" "web_https" {
     target_group_arn = aws_lb_target_group.web.arn
   }
 
-  depends_on = [aws_acm_certificate_validation.web_cert_validation]
+  depends_on = [
+    aws_acm_certificate_validation.web_cert_validation,
+    aws_lb_target_group.web
+  ]
 }

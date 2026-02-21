@@ -104,10 +104,10 @@ resource "aws_security_group" "web_sg" {
   description = "Allow traffic from ALB"
 
   ingress {
-    from_port       = 3000
-    to_port         = 3000
-    protocol        = "tcp"
-    security_groups = [aws_security_group.alb_sg.id]
+    from_port   = 3000
+    to_port     = 3000
+    protocol    = "tcp"
+    cidr_blocks = [data.terraform_remote_state.core.outputs.vpc_cidr_block]
   }
 
   egress {

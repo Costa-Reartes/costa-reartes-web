@@ -17,7 +17,3 @@ data "terraform_remote_state" "backend" {
   }
 }
 
-data "aws_route53_zone" "main" {
-  name         = "prode360.com"
-  private_zone = false
-}
