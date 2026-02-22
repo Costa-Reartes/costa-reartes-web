@@ -17,7 +17,7 @@ resource "aws_route53_record" "web_cert_validation" {
     }
   }
 
-  zone_id = aws_route53_zone.main.zone_id
+  zone_id = local.route53_hosted_zone_id
   name    = each.value.name
   type    = each.value.type
   records = [each.value.record]
