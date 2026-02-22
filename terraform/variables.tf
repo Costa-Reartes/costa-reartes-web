@@ -1,6 +1,7 @@
 locals {
-  service_name = "prode360-web"
-  aws_region   = "us-east-1"
+  service_name           = "prode360-web"
+  aws_region             = "us-east-1"
+  route53_hosted_zone_id = "Z097039020EF4K08BZYAP"
 }
 
 variable "environment_short_name" {

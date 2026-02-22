@@ -1,2 +1,2 @@
 environment_short_name = "devl"
-domain_name            = "prode360.devl.com"
+domain_name            = "devl.prode360.com"
