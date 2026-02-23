@@ -25,3 +25,8 @@ variable "domain_name" {
   description = "Full domain name for this environment (e.g., prode360.devl.com or prode360.com)"
   type        = string
 }
+
+variable "backend_url" {
+  description = "Base URL for the backend API (e.g., https://api.prode360.com)"
+  type        = string
+}

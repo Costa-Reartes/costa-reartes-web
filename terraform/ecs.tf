@@ -57,7 +57,7 @@ resource "aws_ecs_task_definition" "web" {
       environment = [
         {
           name  = "PRODE360_BACKEND_URL"
-          value = "http://${data.terraform_remote_state.backend.outputs.alb_dns_name}"
+          value = var.backend_url
         }
       ]
 
