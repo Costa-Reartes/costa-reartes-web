@@ -12,6 +12,8 @@ resource "aws_acm_certificate" "web_cert" {
 }
 
 resource "aws_route53_record" "web_cert_validation" {
+  depends_on = [aws_acm_certificate.web_cert]
+
   allow_overwrite = true
   name            = tolist(aws_acm_certificate.web_cert.domain_validation_options)[0].resource_record_name
   records         = [tolist(aws_acm_certificate.web_cert.domain_validation_options)[0].resource_record_value]

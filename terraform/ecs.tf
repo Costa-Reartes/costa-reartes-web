@@ -95,7 +95,11 @@ resource "aws_ecs_service" "web" {
     container_port   = 3000
   }
 
-  depends_on = [aws_lb_listener.web_http]
+  depends_on = [
+    aws_lb_listener.web_http,
+    aws_lb_listener.web_https,
+    aws_acm_certificate_validation.web_cert_validation
+  ]
 }
 
 resource "aws_security_group" "web_sg" {
