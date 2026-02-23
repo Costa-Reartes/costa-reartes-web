@@ -1,6 +1,7 @@
 locals {
-  service_name = "prode360-web"
-  aws_region   = "us-east-1"
+  service_name           = "prode360-web"
+  aws_region             = "us-east-1"
+  route53_hosted_zone_id = "Z05701677CWPL0JDKYZ"
 }
 
 variable "environment_short_name" {
@@ -23,10 +24,4 @@ variable "tags" {
 variable "domain_name" {
   description = "Full domain name for this environment (e.g., prode360.devl.com or prode360.com)"
   type        = string
-}
-
-variable "route53_hosted_zone_id" {
-  description = "Route53 Hosted Zone ID for the domain"
-  type        = string
-
 }
