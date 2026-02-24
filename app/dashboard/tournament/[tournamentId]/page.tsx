@@ -472,11 +472,7 @@ export default function TournamentDashboard() {
 
               const params = new URLSearchParams(window.location.search);
 
-              if (value === "fechas") {
-                params.delete("tab");
-              } else {
-                params.set("tab", value);
-              }
+              params.set("tab", value);
 
               router.replace(`?${params.toString()}`, { scroll: false });
             }}
@@ -512,11 +508,7 @@ export default function TournamentDashboard() {
                               ? "border-green-200 bg-green-50 hover:bg-green-100"
                               : round.status === RoundStatus.PREDICTION_CLOSED
                                 ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
-                                : round.status === RoundStatus.COMPLETED
-                                  ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
-                                  : round.status === RoundStatus.CLOSED
-                                    ? "border-red-200 bg-red-50 hover:bg-red-100"
-                                    : "hover:bg-gray-50"
+                                : "hover:bg-gray-50"
                         }`}
                       >
                         <CardHeader className="pb-2 sm:pb-4">
@@ -543,23 +535,21 @@ export default function TournamentDashboard() {
                                       : round.status ===
                                           RoundStatus.PREDICTION_CLOSED
                                         ? "border-amber-500 text-amber-700"
-                                        : round.status === RoundStatus.CLOSED
-                                          ? "bg-red-600 text-white"
-                                          : "border-gray-300 text-gray-700"
+                                        : "border-gray-300 text-gray-700"
                                 }`}
                               >
                                 {round.status === RoundStatus.IN_PROGRESS
                                   ? "En Curso"
                                   : round.status === RoundStatus.PREDICTION_OPEN
-                                    ? "Abierto"
+                                    ? "Predicciones Abiertas"
                                     : round.status ===
                                         RoundStatus.PREDICTION_CLOSED
-                                      ? "Cerrado"
+                                      ? "Predicciones Cerradas"
                                       : round.status === RoundStatus.UPCOMING
-                                        ? "Programado"
+                                        ? "Programada"
                                         : round.status === RoundStatus.CLOSED
-                                          ? "Cerrado"
-                                          : "Finalizado"}
+                                          ? "Cerrada"
+                                          : "Finalizada"}
                               </Badge>
                             </div>
 
@@ -698,7 +688,8 @@ export default function TournamentDashboard() {
                                   >
                                     +
                                     {round.predictions.reduce(
-                                      (sum, pred) => sum + (pred.points || 0),
+                                      (max, pred) =>
+                                        max > pred.points! ? max : pred.points!,
                                       0,
                                     )}{" "}
                                     pts total
@@ -724,122 +715,143 @@ export default function TournamentDashboard() {
                                 PredictionPaymentStatus.CANCELLED;
 
                               return (
-                                <div
+                                <Collapsible
                                   key={prediction.id}
-                                  className={`border rounded-lg p-3 sm:p-4 space-y-3 transition-all ${
-                                    isCancelled
-                                      ? "bg-gray-100 border-gray-300 opacity-70"
-                                      : isPending
-                                        ? "bg-amber-50 border-amber-200"
-                                        : "bg-white border-gray-200"
-                                  }`}
+                                  open={openRounds[prediction.id] || false}
+                                  onOpenChange={() =>
+                                    setOpenRounds((prev) => ({
+                                      ...prev,
+                                      [prediction.id]: !prev[prediction.id],
+                                    }))
+                                  }
                                 >
-                                  {/* Header */}
-                                  <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-                                    <div className="flex flex-wrap items-center gap-1 sm:gap-2">
-                                      <h4 className="font-semibold text-sm sm:text-base">
-                                        #{prediction.predictionNumber}
-                                      </h4>
+                                  <Card
+                                    className={`border rounded-lg p-3 sm:p-4 space-y-3 transition-all ${
+                                      isCancelled
+                                        ? "bg-gray-100 border-gray-300 opacity-70"
+                                        : isPending
+                                          ? "bg-amber-50 border-amber-200"
+                                          : "bg-white border-gray-200"
+                                    }`}
+                                  >
+                                    {/* ===== HEADER DE PREDICCIÓN ===== */}
+                                    <CollapsibleTrigger asChild>
+                                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 cursor-pointer">
+                                        <div className="flex flex-wrap items-center gap-1 sm:gap-2">
+                                          <h4 className="font-semibold text-sm sm:text-base">
+                                            #{prediction.predictionNumber}
+                                          </h4>
 
-                                      <div className="text-xs sm:text-sm text-gray-600">
-                                        {prediction.correctPredictions}/
-                                        {prediction.totalPredictions} correctas
-                                        • {prediction.exactPredictions} exactas
-                                      </div>
-
-                                      {/* Estado (solo pending o cancelada) */}
-                                      {isPending && (
-                                        <Badge
-                                          variant="outline"
-                                          className="text-amber-700 border-amber-400 bg-amber-100 text-[11px] sm:text-xs"
-                                        >
-                                          Pendiente de pago
-                                        </Badge>
-                                      )}
-                                      {isCancelled && (
-                                        <Badge
-                                          variant="outline"
-                                          className="text-gray-600 border-gray-400 bg-gray-200 text-[11px] sm:text-xs"
-                                        >
-                                          Cancelada
-                                        </Badge>
-                                      )}
-                                    </div>
-
-                                    {/* Puntos (solo si pagada o pendiente, no si cancelada) */}
-                                    {prediction.points !== null &&
-                                      !isCancelled && (
-                                        <Badge
-                                          variant="outline"
-                                          className="text-xs sm:text-sm text-green-600 border-green-600"
-                                        >
-                                          +{prediction.points} pts
-                                        </Badge>
-                                      )}
-                                  </div>
-
-                                  {/* Aviso en caso de no tener validez */}
-                                  {isCancelled && (
-                                    <p className="text-xs text-gray-500 italic">
-                                      Esta predicción fue cancelada y no tiene
-                                      validez.
-                                    </p>
-                                  )}
-                                  {isPending && (
-                                    <p className="text-xs text-amber-700 italic">
-                                      El pago aún no fue confirmado.
-                                    </p>
-                                  )}
-
-                                  {/* Matches list */}
-                                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3">
-                                    {prediction.matches.map(
-                                      (match, matchIndex) => (
-                                        <div
-                                          key={matchIndex}
-                                          className={`p-2 sm:p-3 border rounded-lg flex justify-between items-start transition-all ${
-                                            isCancelled
-                                              ? "bg-gray-50 border-gray-200"
-                                              : isPending
-                                                ? "bg-amber-50 border-amber-100"
-                                                : "bg-gray-50 border-gray-200"
-                                          }`}
-                                        >
-                                          <div className="space-y-0.5">
-                                            <div className="font-medium text-sm sm:text-base">
-                                              {match.match}
-                                            </div>
-                                            <div
-                                              className={`text-xs sm:text-sm ${
-                                                isCancelled
-                                                  ? "text-gray-500 line-through"
-                                                  : "text-green-600"
-                                              }`}
-                                            >
-                                              Tu predicción: {match.prediction}
-                                            </div>
-                                            {match.result && (
-                                              <div className="text-xs sm:text-sm text-gray-600">
-                                                Resultado: {match.result}
-                                              </div>
-                                            )}
+                                          <div className="text-xs sm:text-sm text-gray-600">
+                                            {prediction.correctPredictions}/
+                                            {prediction.totalPredictions}{" "}
+                                            correctas •{" "}
+                                            {prediction.exactPredictions}{" "}
+                                            exactas
                                           </div>
 
-                                          {/* Mostrar puntos solo si predicción válida */}
-                                          {match.points !== null &&
+                                          {isPending && (
+                                            <Badge
+                                              variant="outline"
+                                              className="text-amber-700 border-amber-400 bg-amber-100 text-[11px] sm:text-xs"
+                                            >
+                                              Pendiente de pago
+                                            </Badge>
+                                          )}
+                                          {isCancelled && (
+                                            <Badge
+                                              variant="outline"
+                                              className="text-gray-600 border-gray-400 bg-gray-200 text-[11px] sm:text-xs"
+                                            >
+                                              Cancelada
+                                            </Badge>
+                                          )}
+                                        </div>
+
+                                        <div className="flex items-center gap-2">
+                                          {prediction.points !== null &&
                                             !isCancelled && (
                                               <Badge
                                                 variant="outline"
-                                                className="text-[10px] sm:text-xs whitespace-nowrap text-green-600 border-green-600"
+                                                className="text-xs sm:text-sm text-green-600 border-green-600"
                                               >
-                                                +{match.points} pts
+                                                +{prediction.points} pts
                                               </Badge>
                                             )}
+                                          {openRounds[prediction.id] ? (
+                                            <ChevronUp className="h-4 w-4 text-gray-500" />
+                                          ) : (
+                                            <ChevronDown className="h-4 w-4 text-gray-500" />
+                                          )}
                                         </div>
-                                      ),
+                                      </div>
+                                    </CollapsibleTrigger>
+
+                                    {/* ===== MENSAJES DE ESTADO ===== */}
+                                    {isCancelled && (
+                                      <p className="text-xs text-gray-500 italic">
+                                        Esta predicción fue cancelada y no tiene
+                                        validez.
+                                      </p>
                                     )}
-                                  </div>
-                                </div>
+                                    {isPending && (
+                                      <p className="text-xs text-amber-700 italic">
+                                        El pago aún no fue confirmado.
+                                      </p>
+                                    )}
+
+                                    {/* ===== LISTA DE PARTIDOS (COLLAPSIBLE) ===== */}
+                                    <CollapsibleContent>
+                                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-3 mt-3">
+                                        {prediction.matches.map(
+                                          (match, matchIndex) => (
+                                            <div
+                                              key={matchIndex}
+                                              className={`p-2 sm:p-3 border rounded-lg flex justify-between items-start transition-all ${
+                                                isCancelled
+                                                  ? "bg-gray-50 border-gray-200"
+                                                  : isPending
+                                                    ? "bg-amber-50 border-amber-100"
+                                                    : "bg-gray-50 border-gray-200"
+                                              }`}
+                                            >
+                                              <div className="space-y-0.5">
+                                                <div className="font-medium text-sm sm:text-base">
+                                                  {match.match}
+                                                </div>
+                                                <div
+                                                  className={`text-xs sm:text-sm ${
+                                                    isCancelled
+                                                      ? "text-gray-500 line-through"
+                                                      : "text-green-600"
+                                                  }`}
+                                                >
+                                                  Tu predicción:{" "}
+                                                  {match.prediction}
+                                                </div>
+                                                {match.result && (
+                                                  <div className="text-xs sm:text-sm text-gray-600">
+                                                    Resultado: {match.result}
+                                                  </div>
+                                                )}
+                                              </div>
+
+                                              {match.points !== null &&
+                                                !isCancelled && (
+                                                  <Badge
+                                                    variant="outline"
+                                                    className="text-[10px] sm:text-xs whitespace-nowrap text-green-600 border-green-600"
+                                                  >
+                                                    +{match.points} pts
+                                                  </Badge>
+                                                )}
+                                            </div>
+                                          ),
+                                        )}
+                                      </div>
+                                    </CollapsibleContent>
+                                  </Card>
+                                </Collapsible>
                               );
                             })}
                           </CardContent>
