@@ -108,7 +108,7 @@ export function AuthHeader() {
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild>
-                  <Link href="/buscar-torneos" className="cursor-pointer">
+                  <Link href="/tournament/search" className="cursor-pointer">
                     <Search className="mr-2 h-4 w-4" />
                     <span>Buscar Torneos</span>
                   </Link>

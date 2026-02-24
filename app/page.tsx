@@ -42,7 +42,7 @@ export default function HomePage() {
               className="w-full sm:w-auto text-lg px-8 py-3"
               asChild
             >
-              <Link href="/register">Comenzar a Jugar</Link>
+              <Link href="/dashboard">Comenzar a Jugar</Link>
             </Button>
             <Button
               size="lg"
@@ -50,7 +50,7 @@ export default function HomePage() {
               className="w-full sm:w-auto text-lg px-8 py-3 bg-transparent"
               asChild
             >
-              <Link href="/como-funciona">¿Cómo Funciona?</Link>
+              <Link href="/">¿Cómo Funciona?</Link>
             </Button>
           </div>
         </div>
@@ -102,7 +102,7 @@ export default function HomePage() {
               Torneos Activos
             </h2>
             <Button variant="outline" asChild className="w-full sm:w-auto">
-              <Link href="/torneos">Ver Todos</Link>
+              <Link href="/tournament/search">Ver Todos</Link>
             </Button>
           </div>
 

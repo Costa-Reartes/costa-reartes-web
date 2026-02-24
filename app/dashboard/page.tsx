@@ -5,15 +5,9 @@ import { useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
-import { Loader2, Trophy, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { api } from "@/lib/api";
-
-enum TournamentStatus {
-  UPCOMING = "UPCOMING",
-  ACTIVE = "ACTIVE",
-  FINISHED = "FINISHED",
-}
+import { TournamentStatus } from "@/common/enums";
 
 interface User {
   id: string;
@@ -46,23 +40,15 @@ interface Tournament {
 export default function Dashboard() {
   const router = useRouter();
   const [userTournaments, setUserTournaments] = useState<Tournament[]>([]);
-  const [availableTournaments, setAvailableTournaments] = useState<
-    Tournament[]
-  >([]);
+
   const [isLoading, setIsLoading] = useState(true);
-  const [searchQuery, setSearchQuery] = useState("");
 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       try {
-        const [userRes, availableRes] = await Promise.all([
-          api.get<Tournament[]>("/tournament/user"),
-          api.get<Tournament[]>("/tournament"),
-        ]);
-
+        const userRes = await api.get<Tournament[]>("/tournament/user");
         setUserTournaments(userRes);
-        setAvailableTournaments(availableRes);
       } catch (error) {
         console.error("Error fetching tournaments:", error);
       } finally {
@@ -74,16 +60,7 @@ export default function Dashboard() {
   }, []);
 
   const handleTournamentClick = (id: string) =>
-    router.push(`/dashboard/tournament/${id}`);
-
-  const filteredTournaments = availableTournaments.filter((t) => {
-    const q = searchQuery.toLowerCase();
-    const matchesSearch =
-      t.name.toLowerCase().includes(q) ||
-      t.league.name.toLowerCase().includes(q);
-
-    return matchesSearch;
-  });
+    router.push(`/tournament/${id}`);
 
   const getStatusBadge = (status: TournamentStatus) => {
     switch (status) {
@@ -205,124 +182,6 @@ export default function Dashboard() {
               </div>
             </section>
           )}
-
-          {/* Available Tournaments */}
-          <section>
-            <h2 className="text-2xl font-bold text-gray-900 mb-4">
-              Buscar Torneos
-            </h2>
-            <p className="text-gray-600 mb-6">
-              Encuentra y únete a nuevos torneos disponibles
-            </p>
-
-            {/* Search + Filters */}
-            <div className="mb-8 space-y-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 h-4 w-4" />
-                <Input
-                  placeholder="Buscar por nombre de torneo, liga o deporte..."
-                  value={searchQuery}
-                  onChange={(e) => setSearchQuery(e.target.value)}
-                  className="pl-10 h-12"
-                />
-              </div>
-            </div>
-
-            {/* Tournament Results */}
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredTournaments.map((t) => (
-                <Card
-                  key={t.id}
-                  onClick={() => handleTournamentClick(t.id)}
-                  className="hover:shadow-md transition-all cursor-pointer"
-                >
-                  <CardHeader>
-                    <div className="flex items-center justify-between">
-                      <div className="flex flex-col">
-                        <CardTitle className="text-lg font-semibold leading-tight text-gray-900">
-                          {t.name}
-                        </CardTitle>
-                        <p className="text-sm text-gray-600">{t.league.name}</p>
-                      </div>
-                      <div className="ml-3 flex-shrink-0 self-start">
-                        {getStatusBadge(t.status)}
-                      </div>
-                    </div>
-                  </CardHeader>
-
-                  <CardContent>
-                    {t.description && (
-                      <p className="text-sm text-gray-600 mb-4 line-clamp-2">
-                        {t.description}
-                      </p>
-                    )}
-
-                    <div className="space-y-3 text-sm">
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">
-                          Costo por predicción
-                        </span>
-                        <span className="font-medium">${t.predictionCost}</span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Participantes</span>
-                        <span className="font-medium">
-                          {t.currentParticipants}
-                        </span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Equipos</span>
-                        <span className="font-medium">{t.teams_count}</span>
-                      </div>
-
-                      <div className="flex justify-between">
-                        <span className="text-gray-600">Inicio</span>
-                        <span className="font-medium">
-                          {t.startDate
-                            ? new Date(t.startDate).toLocaleDateString(
-                                "es-AR",
-                                {
-                                  day: "numeric",
-                                  month: "short",
-                                  hour: "2-digit",
-                                  minute: "2-digit",
-                                },
-                              )
-                            : "-"}
-                        </span>
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-
-            {filteredTournaments.length === 0 && (
-              <div className="text-center py-12">
-                <Trophy className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  No se encontraron torneos
-                </h3>
-                <p className="text-gray-600">
-                  Intenta con otros términos de búsqueda o filtros
-                </p>
-              </div>
-            )}
-
-            {filteredTournaments.length === 0 && (
-              <div className="text-center py-12">
-                <Trophy className="h-12 w-12 text-gray-400 mx-auto mb-4" />
-                <h3 className="text-lg font-medium text-gray-900 mb-2">
-                  No se encontraron torneos
-                </h3>
-                <p className="text-gray-600">
-                  Intenta con otros términos de búsqueda o filtros
-                </p>
-              </div>
-            )}
-          </section>
         </div>
       </div>
     </ProtectedRoute>
