@@ -1,6 +1,7 @@
-import { LoginForm } from "@/components/auth/login-form"
-import { Trophy } from "lucide-react"
-import Link from "next/link"
+import { LoginForm } from "@/components/auth/login-form";
+import { Trophy } from "lucide-react";
+import Link from "next/link";
+import { Suspense } from "react";
 
 export default function LoginPage() {
   return (
@@ -19,8 +20,10 @@ export default function LoginPage() {
 
       {/* Login Form */}
       <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <LoginForm />
+        <Suspense fallback={<div>Cargando formulario...</div>}>
+          <LoginForm />
+        </Suspense>
       </div>
     </div>
-  )
+  );
 }

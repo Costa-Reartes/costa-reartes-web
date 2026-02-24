@@ -1,6 +1,7 @@
-import { RegisterForm } from "@/components/auth/register-form"
-import { Trophy } from "lucide-react"
-import Link from "next/link"
+import { Suspense } from "react";
+import { RegisterForm } from "@/components/auth/register-form";
+import { Trophy } from "lucide-react";
+import Link from "next/link";
 
 export default function RegisterPage() {
   return (
@@ -19,8 +20,10 @@ export default function RegisterPage() {
 
       {/* Register Form */}
       <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <RegisterForm />
+        <Suspense fallback={<div>Cargando formulario...</div>}>
+          <RegisterForm />
+        </Suspense>
       </div>
     </div>
-  )
+  );
 }
