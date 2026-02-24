@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -159,7 +158,7 @@ export default function TournamentAdminDashboard() {
   const [isLoadingReports, setIsLoadingReports] = useState(false);
 
   const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(
-    null
+    null,
   );
   const [statsData, setStatsData] = useState<TournamentStats>();
   const [roundsData, setRoundsData] = useState<Round[]>([]);
@@ -168,14 +167,14 @@ export default function TournamentAdminDashboard() {
   const [reportsSummary, setReportsSummary] =
     useState<TournamentReportSummary | null>(null);
   const [reportsRounds, setReportsRounds] = useState<TournamentRoundReport[]>(
-    []
+    [],
   );
 
   const [activeTab, setActiveTab] = useState("fechas");
 
   const fetchTournamentInfo = async () => {
     const tournamentInfo = await api.get<TournamentInfo>(
-      `/tournament/${tournamentId}`
+      `/tournament/${tournamentId}`,
     );
 
     setTournamentInfo(tournamentInfo);
@@ -185,7 +184,7 @@ export default function TournamentAdminDashboard() {
     setIsLoadingStats(true);
 
     const stats = await api.get<TournamentStats>(
-      `/tournament/${tournamentId}/stats`
+      `/tournament/${tournamentId}/stats`,
     );
 
     setStatsData(stats);
@@ -208,7 +207,7 @@ export default function TournamentAdminDashboard() {
     setIsLoadingTeams(true);
 
     const teams = await api.get<TeamStanding[]>(
-      `/team/tournament/${tournamentId}/standings`
+      `/team/tournament/${tournamentId}/standings`,
     );
 
     setTeamsData(teams);
@@ -220,7 +219,7 @@ export default function TournamentAdminDashboard() {
     setIsLoadingUsers(true);
 
     const users = await api.get<UserLeaderboardEntry[]>(
-      `/tournament/${tournamentId}/user-leaderboard`
+      `/tournament/${tournamentId}/user-leaderboard`,
     );
 
     setUsersData(users);
@@ -232,7 +231,7 @@ export default function TournamentAdminDashboard() {
     setIsLoadingReports(true);
 
     const data = await api.get<TournamentReport>(
-      `/tournament/${tournamentId}/reports`
+      `/tournament/${tournamentId}/reports`,
     );
 
     setReportsSummary(data.summary);
@@ -286,10 +285,7 @@ export default function TournamentAdminDashboard() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Header with Back Button */}
           <div className="mb-8">
             <Link href="/admin">
               <Button variant="ghost" size="sm" className="mb-4">
@@ -419,14 +415,15 @@ export default function TournamentAdminDashboard() {
                               round.status === RoundStatus.IN_PROGRESS
                                 ? "border-blue-200 bg-blue-50 hover:bg-blue-100"
                                 : round.status === RoundStatus.PREDICTION_OPEN
-                                ? "border-green-200 bg-green-50 hover:bg-green-100"
-                                : round.status === RoundStatus.PREDICTION_CLOSED
-                                ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
-                                : round.status === RoundStatus.COMPLETED
-                                ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
-                                : round.status === RoundStatus.CLOSED
-                                ? "border-red-200 bg-red-50 hover:bg-red-100"
-                                : "hover:bg-gray-50"
+                                  ? "border-green-200 bg-green-50 hover:bg-green-100"
+                                  : round.status ===
+                                      RoundStatus.PREDICTION_CLOSED
+                                    ? "border-amber-200 bg-amber-50 hover:bg-amber-100"
+                                    : round.status === RoundStatus.COMPLETED
+                                      ? "border-gray-200 bg-gray-50 hover:bg-gray-100"
+                                      : round.status === RoundStatus.CLOSED
+                                        ? "border-red-200 bg-red-50 hover:bg-red-100"
+                                        : "hover:bg-gray-50"
                             }`}
                           >
                             <CardHeader>
@@ -440,7 +437,7 @@ export default function TournamentAdminDashboard() {
                                     {round.status === RoundStatus.UPCOMING &&
                                     round.predictionStartAt
                                       ? `Predicciones abren: ${new Date(
-                                          round.predictionStartAt
+                                          round.predictionStartAt,
                                         ).toLocaleDateString("es-AR", {
                                           day: "numeric",
                                           month: "long",
@@ -449,69 +446,73 @@ export default function TournamentAdminDashboard() {
                                           minute: "2-digit",
                                         })}`
                                       : round.status ===
-                                        RoundStatus.PREDICTION_OPEN
-                                      ? `Cierre de predicciones: ${new Date(
-                                          round.predictionCloseAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : round.status ===
-                                        RoundStatus.PREDICTION_CLOSED
-                                      ? `Predicciones cerradas: ${new Date(
-                                          round.predictionCloseAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : round.status ===
-                                          RoundStatus.IN_PROGRESS &&
-                                        round.firstMatchAt
-                                      ? `En curso: ${new Date(
-                                          round.firstMatchAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })} - ${new Date(
-                                          round.lastMatchAt!
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : round.status ===
-                                          RoundStatus.COMPLETED &&
-                                        round.lastMatchAt
-                                      ? `Finalizada: ${new Date(
-                                          round.lastMatchAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                        })}`
-                                      : round.status === RoundStatus.CLOSED &&
-                                        round.lastMatchAt
-                                      ? `Cerrada el: ${new Date(
-                                          round.lastMatchAt
-                                        ).toLocaleDateString("es-AR", {
-                                          day: "numeric",
-                                          month: "long",
-                                          year: "numeric",
-                                          hour: "2-digit",
-                                          minute: "2-digit",
-                                        })}`
-                                      : ""}
+                                          RoundStatus.PREDICTION_OPEN
+                                        ? `Cierre de predicciones: ${new Date(
+                                            round.predictionCloseAt,
+                                          ).toLocaleDateString("es-AR", {
+                                            day: "numeric",
+                                            month: "long",
+                                            year: "numeric",
+                                            hour: "2-digit",
+                                            minute: "2-digit",
+                                          })}`
+                                        : round.status ===
+                                            RoundStatus.PREDICTION_CLOSED
+                                          ? `Predicciones cerradas: ${new Date(
+                                              round.predictionCloseAt,
+                                            ).toLocaleDateString("es-AR", {
+                                              day: "numeric",
+                                              month: "long",
+                                              year: "numeric",
+                                              hour: "2-digit",
+                                              minute: "2-digit",
+                                            })}`
+                                          : round.status ===
+                                                RoundStatus.IN_PROGRESS &&
+                                              round.firstMatchAt
+                                            ? `En curso: ${new Date(
+                                                round.firstMatchAt,
+                                              ).toLocaleDateString("es-AR", {
+                                                day: "numeric",
+                                                month: "long",
+                                                year: "numeric",
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                              })} - ${new Date(
+                                                round.lastMatchAt!,
+                                              ).toLocaleDateString("es-AR", {
+                                                day: "numeric",
+                                                month: "long",
+                                                year: "numeric",
+                                                hour: "2-digit",
+                                                minute: "2-digit",
+                                              })}`
+                                            : round.status ===
+                                                  RoundStatus.COMPLETED &&
+                                                round.lastMatchAt
+                                              ? `Finalizada: ${new Date(
+                                                  round.lastMatchAt,
+                                                ).toLocaleDateString("es-AR", {
+                                                  day: "numeric",
+                                                  month: "long",
+                                                  year: "numeric",
+                                                })}`
+                                              : round.status ===
+                                                    RoundStatus.CLOSED &&
+                                                  round.lastMatchAt
+                                                ? `Cerrada el: ${new Date(
+                                                    round.lastMatchAt,
+                                                  ).toLocaleDateString(
+                                                    "es-AR",
+                                                    {
+                                                      day: "numeric",
+                                                      month: "long",
+                                                      year: "numeric",
+                                                      hour: "2-digit",
+                                                      minute: "2-digit",
+                                                    },
+                                                  )}`
+                                                : ""}
                                   </CardDescription>
                                 </div>
 
@@ -520,41 +521,42 @@ export default function TournamentAdminDashboard() {
                                     round.status === RoundStatus.IN_PROGRESS
                                       ? "default"
                                       : round.status ===
-                                        RoundStatus.PREDICTION_OPEN
-                                      ? "default"
-                                      : round.status ===
-                                          RoundStatus.PREDICTION_CLOSED ||
-                                        round.status === RoundStatus.UPCOMING
-                                      ? "outline"
-                                      : "secondary"
+                                          RoundStatus.PREDICTION_OPEN
+                                        ? "default"
+                                        : round.status ===
+                                              RoundStatus.PREDICTION_CLOSED ||
+                                            round.status ===
+                                              RoundStatus.UPCOMING
+                                          ? "outline"
+                                          : "secondary"
                                   }
                                   className={
                                     round.status === RoundStatus.IN_PROGRESS
                                       ? "bg-blue-600 text-white"
                                       : round.status ===
-                                        RoundStatus.PREDICTION_OPEN
-                                      ? "bg-green-600 text-white"
-                                      : round.status ===
-                                        RoundStatus.PREDICTION_CLOSED
-                                      ? "border-amber-500 text-amber-700"
-                                      : round.status === RoundStatus.CLOSED
-                                      ? "bg-red-600 text-white"
-                                      : ""
+                                          RoundStatus.PREDICTION_OPEN
+                                        ? "bg-green-600 text-white"
+                                        : round.status ===
+                                            RoundStatus.PREDICTION_CLOSED
+                                          ? "border-amber-500 text-amber-700"
+                                          : round.status === RoundStatus.CLOSED
+                                            ? "bg-red-600 text-white"
+                                            : ""
                                   }
                                 >
                                   {round.status === RoundStatus.IN_PROGRESS
                                     ? "En Curso"
                                     : round.status ===
-                                      RoundStatus.PREDICTION_OPEN
-                                    ? "Predicciones Abiertas"
-                                    : round.status ===
-                                      RoundStatus.PREDICTION_CLOSED
-                                    ? "Predicciones Cerradas"
-                                    : round.status === RoundStatus.UPCOMING
-                                    ? "Programada"
-                                    : round.status === RoundStatus.CLOSED
-                                    ? "Cerrada"
-                                    : "Finalizada"}
+                                        RoundStatus.PREDICTION_OPEN
+                                      ? "Predicciones Abiertas"
+                                      : round.status ===
+                                          RoundStatus.PREDICTION_CLOSED
+                                        ? "Predicciones Cerradas"
+                                        : round.status === RoundStatus.UPCOMING
+                                          ? "Programada"
+                                          : round.status === RoundStatus.CLOSED
+                                            ? "Cerrada"
+                                            : "Finalizada"}
                                 </Badge>
                               </div>
                             </CardHeader>
@@ -569,12 +571,12 @@ export default function TournamentAdminDashboard() {
                                       round.predictions
                                     } predicciones realizadas • Recaudado: $${round.revenue?.toLocaleString()}`
                                   : round.status === RoundStatus.UPCOMING
-                                  ? `${round.predictions} predicciones • Se abre automáticamente`
-                                  : `${
-                                      round.predictions
-                                    } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
-                                      round.winners
-                                    } ganadores`}
+                                    ? `${round.predictions} predicciones • Se abre automáticamente`
+                                    : `${
+                                        round.predictions
+                                      } predicciones • Distribuido: $${round.distributed?.toLocaleString()} • ${
+                                        round.winners
+                                      } ganadores`}
                               </div>
                             </CardContent>
                           </Card>
@@ -934,8 +936,8 @@ export default function TournamentAdminDashboard() {
                                       report.status === RoundStatus.IN_PROGRESS
                                         ? "default"
                                         : report.status === RoundStatus.UPCOMING
-                                        ? "outline"
-                                        : "secondary"
+                                          ? "outline"
+                                          : "secondary"
                                     }
                                     className={
                                       report.status === RoundStatus.IN_PROGRESS
@@ -946,8 +948,8 @@ export default function TournamentAdminDashboard() {
                                     {report.status === RoundStatus.IN_PROGRESS
                                       ? "Abierta"
                                       : report.status === RoundStatus.UPCOMING
-                                      ? "Programada"
-                                      : "Cerrada"}
+                                        ? "Programada"
+                                        : "Cerrada"}
                                   </Badge>
                                 </div>
                                 <div className="flex items-center space-x-6 text-sm">

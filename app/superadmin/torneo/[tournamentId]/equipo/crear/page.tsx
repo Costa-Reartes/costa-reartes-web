@@ -16,7 +16,6 @@ import { Label } from "@/components/ui/label";
 import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { api } from "@/lib/api";
 
 interface TeamForm {
@@ -57,9 +56,7 @@ export default function CreateTeamPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <AuthenticatedHeader />
-
+      ]
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
           <Link href={`/superadmin/torneo/${tournamentId}`}>

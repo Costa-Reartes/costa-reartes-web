@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -16,7 +15,6 @@ import { ArrowLeft, Users } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { api } from "@/lib/api";
-import { te } from "date-fns/locale";
 
 interface Team {
   id: string;
@@ -96,8 +94,6 @@ export default function EditTeamPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AuthenticatedHeader />
-
       <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
           <Link href={`/superadmin/torneo/${tournamentId}/equipo/${teamId}`}>

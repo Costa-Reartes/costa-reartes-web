@@ -25,7 +25,6 @@ import {
   Star,
 } from "lucide-react";
 
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -134,7 +133,7 @@ export default function ProfilePage() {
 
   // 🔹 Manejadores
   const handleProfileChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     setProfileData({ ...profileData, [e.target.name]: e.target.value });
   };
@@ -166,7 +165,7 @@ export default function ProfilePage() {
 
     const data = await api.patch<{ avatarUrl: string }>(
       `/user/me/avatar`,
-      formData
+      formData,
     );
 
     if (user) {
@@ -181,7 +180,7 @@ export default function ProfilePage() {
   };
 
   const handleNewAccountChange = (
-    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>
+    e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>,
   ) => {
     setNewAccount({ ...newAccount, [e.target.name]: e.target.value });
   };
@@ -227,7 +226,7 @@ export default function ProfilePage() {
         bankAccounts.map((acc) => ({
           ...acc,
           isDefault: acc.id === id,
-        }))
+        })),
       );
       setSaveSuccess(true);
       setTimeout(() => setSaveSuccess(false), 3000);
@@ -248,8 +247,6 @@ export default function ProfilePage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AuthenticatedHeader />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         {saveSuccess && (
           <Alert className="mb-6 bg-green-50 border-green-200">

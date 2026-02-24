@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -92,7 +91,7 @@ export default function EditRoundPage() {
       setRoundNumber(round.roundNumber.toString());
       setRoundName(round.name);
       setPredictionStart(
-        round.predictionStartAt ? new Date(round.predictionStartAt) : null
+        round.predictionStartAt ? new Date(round.predictionStartAt) : null,
       );
       setPredictionEnd(new Date(round.predictionCloseAt));
 
@@ -109,7 +108,7 @@ export default function EditRoundPage() {
       setMatches(mappedMatches);
 
       const teams = await api.get<Team[]>(
-        `/team/tournament/${round.tournamentId}`
+        `/team/tournament/${round.tournamentId}`,
       );
 
       setAllTeams(teams);
@@ -142,7 +141,7 @@ export default function EditRoundPage() {
 
   const updateMatch = (id: string, field: keyof Match, value: any) => {
     setMatches(
-      matches.map((m) => (m.id === id ? { ...m, [field]: value } : m))
+      matches.map((m) => (m.id === id ? { ...m, [field]: value } : m)),
     );
   };
 
@@ -218,7 +217,6 @@ export default function EditRoundPage() {
     return (
       <ProtectedRoute>
         <div className="min-h-screen bg-gray-50">
-          <AuthenticatedHeader />
           <div className="max-w-4xl mx-auto px-4 py-8 text-center">
             Cargando datos de la fecha...
           </div>
@@ -230,8 +228,6 @@ export default function EditRoundPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-4xl mx-auto px-4 py-8">
           <Link href={`/admin/tournament/${tournamentId}`}>
             <Button variant="outline" size="sm" className="mb-4 bg-transparent">
@@ -308,7 +304,7 @@ export default function EditRoundPage() {
                             newDate.setFullYear(
                               date.getFullYear(),
                               date.getMonth(),
-                              date.getDate()
+                              date.getDate(),
                             );
                             newDate.setHours(12, 0, 0, 0);
                             setPredictionStart(newDate);
@@ -379,8 +375,8 @@ export default function EditRoundPage() {
                                 `El cierre no puede ser posterior al ${format(
                                   maxEnd,
                                   "PPP",
-                                  { locale: es }
-                                )}`
+                                  { locale: es },
+                                )}`,
                               );
                               return;
                             }
@@ -390,7 +386,7 @@ export default function EditRoundPage() {
                             newDate.setFullYear(
                               date.getFullYear(),
                               date.getMonth(),
-                              date.getDate()
+                              date.getDate(),
                             );
                             newDate.setHours(12, 0, 0, 0);
                             setPredictionEnd(newDate);

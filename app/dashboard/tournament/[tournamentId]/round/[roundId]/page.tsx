@@ -1,11 +1,10 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, Loader2, CalendarIcon, Zap } from "lucide-react";
+import { ArrowLeft, Loader2, Zap } from "lucide-react";
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
@@ -112,8 +111,6 @@ export default function FechaDetailPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Back button */}
           <div className="mb-4">
@@ -129,7 +126,6 @@ export default function FechaDetailPage() {
             </Link>
           </div>
 
-          {/* Header info */}
           <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
             {/* Left side: title + status */}
             <div className="flex flex-col">

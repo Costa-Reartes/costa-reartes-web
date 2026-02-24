@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -309,8 +308,6 @@ export default function TournamentDashboard() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
             <Link href="/dashboard">
@@ -642,7 +639,6 @@ export default function TournamentDashboard() {
                         open={openRounds[round.round] || false}
                         onOpenChange={() => toggleRound(round.round)}
                       >
-                        {/* ===== HEADER ===== */}
                         <CollapsibleTrigger asChild>
                           <CardHeader className="cursor-pointer hover:bg-gray-50 transition-colors p-4 sm:p-5">
                             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -734,7 +730,6 @@ export default function TournamentDashboard() {
                                           : "bg-white border-gray-200"
                                     }`}
                                   >
-                                    {/* ===== HEADER DE PREDICCIÓN ===== */}
                                     <CollapsibleTrigger asChild>
                                       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 cursor-pointer">
                                         <div className="flex flex-wrap items-center gap-1 sm:gap-2">

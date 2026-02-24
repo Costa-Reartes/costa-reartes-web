@@ -1,7 +1,6 @@
 "use client";
 
 import { useState } from "react";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -83,8 +82,6 @@ export default function ConfigurationPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AuthenticatedHeader />
-
       <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-6">
           <h1 className="text-3xl font-bold text-gray-900">Configuración</h1>

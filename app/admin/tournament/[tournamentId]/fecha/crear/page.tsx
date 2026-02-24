@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -108,7 +107,7 @@ export default function CreateRoundPage() {
 
   const updateMatch = (id: number, field: keyof Match, value: any) => {
     setMatches(
-      matches.map((m) => (m.id === id ? { ...m, [field]: value } : m))
+      matches.map((m) => (m.id === id ? { ...m, [field]: value } : m)),
     );
   };
 
@@ -185,7 +184,6 @@ export default function CreateRoundPage() {
     return (
       <ProtectedRoute>
         <div className="min-h-screen bg-gray-50">
-          <AuthenticatedHeader />
           <div className="max-w-4xl mx-auto px-4 py-8 text-center">
             Cargando equipos del torneo...
           </div>
@@ -197,8 +195,6 @@ export default function CreateRoundPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-4xl mx-auto px-4 py-8">
           <Link href="/admin">
             <Button variant="outline" size="sm" className="mb-4 bg-transparent">
@@ -273,7 +269,7 @@ export default function CreateRoundPage() {
                             newDate.setFullYear(
                               date.getFullYear(),
                               date.getMonth(),
-                              date.getDate()
+                              date.getDate(),
                             );
                             newDate.setHours(12, 0, 0, 0);
                             setPredictionStart(newDate);
@@ -338,8 +334,8 @@ export default function CreateRoundPage() {
                                 `El cierre no puede ser posterior al ${format(
                                   maxEnd,
                                   "PPP",
-                                  { locale: es }
-                                )}`
+                                  { locale: es },
+                                )}`,
                               );
                               return;
                             }
@@ -349,7 +345,7 @@ export default function CreateRoundPage() {
                             newDate.setFullYear(
                               date.getFullYear(),
                               date.getMonth(),
-                              date.getDate()
+                              date.getDate(),
                             );
                             newDate.setHours(12, 0, 0, 0);
                             setPredictionEnd(newDate);

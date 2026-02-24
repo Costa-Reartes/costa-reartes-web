@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -117,7 +116,7 @@ export default function LeagueDetailPage() {
 
     const fetchTournamentsByLeague = async () => {
       const data = await api.get<Tournament[]>(
-        `/tournament/league/${leagueId}`
+        `/tournament/league/${leagueId}`,
       );
 
       setTournaments(data);
@@ -153,8 +152,6 @@ export default function LeagueDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AuthenticatedHeader />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <Link href="/superadmin">
@@ -202,7 +199,7 @@ export default function LeagueDetailPage() {
               <p className="text-xs text-muted-foreground">
                 {
                   tournaments.filter(
-                    (t) => t.status === TournamentStatus.ACTIVE
+                    (t) => t.status === TournamentStatus.ACTIVE,
                   ).length
                 }{" "}
                 activos
@@ -323,10 +320,10 @@ export default function LeagueDetailPage() {
                           tournament.status === TournamentStatus.ACTIVE
                             ? "default"
                             : tournament.status === TournamentStatus.UPCOMING
-                            ? "secondary"
-                            : tournament.status === TournamentStatus.FINISHED
-                            ? "outline"
-                            : "destructive"
+                              ? "secondary"
+                              : tournament.status === TournamentStatus.FINISHED
+                                ? "outline"
+                                : "destructive"
                         }
                       >
                         {tournament.status}

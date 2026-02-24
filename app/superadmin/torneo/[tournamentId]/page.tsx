@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -125,7 +124,7 @@ export default function TournamentDetailPage() {
 
     const fetchStats = async () => {
       const stats = await api.get<TournamentStats>(
-        `/tournament/${tournamentId}/stats`
+        `/tournament/${tournamentId}/stats`,
       );
 
       setStatsData(stats);
@@ -166,8 +165,6 @@ export default function TournamentDetailPage() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AuthenticatedHeader />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <Link href={`/superadmin/liga/${tournament.league.id}`}>
@@ -191,10 +188,10 @@ export default function TournamentDetailPage() {
                 tournament.status.name === "ACTIVE"
                   ? "default"
                   : tournament.status.name === "UPCOMING"
-                  ? "secondary"
-                  : tournament.status.name === "FINISHED"
-                  ? "outline"
-                  : "destructive"
+                    ? "secondary"
+                    : tournament.status.name === "FINISHED"
+                      ? "outline"
+                      : "destructive"
               }
               className="text-sm px-3 py-1"
             >

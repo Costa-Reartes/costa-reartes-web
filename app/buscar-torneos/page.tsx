@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -91,7 +90,7 @@ interface TournamentResponse {
   prediction_cost: number;
   commission_percentage: number;
   start_date: string; // ISO
-  end_date?: string;  // ISO
+  end_date?: string; // ISO
   status: {
     id: string;
     name: "UPCOMING" | "ACTIVE" | "FINISHED";
@@ -109,7 +108,7 @@ export default function BuscarTorneos() {
   useEffect(() => {
     const fetchTournaments = async () => {
       const data = await api.get<TournamentResponse[]>("/tournament");
-      
+
       setTournaments(data);
     };
 
@@ -141,8 +140,6 @@ export default function BuscarTorneos() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
@@ -201,10 +198,14 @@ export default function BuscarTorneos() {
                     </div>
                     <Badge
                       variant={
-                        tournament.status.name === "ACTIVE" ? "default" : "secondary"
+                        tournament.status.name === "ACTIVE"
+                          ? "default"
+                          : "secondary"
                       }
                       className={
-                        tournament.status.name === "ACTIVE" ? "bg-green-600" : ""
+                        tournament.status.name === "ACTIVE"
+                          ? "bg-green-600"
+                          : ""
                       }
                     >
                       {tournament.status.name === "ACTIVE"

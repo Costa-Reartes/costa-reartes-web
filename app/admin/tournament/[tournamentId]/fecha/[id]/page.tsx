@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -174,8 +173,6 @@ export default function FechaDetailPage() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Volver */}
           <div className="mb-6">
@@ -199,25 +196,25 @@ export default function FechaDetailPage() {
                     roundData.status === RoundStatus.PREDICTION_OPEN
                       ? "bg-green-600 text-white"
                       : roundData.status === RoundStatus.IN_PROGRESS
-                      ? "border border-blue-600 text-blue-700"
-                      : roundData.status === RoundStatus.PREDICTION_CLOSED
-                      ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
-                      : roundData.status === RoundStatus.CLOSED
-                      ? "bg-red-600 text-white"
-                      : "bg-gray-200 text-gray-700"
+                        ? "border border-blue-600 text-blue-700"
+                        : roundData.status === RoundStatus.PREDICTION_CLOSED
+                          ? "bg-yellow-100 text-yellow-800 border border-yellow-300"
+                          : roundData.status === RoundStatus.CLOSED
+                            ? "bg-red-600 text-white"
+                            : "bg-gray-200 text-gray-700"
                   }
                 >
                   {roundData.status === RoundStatus.PREDICTION_OPEN
                     ? "Abierta para Predicciones"
                     : roundData.status === RoundStatus.PREDICTION_CLOSED
-                    ? "Predicciones Cerradas"
-                    : roundData.status === RoundStatus.IN_PROGRESS
-                    ? "Partidos en Curso"
-                    : roundData.status === RoundStatus.COMPLETED
-                    ? "Finalizada"
-                    : roundData.status === RoundStatus.CLOSED
-                    ? "Cerrada"
-                    : "Programada"}
+                      ? "Predicciones Cerradas"
+                      : roundData.status === RoundStatus.IN_PROGRESS
+                        ? "Partidos en Curso"
+                        : roundData.status === RoundStatus.COMPLETED
+                          ? "Finalizada"
+                          : roundData.status === RoundStatus.CLOSED
+                            ? "Cerrada"
+                            : "Programada"}
                 </Badge>
 
                 <span className="text-sm text-gray-600">
@@ -266,7 +263,7 @@ export default function FechaDetailPage() {
                           month: "short",
                           hour: "2-digit",
                           minute: "2-digit",
-                        }
+                        },
                       )
                     : "-"}
                 </p>
@@ -289,7 +286,7 @@ export default function FechaDetailPage() {
                           month: "short",
                           hour: "2-digit",
                           minute: "2-digit",
-                        }
+                        },
                       )
                     : "-"}
                 </p>
@@ -312,7 +309,7 @@ export default function FechaDetailPage() {
                           month: "short",
                           hour: "2-digit",
                           minute: "2-digit",
-                        }
+                        },
                       )
                     : "-"}
                 </p>
@@ -335,7 +332,7 @@ export default function FechaDetailPage() {
                           month: "short",
                           hour: "2-digit",
                           minute: "2-digit",
-                        }
+                        },
                       )
                     : "-"}
                 </p>

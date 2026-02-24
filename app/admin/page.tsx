@@ -1,7 +1,6 @@
 "use client";
 
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -26,7 +25,7 @@ interface AdminTournament {
 export default function AdminDashboard() {
   const router = useRouter();
   const [adminTournaments, setAdminTournaments] = useState<AdminTournament[]>(
-    []
+    [],
   );
   const [isLoadingPage, setIsLoadingPage] = useState(true);
 
@@ -64,8 +63,6 @@ export default function AdminDashboard() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
-
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
           {/* Welcome Section */}
           <div className="mb-8">
@@ -104,15 +101,15 @@ export default function AdminDashboard() {
                           tournament.status === "ACTIVE"
                             ? "default"
                             : tournament.status === "UPCOMING"
-                            ? "secondary"
-                            : "outline"
+                              ? "secondary"
+                              : "outline"
                         }
                       >
                         {tournament.status === "ACTIVE"
                           ? "Activo"
                           : tournament.status === "UPCOMING"
-                          ? "Próximo"
-                          : "Finalizado"}
+                            ? "Próximo"
+                            : "Finalizado"}
                       </Badge>
                     </div>
                   </CardHeader>

@@ -3,15 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { ProtectedRoute } from "@/components/auth/protected-route";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Loader2, Trophy, Search } from "lucide-react";
@@ -59,7 +51,6 @@ export default function Dashboard() {
   >([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedSport, setSelectedSport] = useState("all");
 
   useEffect(() => {
     const fetchData = async () => {
@@ -89,19 +80,10 @@ export default function Dashboard() {
     const q = searchQuery.toLowerCase();
     const matchesSearch =
       t.name.toLowerCase().includes(q) ||
-      t.league.name.toLowerCase().includes(q) ||
-      t.sport.name.toLowerCase().includes(q);
+      t.league.name.toLowerCase().includes(q);
 
-    const matchesSport =
-      selectedSport === "all" || t.sport.name === selectedSport;
-
-    return matchesSearch && matchesSport;
+    return matchesSearch;
   });
-
-  const sports = [
-    "all",
-    ...new Set(availableTournaments.map((t) => t.sport.name)),
-  ];
 
   const getStatusBadge = (status: TournamentStatus) => {
     switch (status) {
@@ -132,9 +114,7 @@ export default function Dashboard() {
   return (
     <ProtectedRoute>
       <div className="min-h-screen bg-gray-50">
-        <AuthenticatedHeader />
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-          {/* Header */}
           <div className="mb-8">
             <h1 className="text-3xl font-bold text-gray-900 mb-2">
               ¡Bienvenido!
@@ -245,19 +225,6 @@ export default function Dashboard() {
                   onChange={(e) => setSearchQuery(e.target.value)}
                   className="pl-10 h-12"
                 />
-              </div>
-
-              <div className="flex gap-2 flex-wrap">
-                {sports.map((sport) => (
-                  <Button
-                    key={sport}
-                    variant={selectedSport === sport ? "default" : "outline"}
-                    size="sm"
-                    onClick={() => setSelectedSport(sport)}
-                  >
-                    {sport === "all" ? "Todos" : sport}
-                  </Button>
-                ))}
               </div>
             </div>
 

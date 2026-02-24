@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { AuthenticatedHeader } from "@/components/auth/authenticated-header";
 import {
   Card,
   CardContent,
@@ -113,13 +112,11 @@ export default function SuperAdminPage() {
 
   const totalParticipants = tournaments.reduce(
     (sum, t) => sum + t.currentParticipants,
-    0
+    0,
   );
 
   return (
     <div className="min-h-screen bg-gray-50">
-      <AuthenticatedHeader />
-
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <div className="mb-8">
           <div className="flex items-center justify-between">
@@ -167,7 +164,7 @@ export default function SuperAdminPage() {
               <p className="text-xs text-muted-foreground">
                 {
                   tournaments.filter(
-                    (t) => t.status === TournamentStatus.ACTIVE
+                    (t) => t.status === TournamentStatus.ACTIVE,
                   ).length
                 }{" "}
                 activos
@@ -324,12 +321,12 @@ export default function SuperAdminPage() {
                               tournament.status === TournamentStatus.ACTIVE
                                 ? "default"
                                 : tournament.status ===
-                                  TournamentStatus.UPCOMING
-                                ? "secondary"
-                                : tournament.status ===
-                                  TournamentStatus.FINISHED
-                                ? "outline"
-                                : "destructive"
+                                    TournamentStatus.UPCOMING
+                                  ? "secondary"
+                                  : tournament.status ===
+                                      TournamentStatus.FINISHED
+                                    ? "outline"
+                                    : "destructive"
                             }
                           >
                             {tournament.status}
@@ -342,7 +339,7 @@ export default function SuperAdminPage() {
                                 "dd/MM/yyyy",
                                 {
                                   locale: es,
-                                }
+                                },
                               )
                             : "N/A"}
                         </TableCell>
