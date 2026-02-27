@@ -1,7 +1,8 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useState, useEffect } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
 import {
   Users,
   DollarSign,
@@ -10,14 +11,15 @@ import {
   Loader2,
   ArrowLeft,
   ChevronDown,
+  Heart,
+  HeartOff,
 } from "lucide-react";
-import { useState, useEffect } from "react";
-import Link from "next/link";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { NextCloseTimeCard } from "@/components/ui/next-close-time-card";
-
-import { api } from "@/lib/api";
 import { TournamentTabs } from "./tabs";
+import { api } from "@/lib/api";
+import { useAuth } from "@/lib/auth";
 
 interface TournamentStats {
   totalParticipants: number;
@@ -33,47 +35,37 @@ interface TournamentInfo {
   id: string;
   tournamentName: string;
   leagueName: string;
+  leagueImageUrl?: string;
+  followed: boolean;
 }
 
 export default function TournamentDashboard() {
+  const { user } = useAuth();
   const params = useParams();
+  const router = useRouter();
   const tournamentId = params.tournamentId as string;
 
   const [isLoadingPage, setIsLoadingPage] = useState(true);
-
   const [tournamentInfo, setTournamentInfo] = useState<TournamentInfo | null>(
     null,
   );
   const [statsData, setStatsData] = useState<TournamentStats>();
-
-  const searchParams = useSearchParams();
-
-  const validTabs = ["fechas", "predicciones", "equipos"];
-  const tabParam = searchParams.get("tab");
-
-  const initialTab = validTabs.includes(tabParam || "") ? tabParam! : "fechas";
-  const [activeTab, setActiveTab] = useState(initialTab);
-
-  useEffect(() => {
-    const param = searchParams.get("tab");
-    if (param && validTabs.includes(param) && param !== activeTab) {
-      setActiveTab(param);
-    } else if (param && !validTabs.includes(param)) {
-      setActiveTab("fechas");
-    }
-  }, [searchParams, activeTab]);
+  const [isFollowLoading, setIsFollowLoading] = useState(false);
 
   const fetchTournamentInfo = async () => {
     const data = await api.get<{
       id: string;
       name: string;
-      league: { name: string };
+      league: { name: string; logoUrl?: string };
+      followed: boolean;
     }>(`/tournament/${tournamentId}`);
 
     setTournamentInfo({
       id: data.id,
       tournamentName: data.name,
       leagueName: data.league.name,
+      leagueImageUrl: data.league.logoUrl,
+      followed: data.followed,
     });
   };
 
@@ -81,8 +73,37 @@ export default function TournamentDashboard() {
     const stats = await api.get<TournamentStats>(
       `/tournament/${tournamentId}/stats`,
     );
-
     setStatsData(stats);
+  };
+
+  const handleFollow = async () => {
+    if (!user) {
+      router.push(
+        `/login?redirect=${encodeURIComponent(window.location.pathname)}`,
+      );
+      return;
+    }
+    setIsFollowLoading(true);
+    try {
+      await api.post(`/tournament/${tournamentId}/follow`);
+      setTournamentInfo((prev) => prev && { ...prev, followed: true });
+    } catch (err) {
+      console.error("Error al seguir torneo:", err);
+    } finally {
+      setIsFollowLoading(false);
+    }
+  };
+
+  const handleUnfollow = async () => {
+    setIsFollowLoading(true);
+    try {
+      await api.delete(`/tournament/${tournamentId}/unfollow`);
+      setTournamentInfo((prev) => prev && { ...prev, followed: false });
+    } catch (err) {
+      console.error("Error al dejar de seguir torneo:", err);
+    } finally {
+      setIsFollowLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -91,7 +112,6 @@ export default function TournamentDashboard() {
       await Promise.all([fetchTournamentInfo(), fetchStats()]);
       setIsLoadingPage(false);
     };
-
     loadInitialData();
   }, [tournamentId]);
 
@@ -109,29 +129,81 @@ export default function TournamentDashboard() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="mb-8">
-          <Link href="/dashboard">
-            <Button variant="ghost" size="sm" className="mb-4">
-              <ArrowLeft className="h-4 w-4 mr-2" />
-              Volver
-            </Button>
-          </Link>
-          <div className="flex justify-between items-center">
+        {/* Header */}
+        {/* Header */}
+        <div className="mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+          {/* Left section: League info */}
+          <div className="flex items-center gap-4">
+            {tournamentInfo?.leagueImageUrl && (
+              <img
+                src={tournamentInfo.leagueImageUrl}
+                alt={tournamentInfo.leagueName}
+                className="w-10 h-10 rounded-md border object-cover"
+              />
+            )}
+
             <div>
-              <h1 className="text-3xl font-bold text-gray-900 mb-2">
+              <h1 className="text-3xl font-bold text-gray-900">
                 {tournamentInfo?.tournamentName}
               </h1>
               <p className="text-gray-600">{tournamentInfo?.leagueName}</p>
             </div>
           </div>
+
+          {/* Follow / Unfollow - desktop */}
+          <div className="hidden sm:block">
+            {tournamentInfo?.followed ? (
+              <Button
+                variant="outline"
+                disabled={isFollowLoading}
+                onClick={handleUnfollow}
+                className="flex items-center gap-2 border-gray-300 text-gray-700 hover:bg-gray-100"
+              >
+                <HeartOff className="h-4 w-4" />
+                Dejar de seguir
+              </Button>
+            ) : (
+              <Button
+                onClick={handleFollow}
+                disabled={isFollowLoading}
+                className="flex items-center gap-2 bg-green-600 hover:bg-green-700"
+              >
+                <Heart className="h-4 w-4" />
+                Seguir torneo
+              </Button>
+            )}
+          </div>
+
+          {/* Follow / Unfollow - mobile */}
+          <div className="block sm:hidden border-t pt-4">
+            {tournamentInfo?.followed ? (
+              <Button
+                variant="outline"
+                disabled={isFollowLoading}
+                onClick={handleUnfollow}
+                className="w-full flex items-center justify-center gap-2 border-gray-300 text-gray-700 hover:bg-gray-100"
+              >
+                <HeartOff className="h-4 w-4" />
+                Dejar de seguir
+              </Button>
+            ) : (
+              <Button
+                onClick={handleFollow}
+                disabled={isFollowLoading}
+                className="w-full flex items-center justify-center gap-2 bg-green-600 hover:bg-green-700"
+              >
+                <Heart className="h-4 w-4" />
+                Seguir torneo
+              </Button>
+            )}
+          </div>
         </div>
 
-        {/* Stats Section */}
+        {/* Stats */}
         <div className="mb-8">
-          {/* Desktop View */}
           <div className="hidden md:grid md:grid-cols-4 gap-6">
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
                   Participantes Totales
                 </CardTitle>
@@ -148,7 +220,7 @@ export default function TournamentDashboard() {
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
                   Recaudación Mensual
                 </CardTitle>
@@ -165,7 +237,7 @@ export default function TournamentDashboard() {
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
                   Costo por Predicción
                 </CardTitle>
@@ -180,7 +252,7 @@ export default function TournamentDashboard() {
             </Card>
 
             <Card>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+              <CardHeader className="flex flex-row items-center justify-between pb-2">
                 <CardTitle className="text-sm font-medium">
                   Próximo Cierre
                 </CardTitle>
@@ -193,7 +265,7 @@ export default function TournamentDashboard() {
             </Card>
           </div>
 
-          {/* Mobile View - Collapsible */}
+          {/* Mobile Collapsible */}
           <div className="md:hidden">
             <details className="bg-white border rounded-lg shadow-sm">
               <summary className="flex justify-between items-center px-4 py-3 cursor-pointer">
@@ -207,7 +279,7 @@ export default function TournamentDashboard() {
                   <Card className="p-3">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium flex items-center gap-1">
-                        <Users className="h-4 w-4 text-gray-500" />{" "}
+                        <Users className="h-4 w-4 text-gray-500" />
                         Participantes
                       </CardTitle>
                     </CardHeader>
@@ -217,11 +289,10 @@ export default function TournamentDashboard() {
                       </div>
                     </CardContent>
                   </Card>
-
                   <Card className="p-3">
                     <CardHeader className="pb-2">
                       <CardTitle className="text-sm font-medium flex items-center gap-1">
-                        <DollarSign className="h-4 w-4 text-gray-500" />{" "}
+                        <DollarSign className="h-4 w-4 text-gray-500" />
                         Recaudación
                       </CardTitle>
                     </CardHeader>

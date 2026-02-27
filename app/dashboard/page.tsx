@@ -40,7 +40,6 @@ interface Tournament {
 export default function Dashboard() {
   const router = useRouter();
   const [userTournaments, setUserTournaments] = useState<Tournament[]>([]);
-
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
@@ -49,6 +48,10 @@ export default function Dashboard() {
       try {
         const userRes = await api.get<Tournament[]>("/tournament/user");
         setUserTournaments(userRes);
+
+        if (userRes.length === 0) {
+          router.replace("/tournament/search");
+        }
       } catch (error) {
         console.error("Error fetching tournaments:", error);
       } finally {
@@ -57,7 +60,7 @@ export default function Dashboard() {
     };
 
     fetchData();
-  }, []);
+  }, [router]);
 
   const handleTournamentClick = (id: string) =>
     router.push(`/tournament/${id}`);
