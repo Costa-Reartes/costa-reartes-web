@@ -36,7 +36,6 @@ interface TournamentInfo {
   tournamentName: string;
   leagueName: string;
   leagueImageUrl?: string;
-  followed: boolean;
 }
 
 export default function TournamentDashboard() {
@@ -50,6 +49,7 @@ export default function TournamentDashboard() {
     null,
   );
   const [statsData, setStatsData] = useState<TournamentStats>();
+  const [isFollowing, setIsFollowing] = useState(false);
   const [isFollowLoading, setIsFollowLoading] = useState(false);
 
   const fetchTournamentInfo = async () => {
@@ -65,7 +65,6 @@ export default function TournamentDashboard() {
       tournamentName: data.name,
       leagueName: data.league.name,
       leagueImageUrl: data.league.logoUrl,
-      followed: data.followed,
     });
   };
 
@@ -74,6 +73,14 @@ export default function TournamentDashboard() {
       `/tournament/${tournamentId}/stats`,
     );
     setStatsData(stats);
+  };
+
+  const fetchFollowStatus = async () => {
+    const res = await api.get<{ following: boolean }>(
+      `/tournament/${tournamentId}/follow-status`,
+    );
+
+    setIsFollowing(res.following);
   };
 
   const handleFollow = async () => {
@@ -86,7 +93,7 @@ export default function TournamentDashboard() {
     setIsFollowLoading(true);
     try {
       await api.post(`/tournament/${tournamentId}/follow`);
-      setTournamentInfo((prev) => prev && { ...prev, followed: true });
+      setIsFollowing(true);
     } catch (err) {
       console.error("Error al seguir torneo:", err);
     } finally {
@@ -98,7 +105,7 @@ export default function TournamentDashboard() {
     setIsFollowLoading(true);
     try {
       await api.delete(`/tournament/${tournamentId}/unfollow`);
-      setTournamentInfo((prev) => prev && { ...prev, followed: false });
+      setIsFollowing(false);
     } catch (err) {
       console.error("Error al dejar de seguir torneo:", err);
     } finally {
@@ -109,7 +116,11 @@ export default function TournamentDashboard() {
   useEffect(() => {
     const loadInitialData = async () => {
       setIsLoadingPage(true);
-      await Promise.all([fetchTournamentInfo(), fetchStats()]);
+      await Promise.all([
+        fetchTournamentInfo(),
+        fetchStats(),
+        fetchFollowStatus(),
+      ]);
       setIsLoadingPage(false);
     };
     loadInitialData();
@@ -152,7 +163,7 @@ export default function TournamentDashboard() {
 
           {/* Follow / Unfollow - desktop */}
           <div className="hidden sm:block">
-            {tournamentInfo?.followed ? (
+            {isFollowing ? (
               <Button
                 variant="outline"
                 disabled={isFollowLoading}
@@ -176,7 +187,7 @@ export default function TournamentDashboard() {
 
           {/* Follow / Unfollow - mobile */}
           <div className="block sm:hidden border-t pt-4">
-            {tournamentInfo?.followed ? (
+            {isFollowing ? (
               <Button
                 variant="outline"
                 disabled={isFollowLoading}
