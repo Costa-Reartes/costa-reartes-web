@@ -101,20 +101,6 @@ export default function FechaDetailPage() {
   return (
     <div className="min-h-screen bg-gray-50">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        {/* Back button */}
-        <div className="mb-4">
-          <Link href={`/dashboard/tournament/${tournamentId}`}>
-            <Button
-              variant="ghost"
-              size="sm"
-              className="flex items-center gap-2"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              Volver
-            </Button>
-          </Link>
-        </div>
-
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
           {/* Left side: title + status */}
           <div className="flex flex-col">

@@ -218,7 +218,7 @@ export default function PredictionPage() {
                             type="number"
                             min="0"
                             max="10"
-                            placeholder="0"
+                            placeholder="-"
                             value={predictions[match.id]?.home_team || ""}
                             onChange={(e) =>
                               handlePredictionChange(
@@ -249,7 +249,7 @@ export default function PredictionPage() {
                             type="number"
                             min="0"
                             max="10"
-                            placeholder="0"
+                            placeholder="-"
                             value={predictions[match.id]?.away_team || ""}
                             onChange={(e) =>
                               handlePredictionChange(
