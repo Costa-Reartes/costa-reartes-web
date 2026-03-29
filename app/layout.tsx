@@ -1,41 +1,31 @@
 import type { Metadata } from "next";
-import type React from "react";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Inter } from "next/font/google";
+import { Analytics } from "@vercel/analytics/next";
 import "./globals.css";
 import { AuthProvider } from "@/lib/auth";
-import { AppWrapper } from "@/components/layout/wrapper";
 
-const geistSans = Geist({
+const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-geist-sans",
-});
-
-const geistMono = Geist_Mono({
-  subsets: ["latin"],
-  variable: "--font-geist-mono",
+  variable: "--font-inter",
 });
 
 export const metadata: Metadata = {
-  title: "Prode360 - Predicciones Deportivas",
-  description: "Plataforma de predicciones deportivas con premios reales",
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-    apple: "/favicon.svg",
-  },
+  title: "Complejo Las Cumbres — Reservas de Cabañas",
+  description:
+    "Reserva tu cabaña ideal en el corazón de la naturaleza. Disfruta de paz, tranquilidad y confort en nuestro complejo de cabañas.",
+  generator: "v0.app",
 };
 
 export default function RootLayout({
   children,
-}: {
+}: Readonly<{
   children: React.ReactNode;
-}) {
+}>) {
   return (
     <html lang="es">
-      <body className={`${geistSans.variable} ${geistMono.variable} antialiased`}>
-        <AuthProvider>
-          <AppWrapper>{children}</AppWrapper>
-        </AuthProvider>
+      <body className={`${inter.variable} font-sans antialiased`}>
+        <AuthProvider>{children}</AuthProvider>
+        <Analytics />
       </body>
     </html>
   );
