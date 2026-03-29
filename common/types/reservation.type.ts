@@ -6,7 +6,8 @@ export type Reservation = {
   cabinId: string;
   checkIn: string;
   checkOut: string;
-  totalPrice: number;
+  totalAmount: number;
+  deposit: number;
   status: ReservationStatus;
   createdAt: Date;
   guest: {

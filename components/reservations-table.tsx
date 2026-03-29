@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { api } from "@/lib/api";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import {
   Dialog,
@@ -25,15 +24,21 @@ import { formatDate, nightsBetween } from "@/common/helpers";
 import { Guest, Reservation } from "@/common/types";
 import { Pencil, Trash2 } from "lucide-react";
 
+type Cabin = {
+  id: string;
+  name: string;
+  basePrice: number;
+};
+
 export function ReservationsTable({ cabinId }: { cabinId?: string }) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
+  const [cabins, setCabins] = useState<Cabin[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editing, setEditing] = useState<Reservation | null>(null);
 
-  const [guestSuggestions, setGuestSuggestions] = useState<any[]>([]);
-  const [selectedGuest, setSelectedGuest] = useState<any | null>(null);
+  const [guestSuggestions, setGuestSuggestions] = useState<Guest[]>([]);
 
   const [form, setForm] = useState({
     email: "",
@@ -42,29 +47,67 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
     cabinId: cabinId || "",
     checkin: "",
     checkout: "",
+    totalAmount: "",
+    deposit: "",
   });
+
+  /* ================= FETCH ================= */
 
   async function fetchReservations() {
     const url = cabinId ? `/reservations/cabin/${cabinId}` : `/reservations`;
-
     const data = await api.get<Reservation[]>(url);
     setReservations(data);
   }
+
+  async function fetchCabins() {
+    const data = await api.get<Cabin[]>("/cabin");
+    setCabins(data);
+  }
+
+  useEffect(() => {
+    Promise.all([fetchReservations(), fetchCabins()]).finally(() =>
+      setLoading(false)
+    );
+  }, [cabinId]);
+
+  /* ================= AUTOCOMPLETE ================= */
 
   useEffect(() => {
     if (!form.email) return;
 
     const timeout = setTimeout(async () => {
-      const data = await api.get<Guest[]>(`/guests/search?email=${form.email}`);
+      const data = await api.get<Guest[]>(
+        `/guests/search?email=${form.email}`
+      );
       setGuestSuggestions(data);
     }, 300);
 
     return () => clearTimeout(timeout);
   }, [form.email]);
 
-  useEffect(() => {
-    fetchReservations().finally(() => setLoading(false));
-  }, [cabinId]);
+  function selectGuest(g: Guest) {
+    setForm((prev) => ({
+      ...prev,
+      email: g.email,
+      firstName: g.firstName,
+      lastName: g.lastName,
+    }));
+    setGuestSuggestions([]);
+  }
+
+  /* ================= PRICE SUGGESTION ================= */
+
+  const suggestedTotal = useMemo(() => {
+    if (!form.cabinId || !form.checkin || !form.checkout) return 0;
+
+    const cabin = cabins.find((c) => c.id === form.cabinId);
+    if (!cabin) return 0;
+
+    const nights = nightsBetween(form.checkin, form.checkout);
+    return nights * cabin.basePrice;
+  }, [form.cabinId, form.checkin, form.checkout, cabins]);
+
+  /* ================= ACTIONS ================= */
 
   function openCreate() {
     setEditing(null);
@@ -75,6 +118,8 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
       cabinId: cabinId || "",
       checkin: "",
       checkout: "",
+      totalAmount: "",
+      deposit: "",
     });
     setDialogOpen(true);
   }
@@ -88,21 +133,10 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
       cabinId: r.cabinId,
       checkin: r.checkIn.split("T")[0],
       checkout: r.checkOut.split("T")[0],
+      totalAmount: String(r.totalAmount ?? ""),
+      deposit: String(r.deposit ?? ""),
     });
     setDialogOpen(true);
-  }
-
-  function selectGuest(g: any) {
-    setSelectedGuest(g);
-
-    setForm({
-      ...form,
-      email: g.email,
-      firstName: g.firstName,
-      lastName: g.lastName,
-    });
-
-    setGuestSuggestions([]);
   }
 
   const isValid =
@@ -111,19 +145,28 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
     form.lastName &&
     form.checkin &&
     form.checkout &&
-    form.cabinId;
+    form.cabinId &&
+    form.totalAmount;
 
   async function handleSave() {
     if (!isValid) return;
 
-    await api.post("/reservations", {
+    const payload = {
       email: form.email,
       firstName: form.firstName,
       lastName: form.lastName,
       cabinId: form.cabinId,
       checkIn: form.checkin,
       checkOut: form.checkout,
-    });
+      totalAmount: Number(form.totalAmount),
+      deposit: Number(form.deposit || 0),
+    };
+
+    if (editing) {
+      await api.patch(`/reservations/${editing.id}`, payload);
+    } else {
+      await api.post("/reservations", payload);
+    }
 
     await fetchReservations();
     setDialogOpen(false);
@@ -134,11 +177,13 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
     await fetchReservations();
   }
 
+  /* ================= RENDER ================= */
+
   return (
     <Card className="p-5">
       <div className="flex justify-between mb-4">
         <h3 className="font-semibold">Reservaciones</h3>
-        {cabinId && <Button onClick={openCreate}>Nueva reserva</Button>}{" "}
+        {cabinId && <Button onClick={openCreate}>Nueva reserva</Button>}
       </div>
 
       <Table>
@@ -149,47 +194,65 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
             <TableHead>Check-in</TableHead>
             <TableHead>Check-out</TableHead>
             <TableHead>Noches</TableHead>
+            <TableHead>Total</TableHead>
+            <TableHead>Seña</TableHead>
+            <TableHead>Restante</TableHead>
             <TableHead />
           </TableRow>
         </TableHeader>
 
         <TableBody>
-          {reservations.map((r) => (
-            <TableRow key={r.id}>
-              <TableCell>
-                {r.guest.firstName} {r.guest.lastName}
-              </TableCell>
-              {!cabinId && <TableCell>{r.cabin.name}</TableCell>}
-              <TableCell>{formatDate(r.checkIn)}</TableCell>
-              <TableCell>{formatDate(r.checkOut)}</TableCell>
-              <TableCell>{nightsBetween(r.checkIn, r.checkOut)}</TableCell>
+          {reservations.map((r) => {
+            const remaining = (r.totalAmount ?? 0) - (r.deposit ?? 0);
 
-              <TableCell className="text-right">
-                <div className="flex items-center justify-end">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => openEdit(r)}
-                  >
-                    <Pencil className="w-4 h-4" />
-                  </Button>
+            return (
+              <TableRow key={r.id}>
+                <TableCell>
+                  {r.guest.firstName} {r.guest.lastName}
+                </TableCell>
 
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleDelete(r.id)}
-                    className="text-destructive hover:text-destructive"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              </TableCell>
-            </TableRow>
-          ))}
+                {!cabinId && <TableCell>{r.cabin.name}</TableCell>}
+
+                <TableCell>{formatDate(r.checkIn)}</TableCell>
+                <TableCell>{formatDate(r.checkOut)}</TableCell>
+                <TableCell>
+                  {nightsBetween(r.checkIn, r.checkOut)}
+                </TableCell>
+
+                <TableCell>${r.totalAmount ?? 0}</TableCell>
+                <TableCell>${r.deposit ?? 0}</TableCell>
+                <TableCell className="font-medium">
+                  ${remaining}
+                </TableCell>
+
+                <TableCell className="text-right">
+                  <div className="flex justify-end">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEdit(r)}
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </Button>
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDelete(r.id)}
+                      className="text-destructive"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </Button>
+                  </div>
+                </TableCell>
+              </TableRow>
+            );
+          })}
         </TableBody>
       </Table>
 
-      {/* MODAL */}
+      {/* ================= MODAL ================= */}
+
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent>
           <DialogHeader>
@@ -204,11 +267,12 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
               <label className="text-sm font-medium">Email</label>
               <Input
                 value={form.email}
-                onChange={(e) => setForm({ ...form, email: e.target.value })}
-                placeholder="ejemplo@email.com"
+                autoComplete="off"
+                onChange={(e) =>
+                  setForm({ ...form, email: e.target.value })
+                }
               />
 
-              {/* AUTOCOMPLETE */}
               {guestSuggestions.length > 0 && (
                 <div className="border rounded shadow bg-white">
                   {guestSuggestions.map((g) => (
@@ -240,7 +304,9 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
               <label className="text-sm font-medium">Apellido</label>
               <Input
                 value={form.lastName}
-                onChange={(e) => setForm({ ...form, lastName: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, lastName: e.target.value })
+                }
               />
             </div>
 
@@ -249,12 +315,59 @@ export function ReservationsTable({ cabinId }: { cabinId?: string }) {
               <Input
                 type="date"
                 value={form.checkin}
-                onChange={(e) => setForm({ ...form, checkin: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, checkin: e.target.value })
+                }
               />
               <Input
                 type="date"
                 value={form.checkout}
-                onChange={(e) => setForm({ ...form, checkout: e.target.value })}
+                onChange={(e) =>
+                  setForm({ ...form, checkout: e.target.value })
+                }
+              />
+            </div>
+
+            {/* SUGERENCIA */}
+            {suggestedTotal > 0 && (
+              <div className="text-sm text-muted-foreground">
+                Sugerido: <strong>${suggestedTotal}</strong> ({nightsBetween(form.checkin, form.checkout)} noches)
+                <Button
+                  variant="link"
+                  size="sm"
+                  onClick={() =>
+                    setForm((prev) => ({
+                      ...prev,
+                      totalAmount: String(suggestedTotal),
+                    }))
+                  }
+                >
+                  usar
+                </Button>
+              </div>
+            )}
+
+            {/* TOTAL */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Monto total</label>
+              <Input
+                type="number"
+                value={form.totalAmount}
+                onChange={(e) =>
+                  setForm({ ...form, totalAmount: e.target.value })
+                }
+              />
+            </div>
+
+            {/* SEÑA */}
+            <div className="space-y-2">
+              <label className="text-sm font-medium">Seña</label>
+              <Input
+                type="number"
+                value={form.deposit}
+                onChange={(e) =>
+                  setForm({ ...form, deposit: e.target.value })
+                }
               />
             </div>
           </div>
