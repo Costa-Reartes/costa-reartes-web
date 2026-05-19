@@ -1,18 +1,23 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { useStore } from "@/lib/store";
 import { CabinsGrid } from "./cabins-grid";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Link from "next/link";
-import { CABINS } from "@/lib/data";
+import { api } from "@/lib/api";
+import type { Cabin } from "@/lib/data";
 
 export function BookingResults() {
   const searchParams = useSearchParams();
 
   const checkIn = searchParams.get("checkin") || "";
   const checkOut = searchParams.get("checkout") || "";
+
+  const [cabins, setCabins] = useState<Cabin[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const nightCount =
     checkIn && checkOut
@@ -25,8 +30,29 @@ export function BookingResults() {
         )
       : 1;
 
-  const handleSelectCabin = (cabin: (typeof CABINS)[0]) => {
-    // Cabin selection could be used for further actions
+  useEffect(() => {
+    async function load() {
+      if (!checkIn || !checkOut) return;
+
+      setLoading(true);
+      setError(null);
+      try {
+        const data = await api.get<Cabin[]>(
+          `/cabin/available?checkin=${encodeURIComponent(checkIn)}&checkout=${encodeURIComponent(checkOut)}`,
+        );
+        setCabins(data || []);
+      } catch (err) {
+        setError(err instanceof Error ? err.message : String(err));
+        setCabins([]);
+      } finally {
+        setLoading(false);
+      }
+    }
+
+    load();
+  }, [checkIn, checkOut]);
+
+  const handleSelectCabin = (cabin: Cabin) => {
     console.log("Selected cabin:", cabin.name);
   };
 
@@ -53,7 +79,7 @@ export function BookingResults() {
               {formatDate(checkIn)} - {formatDate(checkOut)}
             </p>
             <p className="text-sm text-muted-foreground">
-              {CABINS.length} cabañas disponibles • {nightCount}{" "}
+              {loading ? "Cargando..." : `${cabins.length} cabañas disponibles`} • {nightCount}{" "}
               {nightCount === 1 ? "noche" : "noches"}
             </p>
           </div>
@@ -61,9 +87,18 @@ export function BookingResults() {
       </div>
 
       <div className="max-w-6xl mx-auto px-4 py-8">
-        <CabinsGrid cabins={CABINS} onSelectCabin={handleSelectCabin} />
+        {loading && <div className="py-8 text-center">Cargando cabañas...</div>}
 
-        {CABINS.length === 0 && (
+        {error && (
+          <div className="text-center py-12">
+            <p className="text-red-600 mb-4">{error}</p>
+            <Link href="/">
+              <Button>Nueva búsqueda</Button>
+            </Link>
+          </div>
+        )}
+
+        {!loading && !error && cabins.length === 0 && (
           <div className="text-center py-12">
             <p className="text-muted-foreground mb-4">
               No hay cabañas disponibles para estas fechas
@@ -72,6 +107,10 @@ export function BookingResults() {
               <Button>Nueva búsqueda</Button>
             </Link>
           </div>
+        )}
+
+        {!loading && !error && cabins.length > 0 && (
+          <CabinsGrid cabins={cabins} onSelectCabin={handleSelectCabin} />
         )}
       </div>
     </div>
