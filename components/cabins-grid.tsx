@@ -1,63 +1,114 @@
-'use client'
+"use client";
 
-import Image from 'next/image'
-import { Heart, Users } from 'lucide-react'
-import { Cabin, formatCOP } from '@/lib/data'
+import Image from "next/image";
+import { Users, Plus, Check } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import type { Cabin } from "@/common/types";
+import { formatCOP } from "@/lib/data";
+
+export type CartItem = {
+  cabin: Cabin;
+  nights: number;
+  total: number;
+};
 
 interface CabinsGridProps {
-  cabins: Cabin[]
-  onSelectCabin?: (cabin: Cabin) => void
+  cabins: Cabin[];
+  nightCount: number;
+  cartItems: CartItem[];
+  onAdd: (cabin: Cabin) => void;
+  onRemove: (cabinId: string) => void;
 }
 
-export function CabinsGrid({ cabins, onSelectCabin }: CabinsGridProps) {
+export function CabinsGrid({ cabins, nightCount, cartItems, onAdd, onRemove }: CabinsGridProps) {
+  const isInCart = (cabinId: string) => cartItems.some((item) => item.cabin.id === cabinId);
+
   return (
-    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-      {cabins.map((cabin) => (
-        <div
-          key={cabin.id}
-          onClick={() => onSelectCabin?.(cabin)}
-          className="bg-white rounded-lg overflow-hidden shadow-sm hover:shadow-lg transition-shadow cursor-pointer border border-border"
-        >
-          <div className="relative h-48 w-full bg-muted">
-            <Image
-              src={cabin.image}
-              alt={cabin.name}
-              fill
-              className="object-cover"
-            />
-            <button className="absolute top-3 right-3 bg-white rounded-full p-2 hover:bg-accent transition-colors">
-              <Heart className="w-5 h-5 text-destructive" />
-            </button>
-          </div>
-          <div className="p-4">
-            <h3 className="font-semibold text-lg text-foreground mb-2">
-              {cabin.name}
-            </h3>
-            <p className="text-sm text-muted-foreground mb-3 line-clamp-2">
-              {cabin.description}
-            </p>
-            <div className="flex items-center gap-2 mb-3 text-sm text-muted-foreground">
-              <Users className="w-4 h-4" />
-              <span>Hasta {cabin.capacity} {cabin.capacity === 1 ? 'huésped' : 'huéspedes'}</span>
-            </div>
-            <div className="space-y-2">
-              <div className="flex flex-wrap gap-1">
-                {cabin.amenities.slice(0, 3).map((amenity, i) => (
-                  <span key={i} className="text-xs bg-secondary text-secondary-foreground px-2 py-1 rounded">
-                    {amenity}
-                  </span>
-                ))}
+    <div className="flex flex-col gap-4">
+      {cabins.map((cabin) => {
+        const added = isInCart(cabin.id);
+        const totalPrice = cabin.basePrice * nightCount;
+        const imageUrl = cabin.images?.[0] || "/placeholder.jpg";
+
+        return (
+          <div
+            key={cabin.id}
+            className="bg-white rounded-lg border border-border overflow-hidden shadow-sm hover:shadow-md transition-shadow"
+          >
+            <div className="flex flex-row">
+              {/* Image */}
+              <div className="relative w-56 shrink-0 min-h-50">
+                <Image
+                  src={imageUrl}
+                  alt={cabin.name}
+                  fill
+                  className="object-cover"
+                  unoptimized
+                />
+              </div>
+
+              {/* Info */}
+              <div className="flex flex-col flex-1 p-5 gap-3">
+                <div>
+                  <h3 className="text-lg font-semibold text-foreground mb-1">{cabin.name}</h3>
+                  <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-2">
+                    <Users className="w-4 h-4" />
+                    <span>
+                      {cabin.capacity} {cabin.capacity === 1 ? "huésped" : "huéspedes"}
+                    </span>
+                  </div>
+                  <p className="text-sm text-muted-foreground line-clamp-3">{cabin.description}</p>
+                </div>
+
+                {cabin.amenities?.length > 0 && (
+                  <div className="flex flex-wrap gap-1">
+                    {cabin.amenities.slice(0, 4).map((amenity, i) => (
+                      <span
+                        key={i}
+                        className="text-xs bg-secondary text-secondary-foreground px-2 py-0.5 rounded"
+                      >
+                        {amenity}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
-            <div className="flex items-baseline gap-1 mt-4 pt-4 border-t border-border">
-              <span className="text-2xl font-bold text-primary">
-                {formatCOP(cabin.price)}
-              </span>
-              <span className="text-sm text-muted-foreground">/ noche</span>
+
+            {/* Rate row */}
+            <div className="border-t border-border px-5 py-3 flex items-center justify-between gap-4">
+              <div>
+                <p className="text-sm font-medium text-foreground">Tarifa estándar</p>
+                <p className="text-xs text-muted-foreground">
+                  {nightCount} {nightCount === 1 ? "noche" : "noches"}
+                </p>
+              </div>
+              <div className="flex items-center gap-4">
+                <div className="text-right">
+                  <p className="text-lg font-bold text-foreground">{formatCOP(totalPrice)}</p>
+                  <p className="text-xs text-muted-foreground">{formatCOP(cabin.basePrice)} / noche</p>
+                </div>
+                {added ? (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => onRemove(cabin.id)}
+                    className="min-w-25"
+                  >
+                    <Check className="w-4 h-4 mr-1.5" />
+                    Añadido
+                  </Button>
+                ) : (
+                  <Button size="sm" onClick={() => onAdd(cabin)} className="min-w-25">
+                    <Plus className="w-4 h-4 mr-1.5" />
+                    Añadir
+                  </Button>
+                )}
+              </div>
             </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
-  )
+  );
 }
