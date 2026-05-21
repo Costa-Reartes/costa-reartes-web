@@ -2,77 +2,57 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { CalendarDays, Users, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Search } from "lucide-react";
+import DateRangePicker, { type DateRange } from "@/components/date-range-picker";
+import { format } from "date-fns";
 
 export default function SearchBox() {
   const router = useRouter();
-  const today = new Date().toISOString().split("T")[0];
-  const tomorrow = new Date(Date.now() + 86400000).toISOString().split("T")[0];
-
-  const [checkin, setCheckin] = useState(today);
-  const [checkout, setCheckout] = useState(tomorrow);
+  const [range, setRange] = useState<DateRange>({ start: null, end: null });
   const [error, setError] = useState("");
 
   function handleSearch() {
-    if (!checkin || !checkout) {
-      setError("Por favor selecciona las fechas de entrada y salida.");
-      return;
-    }
-    if (checkin >= checkout) {
-      setError("La fecha de salida debe ser posterior a la de entrada.");
+    if (!range.start || !range.end) {
+      setError("Por favor seleccioná las fechas de llegada y salida.");
       return;
     }
     setError("");
-    router.push(
-      `/resultados?checkin=${checkin}&checkout=${checkout}`,
-    );
+    const checkin = format(range.start, "yyyy-MM-dd");
+    const checkout = format(range.end, "yyyy-MM-dd");
+    router.push(`/resultados?checkin=${checkin}&checkout=${checkout}`);
   }
 
   return (
-    <div className="w-full max-w-4xl mx-auto">
-      <div className="bg-white rounded-full shadow-lg border flex flex-col md:flex-row items-stretch overflow-hidden">
-        {/* Check-in */}
-        <div className="flex-1 px-4 py-3 flex flex-col justify-center border-b md:border-b-0 md:border-r">
-          <label className="text-[10px] font-medium text-gray-400 uppercase">
-            Check-in
-          </label>
-          <input
-            type="date"
-            value={checkin}
-            min={today}
-            onChange={(e) => setCheckin(e.target.value)}
-            className="text-sm outline-none bg-transparent"
-          />
-        </div>
+    <div className="w-full max-w-3xl mx-auto">
+      <div className="bg-white/95 backdrop-blur-md rounded-2xl shadow-2xl border border-white/60 overflow-visible">
+        <div className="flex flex-col sm:flex-row items-stretch">
+          <div className="flex-1">
+            <DateRangePicker value={range} onChange={setRange} />
+          </div>
 
-        {/* Check-out */}
-        <div className="flex-1 px-4 py-3 flex flex-col justify-center border-b md:border-b-0 md:border-r">
-          <label className="text-[10px] font-medium text-gray-400 uppercase">
-            Check-out
-          </label>
-          <input
-            type="date"
-            value={checkout}
-            min={checkin || today}
-            onChange={(e) => setCheckout(e.target.value)}
-            className="text-sm outline-none bg-transparent"
-          />
-        </div>
-
-        {/* Button */}
-        <div className="flex items-center justify-center p-2">
-          <button
-            onClick={handleSearch}
-            className="bg-black text-white rounded-full px-6 py-3 text-sm font-medium hover:bg-black/90 flex items-center gap-2"
-          >
-            <Search className="w-4 h-4" />
-            Buscar
-          </button>
+          <div className="flex items-center justify-center p-3 sm:pl-0">
+            <button
+              type="button"
+              onClick={handleSearch}
+              className={[
+                "flex items-center gap-2.5 px-7 py-4 rounded-xl text-sm font-semibold",
+                "bg-primary text-primary-foreground",
+                "hover:bg-primary/90 active:scale-95 transition-all duration-150",
+                "shadow-lg shadow-primary/30 w-full sm:w-auto justify-center",
+              ].join(" ")}
+            >
+              <Search className="w-4 h-4" />
+              Buscar
+            </button>
+          </div>
         </div>
       </div>
 
-      {error && <p className="mt-3 text-sm text-red-500">{error}</p>}
+      {error && (
+        <p className="mt-3 text-sm text-white font-medium text-center drop-shadow">
+          {error}
+        </p>
+      )}
     </div>
   );
 }
