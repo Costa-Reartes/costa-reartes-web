@@ -200,7 +200,7 @@ export default function Home() {
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              {["/images/cabin-1.jpg", "/images/cabin-2.jpg", "/images/cabin-3.jpg", "/images/cabin-4.jpg"].map(
+              {["/images/costa-reartes-3.jpeg", "/images/costa-reartes-2.jpeg", "/images/costa-reartes-5.jpeg", "/images/costa-reartes-4.jpeg",].map(
                 (src, i) => (
                   <div
                     key={src}
