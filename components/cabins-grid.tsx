@@ -114,7 +114,7 @@ export function CabinsGrid({ cabins, nightCount, cartItems, onAdd, onRemove }: C
                   {/* Mobile "Ver detalles" link — hidden on sm+ (rate row handles it) */}
                   <button
                     onClick={() => setSelectedCabin(cabin)}
-                    className="sm:hidden self-start flex items-center gap-0.5 text-xs font-medium text-primary mt-0.5"
+                    className="sm:hidden self-start flex items-center gap-0.5 text-xs font-medium text-primary mt-0.5 cursor-pointer"
                   >
                     Ver detalles
                     <ChevronRight className="w-3.5 h-3.5" />

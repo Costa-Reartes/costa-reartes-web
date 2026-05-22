@@ -375,7 +375,7 @@ export default function DateRangePicker({ value, onChange, minDate }: Props) {
             <button
               type="button"
               onClick={() => setLeftMonth(subMonths(leftMonth, 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted transition-colors shrink-0"
+              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted transition-colors shrink-0 cursor-pointer"
             >
               <ChevronLeft className="w-4 h-4 text-foreground/50" />
             </button>
@@ -388,7 +388,7 @@ export default function DateRangePicker({ value, onChange, minDate }: Props) {
             <button
               type="button"
               onClick={() => setLeftMonth(addMonths(leftMonth, 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted transition-colors shrink-0 md:invisible"
+              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted transition-colors shrink-0 md:invisible cursor-pointer"
             >
               <ChevronRight className="w-4 h-4 text-foreground/50" />
             </button>
@@ -414,7 +414,7 @@ export default function DateRangePicker({ value, onChange, minDate }: Props) {
             <button
               type="button"
               onClick={() => setLeftMonth(addMonths(leftMonth, 1))}
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted transition-colors shrink-0"
+              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-muted transition-colors shrink-0 cursor-pointer"
             >
               <ChevronRight className="w-4 h-4 text-foreground/50" />
             </button>
@@ -453,7 +453,7 @@ export default function DateRangePicker({ value, onChange, minDate }: Props) {
               onChange({ start: null, end: null });
               setPhase("start");
             }}
-            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors shrink-0"
+            className="flex items-center gap-1 text-xs text-muted-foreground hover:text-destructive transition-colors shrink-0 cursor-pointer"
           >
             <X className="w-3 h-3" />
             Limpiar
@@ -472,7 +472,7 @@ export default function DateRangePicker({ value, onChange, minDate }: Props) {
           type="button"
           onClick={() => openFor("start")}
           className={[
-            "group flex-1 flex items-center gap-3.5 px-6 py-4 text-left",
+            "group flex-1 flex items-center gap-3.5 px-6 py-4 text-left cursor-pointer",
             "transition-all duration-200 focus:outline-none",
             open && activeField === "start"
               ? "bg-primary/4"
@@ -521,7 +521,7 @@ export default function DateRangePicker({ value, onChange, minDate }: Props) {
           type="button"
           onClick={() => openFor("end")}
           className={[
-            "group flex-1 flex items-center gap-3.5 px-6 py-4 text-left",
+            "group flex-1 flex items-center gap-3.5 px-6 py-4 text-left cursor-pointer",
             "transition-all duration-200 focus:outline-none",
             open && activeField === "end"
               ? "bg-primary/4"

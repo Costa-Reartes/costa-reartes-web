@@ -133,7 +133,7 @@ export function CabinDetailModal({
         <button
           key={i}
           onClick={() => setCurrentImage(i)}
-          className={`rounded-full transition-all duration-200 ${
+          className={`rounded-full transition-all duration-200 cursor-pointer ${
             i === currentImage
               ? "w-5 h-1.5 bg-white"
               : "w-1.5 h-1.5 bg-white/50 hover:bg-white/80"
@@ -180,7 +180,7 @@ export function CabinDetailModal({
           <div className="flex items-center px-3 pb-3 gap-2">
             <button
               onClick={onClose}
-              className="w-11 h-11 rounded-full bg-muted/70 hover:bg-muted active:scale-90 flex items-center justify-center text-foreground transition-all shrink-0"
+              className="w-11 h-11 rounded-full bg-muted/70 hover:bg-muted active:scale-90 flex items-center justify-center text-foreground transition-all shrink-0 cursor-pointer"
               aria-label="Cerrar"
             >
               <X className="w-4.5 h-4.5" />
@@ -213,14 +213,14 @@ export function CabinDetailModal({
             <>
               <button
                 onClick={prev}
-                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all hover:scale-110"
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all hover:scale-110 cursor-pointer"
                 aria-label="Imagen anterior"
               >
                 <ChevronLeft className="w-5 h-5" />
               </button>
               <button
                 onClick={next}
-                className="absolute right-14 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all hover:scale-110"
+                className="absolute right-14 top-1/2 -translate-y-1/2 w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all hover:scale-110 cursor-pointer"
                 aria-label="Imagen siguiente"
               >
                 <ChevronRight className="w-5 h-5" />
@@ -231,7 +231,7 @@ export function CabinDetailModal({
           {/* Desktop close button — overlaid on image */}
           <button
             onClick={onClose}
-            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all hover:scale-110"
+            className="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/40 hover:bg-black/70 backdrop-blur-sm flex items-center justify-center text-white transition-all hover:scale-110 cursor-pointer"
             aria-label="Cerrar"
           >
             <X className="w-5 h-5" />

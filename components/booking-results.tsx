@@ -175,7 +175,7 @@ export function BookingResults() {
                 <button
                   onClick={() => setEditingDates((v) => !v)}
                   className={cn(
-                    "flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium",
+                    "flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-medium cursor-pointer",
                     "select-none transition-all duration-150",
                     editingDates
                       ? "bg-primary text-primary-foreground shadow-sm"
@@ -363,7 +363,7 @@ export function BookingResults() {
                         <p className="text-sm font-medium">{formatARS(item.total)}</p>
                         <button
                           onClick={() => removeFromCart(item.cabin.id)}
-                          className="text-muted-foreground hover:text-destructive transition-colors"
+                          className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
                           aria-label="Eliminar"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
@@ -437,7 +437,7 @@ export function BookingResults() {
             <div className="px-4 pt-3 pb-2 flex items-center justify-between gap-4">
               <button
                 onClick={() => setCartExpanded((v) => !v)}
-                className="flex items-center gap-2 min-w-0 flex-1 text-left"
+                className="flex items-center gap-2 min-w-0 flex-1 text-left cursor-pointer"
               >
                 <ChevronUp
                   className={cn(
@@ -502,7 +502,7 @@ export function BookingResults() {
                         <p className="text-sm font-medium">{formatARS(item.total)}</p>
                         <button
                           onClick={() => removeFromCart(item.cabin.id)}
-                          className="text-muted-foreground hover:text-destructive transition-colors"
+                          className="text-muted-foreground hover:text-destructive transition-colors cursor-pointer"
                           aria-label="Eliminar"
                         >
                           <Trash2 className="w-3.5 h-3.5" />

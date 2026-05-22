@@ -36,7 +36,7 @@ export default function SearchBox() {
               onClick={handleSearch}
               className={[
                 "flex items-center gap-2.5 px-7 py-4 rounded-xl text-sm font-semibold",
-                "bg-primary text-primary-foreground",
+                "bg-primary text-primary-foreground cursor-pointer",
                 "hover:bg-primary/90 active:scale-95 transition-all duration-150",
                 "shadow-lg shadow-primary/30 w-full sm:w-auto justify-center",
               ].join(" ")}
