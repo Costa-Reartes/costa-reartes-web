@@ -4,11 +4,12 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { CabinsGrid, type CartItem } from "./cabins-grid";
 import { Button } from "@/components/ui/button";
-import { ArrowLeft, ArrowRight, Moon, Shield, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Calendar, Moon, Shield, Trash2 } from "lucide-react";
 import Link from "next/link";
 import { api } from "@/lib/api";
-import { formatCOP } from "@/lib/data";
+import { formatARS } from "@/common/helpers";
 import type { Cabin } from "@/common/types";
+import { cn } from "@/lib/utils";
 
 export function BookingResults() {
   const searchParams = useSearchParams();
@@ -56,7 +57,7 @@ export function BookingResults() {
     if (cartItems.some((item) => item.cabin.id === cabin.id)) return;
     setCartItems((prev) => [
       ...prev,
-      { cabin, nights: nightCount, total: cabin.basePrice * nightCount },
+      { cabin, nights: nightCount, total: (Number(cabin.price) || 0) * nightCount },
     ]);
   };
 
@@ -66,64 +67,89 @@ export function BookingResults() {
 
   const formatShortDate = (dateStr: string) => {
     if (!dateStr) return "";
-    return new Date(dateStr).toLocaleDateString("es-ES", {
+    return new Date(dateStr + "T12:00:00").toLocaleDateString("es-AR", {
       day: "numeric",
       month: "short",
-      year: "numeric",
     });
   };
 
   const subtotal = cartItems.reduce((sum, item) => sum + item.total, 0);
+  const hasMobileBar = cartItems.length > 0;
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header */}
-      <div className="sticky top-0 bg-white border-b border-border z-10">
-        <div className="max-w-7xl mx-auto px-4 py-4">
-          <Link href="/">
-            <Button variant="ghost" size="sm" className="mb-3">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              Volver
-            </Button>
-          </Link>
-          <div className="space-y-0.5">
-            <h1 className="text-2xl font-bold text-foreground">Cabañas disponibles</h1>
-            <p className="text-sm text-muted-foreground">
-              {formatShortDate(checkIn)} → {formatShortDate(checkOut)}
-              {" · "}
-              {loading ? "Cargando..." : `${cabins.length} disponibles`}
-              {" · "}
-              {nightCount} {nightCount === 1 ? "noche" : "noches"}
-            </p>
+      {/* ── Sticky header ── */}
+      <div className="sticky top-0 bg-white/95 backdrop-blur-sm border-b border-border z-10">
+        <div className="max-w-7xl mx-auto px-4">
+          <div className="flex items-center gap-2 h-14">
+            <Link href="/" className="shrink-0 -ml-1.5">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="gap-1.5 px-2.5 h-9 text-muted-foreground hover:text-foreground"
+              >
+                <ArrowLeft className="w-4 h-4 shrink-0" />
+                <span className="hidden sm:inline">Volver</span>
+              </Button>
+            </Link>
+
+            <div className="w-px h-5 bg-border shrink-0" />
+
+            <div className="min-w-0 flex-1">
+              <p className="text-sm font-semibold text-foreground">Cabañas disponibles</p>
+              {checkIn && checkOut && (
+                <p className="text-xs text-muted-foreground truncate">
+                  {formatShortDate(checkIn)} – {formatShortDate(checkOut)}
+                  {" · "}
+                  {loading ? "buscando…" : `${cabins.length} disponibles`}
+                  {" · "}
+                  {nightCount} {nightCount === 1 ? "noche" : "noches"}
+                </p>
+              )}
+            </div>
           </div>
         </div>
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 py-8">
-        <div className="flex gap-6 items-start">
-          {/* Left: cabin list */}
-          <div className="flex-1 min-w-0">
+      {/* ── Main content ── */}
+      <div className="max-w-7xl mx-auto px-4 py-4 sm:py-6">
+        <div className="flex flex-col lg:flex-row gap-6 items-start">
+
+          {/* Cabin list */}
+          <div className={cn("flex-1 min-w-0", hasMobileBar && "pb-28 lg:pb-0")}>
+            {/* Skeleton loader */}
             {loading && (
-              <p className="text-center py-12 text-muted-foreground">Cargando cabañas...</p>
+              <div className="flex flex-col gap-3">
+                {[1, 2, 3].map((i) => (
+                  <div
+                    key={i}
+                    className="bg-white rounded-xl border border-border/60 overflow-hidden animate-pulse"
+                  >
+                    <div className="aspect-4/3 sm:hidden bg-muted" />
+                    <div className="hidden sm:block h-48 bg-muted" />
+                    <div className="p-4 space-y-2.5">
+                      <div className="h-4 bg-muted rounded w-1/2" />
+                      <div className="h-3 bg-muted rounded w-full" />
+                      <div className="h-3 bg-muted rounded w-3/4" />
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
 
             {error && (
-              <div className="text-center py-12">
-                <p className="text-red-600 mb-4">{error}</p>
-                <Link href="/">
-                  <Button>Nueva búsqueda</Button>
-                </Link>
+              <div className="text-center py-16">
+                <p className="text-sm text-destructive mb-4">{error}</p>
+                <Link href="/"><Button>Nueva búsqueda</Button></Link>
               </div>
             )}
 
             {!loading && !error && cabins.length === 0 && (
-              <div className="text-center py-12">
-                <p className="text-muted-foreground mb-4">
+              <div className="text-center py-16">
+                <p className="text-sm text-muted-foreground mb-4">
                   No hay cabañas disponibles para estas fechas
                 </p>
-                <Link href="/">
-                  <Button>Nueva búsqueda</Button>
-                </Link>
+                <Link href="/"><Button>Nueva búsqueda</Button></Link>
               </div>
             )}
 
@@ -138,18 +164,19 @@ export function BookingResults() {
             )}
           </div>
 
-          {/* Right: booking summary */}
-          <div className="w-80 shrink-0 sticky top-36">
-            <div className="bg-white rounded-xl border border-border shadow-md p-5">
-              <h4 className="text-base font-semibold text-foreground mb-4">
+          {/* ── Desktop sidebar ── */}
+          <div className="hidden lg:block w-80 shrink-0 sticky top-20">
+            <div className="bg-white rounded-xl border border-border shadow-sm p-5">
+              <h4 className="text-sm font-semibold text-foreground mb-4">
                 Resumen de la reserva
               </h4>
 
               {checkIn && checkOut && (
                 <>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
+                    <Calendar className="w-3.5 h-3.5 shrink-0" />
                     <span>{formatShortDate(checkIn)}</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <ArrowRight className="w-3 h-3 shrink-0" />
                     <span>{formatShortDate(checkOut)}</span>
                   </div>
                   <div className="flex items-center gap-1.5 text-sm text-muted-foreground mb-4">
@@ -163,10 +190,9 @@ export function BookingResults() {
 
               <hr className="border-border mb-4" />
 
-              {/* Cart items */}
               {cartItems.length === 0 ? (
-                <p className="text-sm text-muted-foreground text-center py-4">
-                  Aún no añadiste ninguna cabaña
+                <p className="text-xs text-muted-foreground text-center py-3">
+                  Añadí una cabaña para comenzar
                 </p>
               ) : (
                 <div className="space-y-3 mb-4">
@@ -179,7 +205,7 @@ export function BookingResults() {
                         <p className="text-xs text-muted-foreground">Tarifa estándar</p>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        <p className="text-sm font-medium">{formatCOP(item.total)}</p>
+                        <p className="text-sm font-medium">{formatARS(item.total)}</p>
                         <button
                           onClick={() => removeFromCart(item.cabin.id)}
                           className="text-muted-foreground hover:text-destructive transition-colors"
@@ -196,36 +222,60 @@ export function BookingResults() {
               {cartItems.length > 0 && (
                 <>
                   <hr className="border-border mb-3" />
-                  <div className="space-y-2 mb-4 text-sm">
+                  <div className="space-y-1.5 mb-4 text-sm">
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Subtotal</span>
-                      <span className="font-medium">{formatCOP(subtotal)}</span>
+                      <span className="font-medium">{formatARS(subtotal)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Impuestos y tasas</span>
-                      <span className="font-medium">{formatCOP(0)}</span>
+                      <span className="font-medium">{formatARS(0)}</span>
                     </div>
-                    <div className="flex justify-between font-semibold">
+                    <div className="flex justify-between font-semibold pt-1">
                       <span>Total</span>
-                      <span>COP {formatCOP(subtotal)}</span>
+                      <span>{formatARS(subtotal)}</span>
                     </div>
                   </div>
                   <hr className="border-border mb-4" />
                 </>
               )}
 
-              <Button className="w-full" disabled={cartItems.length === 0}>
+              <Button className="w-full" size="sm" disabled={cartItems.length === 0}>
                 Reservar ahora
               </Button>
-
               <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground">
                 <Shield className="w-3.5 h-3.5 shrink-0" />
-                <span>Pago seguro online</span>
+                <span>Reserva segura</span>
               </div>
             </div>
           </div>
         </div>
       </div>
+
+      {/* ── Mobile cart bar ── */}
+      {hasMobileBar && (
+        <div
+          className="fixed bottom-0 left-0 right-0 lg:hidden bg-white border-t border-border z-20"
+          style={{
+            boxShadow: "0 -4px 20px rgba(0,0,0,0.08)",
+            paddingBottom: "max(env(safe-area-inset-bottom), 8px)",
+          }}
+        >
+          <div className="px-4 pt-3 pb-1 flex items-center justify-between gap-4">
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-foreground leading-none">
+                {cartItems.length === 1
+                  ? "1 cabaña seleccionada"
+                  : `${cartItems.length} cabañas seleccionadas`}
+              </p>
+              <p className="text-xs text-muted-foreground mt-0.5">Total: {formatARS(subtotal)}</p>
+            </div>
+            <Button size="sm" className="shrink-0 px-6">
+              Reservar
+            </Button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
