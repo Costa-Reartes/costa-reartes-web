@@ -69,6 +69,8 @@
     "geist": "^1.3.1",
     "gel": "latest",
     "input-otp": "1.4.1",
+    "jspdf": "^4.2.1",
+    "jspdf-autotable": "^5.0.8",
     "knex": "latest",
     "kysely": "latest",
     "lucide-react": "^0.454.0",
@@ -92,10 +94,10 @@
     "zod": "^3.24.1"
   },
   "devDependencies": {
+    "@tailwindcss/postcss": "^4.2.0",
     "@types/node": "^22",
     "@types/react": "^19",
     "@types/react-dom": "^19",
-    "@tailwindcss/postcss": "^4.2.0",
     "tailwindcss": "^4.2.0",
     "tw-animate-css": "1.3.3",
     "typescript": "^5"

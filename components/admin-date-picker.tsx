@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, useCallback, Fragment } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, Fragment } from "react";
 import {
   format,
   addMonths,
@@ -25,8 +25,12 @@ export type DateRange = { start: Date | null; end: Date | null };
 interface AdminDatePickerProps {
   value: DateRange;
   onChange: (range: DateRange) => void;
-  /** Leave unset for admin context — allows selecting any past date */
+  /** Earliest selectable date. Defaults to today for create, to existing checkIn for edit. */
   minDate?: Date;
+  /** Dates already occupied by other reservations — shown in rose, unselectable. */
+  disabledDates?: Date[];
+  /** Disables the entire picker (e.g. when no cabin is selected). */
+  disabled?: boolean;
 }
 
 const WEEKDAYS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sa", "Do"];
@@ -44,32 +48,59 @@ function fmt(date: Date | null): string {
   return format(date, "d MMM yyyy", { locale: es });
 }
 
+/**
+ * Walking forward from `start` toward `target`, return the last date that does
+ * NOT cross an occupied night. Equal to `target` when there are none in between.
+ * Occupied checkout = the day BEFORE the first occupied night in the path.
+ */
+function clampToOccupied(start: Date, target: Date, occupied: Set<string>): Date {
+  if (!isAfter(target, start)) return target;
+  const cur = new Date(start);
+  cur.setDate(cur.getDate() + 1);
+  while (!isAfter(cur, target)) {
+    if (occupied.has(format(cur, "yyyy-MM-dd"))) {
+      const prev = new Date(cur);
+      prev.setDate(prev.getDate() - 1);
+      return isAfter(prev, start) ? prev : start;
+    }
+    cur.setDate(cur.getDate() + 1);
+  }
+  return target;
+}
+
+// ── MonthGrid ─────────────────────────────────────────────────────────────
+
 interface MonthGridProps {
   month: Date;
   value: DateRange;
   phase: "start" | "end";
-  hover: Date | null;
+  hover: Date | null;          // already clamped by parent
   min: Date;
+  occupied: Set<string>;       // "yyyy-MM-dd" keys of taken nights
   onDayClick: (d: Date) => void;
   onDayEnter: (d: Date) => void;
   onDayLeave: () => void;
 }
 
-function MonthGrid({ month, value, phase, hover, min, onDayClick, onDayEnter, onDayLeave }: MonthGridProps) {
+function MonthGrid({ month, value, phase, hover, min, occupied, onDayClick, onDayEnter, onDayLeave }: MonthGridProps) {
   const cells = getMonthGrid(month);
 
-  const isDisabled = (d: Date) => isBefore(d, min);
+  const isPast     = (d: Date) => isBefore(d, min);
+  const isOccupied = (d: Date) => occupied.has(format(d, "yyyy-MM-dd"));
+  const isDisabled = (d: Date) => isPast(d) || isOccupied(d);
+
   const isRangeStart = (d: Date) => !!value.start && isSameDay(d, value.start);
-  const isRangeEnd = (d: Date) => !!value.end && isSameDay(d, value.end);
-  const isHoverEnd = (d: Date) =>
+  const isRangeEnd   = (d: Date) => !!value.end   && isSameDay(d, value.end);
+  const isHoverEnd   = (d: Date) =>
     phase === "end" && !!hover && isSameDay(d, hover) && !!value.start && !value.end;
 
   const isInRange = (d: Date) => {
+    if (isDisabled(d)) return false;
     const start = value.start;
     const end = phase === "end" && !value.end && hover ? hover : value.end;
     if (!start || !end) return false;
     const lo = isBefore(start, end) ? start : end;
-    const hi = isBefore(start, end) ? end : start;
+    const hi = isBefore(start, end) ? end   : start;
     return isAfter(d, lo) && isBefore(d, hi);
   };
 
@@ -86,13 +117,15 @@ function MonthGrid({ month, value, phase, hover, min, onDayClick, onDayEnter, on
         {cells.map((d, i) => {
           if (!d) return <div key={`e-${i}`} className="h-9" />;
 
-          const disabled = isDisabled(d);
-          const start = isRangeStart(d);
-          const end = isRangeEnd(d) || isHoverEnd(d);
-          const inRange = isInRange(d);
-          const today_ = isToday(d);
-          const dim = !isSameMonth(d, month);
-          const rangeAfter = start && (!!value.end || (phase === "end" && !!hover && isAfter(hover, d)));
+          const past_     = isPast(d);
+          const occ       = isOccupied(d);
+          const disabled  = past_ || occ;
+          const start     = isRangeStart(d);
+          const end       = isRangeEnd(d) || isHoverEnd(d);
+          const inRange   = isInRange(d);
+          const today_    = isToday(d);
+          const dim       = !isSameMonth(d, month);
+          const rangeAfter  = start && (!!value.end || (phase === "end" && !!hover && isAfter(hover, d)));
           const rangeBefore = end && !!value.start;
 
           return (
@@ -101,7 +134,7 @@ function MonthGrid({ month, value, phase, hover, min, onDayClick, onDayEnter, on
               className={cn(
                 "h-9 flex items-center justify-center",
                 inRange && "bg-primary/8",
-                rangeAfter && "rounded-l-full",
+                rangeAfter  && "rounded-l-full",
                 rangeBefore && "rounded-r-full",
               )}
             >
@@ -113,11 +146,12 @@ function MonthGrid({ month, value, phase, hover, min, onDayClick, onDayEnter, on
                 onMouseLeave={onDayLeave}
                 className={cn(
                   "relative w-9 h-9 rounded-full text-[13px] flex flex-col items-center justify-center z-10 transition-all duration-100",
-                  disabled
-                    ? "text-muted-foreground/25 cursor-not-allowed"
-                    : dim
-                      ? "text-muted-foreground/40 cursor-pointer"
-                      : "text-foreground cursor-pointer",
+                  // Text / cursor
+                  past_    ? "text-muted-foreground/25 cursor-not-allowed"
+                  : occ    ? "text-rose-300 cursor-not-allowed"
+                  : dim    ? "text-muted-foreground/40 cursor-pointer"
+                           : "text-foreground cursor-pointer",
+                  // Endpoint highlight
                   start || end
                     ? "bg-primary text-primary-foreground font-bold shadow-md shadow-primary/20 scale-[1.08]"
                     : !disabled
@@ -139,23 +173,47 @@ function MonthGrid({ month, value, phase, hover, min, onDayClick, onDayEnter, on
   );
 }
 
-export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerProps) {
-  // Allow any date by default — admins often enter historical reservations
+// ── AdminDatePicker ───────────────────────────────────────────────────────
+
+export function AdminDatePicker({
+  value,
+  onChange,
+  minDate,
+  disabledDates = [],
+  disabled = false,
+}: AdminDatePickerProps) {
   const min = minDate ? startOfDay(minDate) : new Date(2000, 0, 1);
 
-  const [open, setOpen] = useState(false);
-  const [phase, setPhase] = useState<"start" | "end">("start");
-  const [hover, setHover] = useState<Date | null>(null);
+  const [open, setOpen]         = useState(false);
+  const [phase, setPhase]       = useState<"start" | "end">("start");
+  const [hover, setHover]       = useState<Date | null>(null);
   const [leftMonth, setLeftMonth] = useState(() =>
     value.start ? startOfMonth(value.start) : startOfMonth(new Date())
   );
 
   const calendarRef = useRef<HTMLDivElement>(null);
-  const rightMonth = addMonths(leftMonth, 1);
-  const hasStart = !!value.start;
-  const hasEnd = !!value.end;
+  const rightMonth  = addMonths(leftMonth, 1);
+  const hasStart    = !!value.start;
+  const hasEnd      = !!value.end;
 
-  // Scroll calendar into view when it opens
+  // Fast O(1) occupied lookup
+  const occupied = useMemo(
+    () => new Set(disabledDates.map((d) => format(d, "yyyy-MM-dd"))),
+    [disabledDates],
+  );
+
+  // Clamp hover so the preview range never crosses an occupied night
+  const effectiveHover = useMemo(() => {
+    if (phase !== "end" || !hover || !value.start) return hover;
+    if (!isAfter(hover, value.start)) return hover;
+    return clampToOccupied(value.start, hover, occupied);
+  }, [phase, hover, value.start, occupied]);
+
+  // Close calendar when picker is disabled externally
+  useEffect(() => {
+    if (disabled && open) setOpen(false);
+  }, [disabled, open]);
+
   useEffect(() => {
     if (open) {
       setTimeout(() => {
@@ -164,17 +222,16 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
     }
   }, [open]);
 
-  // Sync month when value changes externally (e.g., editing an existing reservation)
   useEffect(() => {
     if (value.start) setLeftMonth(startOfMonth(value.start));
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openFor(field: "start" | "end") {
+    if (disabled) return;
     setPhase(field);
     if (!open) setOpen(true);
-    // Navigate to the relevant month
     if (field === "start" && value.start) setLeftMonth(startOfMonth(value.start));
-    if (field === "end" && value.end) setLeftMonth(startOfMonth(value.end));
+    if (field === "end"   && value.end)   setLeftMonth(startOfMonth(value.end));
   }
 
   const handleDayClick = useCallback((d: Date) => {
@@ -188,13 +245,17 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
         onChange({ start: d, end: null });
         setPhase("end");
       } else {
-        onChange({ start: value.start, end: d });
+        // Clamp end so the range never includes an occupied night
+        const effective = value.start
+          ? clampToOccupied(value.start, d, occupied)
+          : d;
+        onChange({ start: value.start, end: effective });
         setOpen(false);
         setPhase("start");
         setHover(null);
       }
     }
-  }, [phase, value.start, min, onChange]);
+  }, [phase, value.start, min, onChange, occupied]);
 
   const handleDayEnter = useCallback((d: Date) => {
     if (phase === "end") setHover(d);
@@ -206,13 +267,52 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
     ? Math.max(1, Math.round((value.end!.getTime() - value.start!.getTime()) / 86_400_000))
     : null;
 
-  const gridProps: MonthGridProps = {
-    value, phase, hover, min,
+  const gridProps: Omit<MonthGridProps, "month"> = {
+    value,
+    phase,
+    hover: effectiveHover,
+    min,
+    occupied,
     onDayClick: handleDayClick,
     onDayEnter: handleDayEnter,
     onDayLeave: handleDayLeave,
-    month: leftMonth,
   };
+
+  // ── Shared trigger button style helpers ────────────────────────────────
+
+  const triggerBase = "group flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all duration-150 focus:outline-none";
+
+  const triggerClass = (isActive: boolean, hasValue: boolean) =>
+    cn(
+      triggerBase,
+      disabled
+        ? "opacity-50 cursor-not-allowed border-border bg-muted/30"
+        : isActive
+          ? "border-primary bg-primary/4 shadow-sm ring-1 ring-primary/20"
+          : hasValue
+            ? "border-border bg-background hover:border-primary/50 hover:bg-primary/4"
+            : "border-dashed border-border bg-muted/30 hover:border-primary/40 hover:bg-primary/4",
+    );
+
+  const iconClass = (isActive: boolean) =>
+    cn(
+      "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-150",
+      disabled
+        ? "bg-muted text-muted-foreground"
+        : isActive
+          ? "bg-primary text-primary-foreground"
+          : "bg-primary/10 text-primary group-hover:bg-primary/20",
+    );
+
+  const labelClass = (hasValue: boolean) =>
+    cn(
+      "text-[13px] leading-tight truncate transition-colors",
+      disabled
+        ? "text-muted-foreground/40 font-medium"
+        : hasValue
+          ? "font-semibold text-foreground"
+          : "text-muted-foreground/50 font-medium",
+    );
 
   return (
     <div className="space-y-2">
@@ -220,73 +320,52 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
       <div className="grid grid-cols-2 gap-2">
         <button
           type="button"
+          disabled={disabled}
           onClick={() => openFor("start")}
-          className={cn(
-            "group flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all duration-150 focus:outline-none",
-            open && phase === "start"
-              ? "border-primary bg-primary/4 shadow-sm ring-1 ring-primary/20"
-              : hasStart
-                ? "border-border bg-background hover:border-primary/50 hover:bg-primary/4"
-                : "border-dashed border-border bg-muted/30 hover:border-primary/40 hover:bg-primary/4"
-          )}
+          className={triggerClass(open && phase === "start", hasStart)}
         >
-          <div className={cn(
-            "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-150",
-            open && phase === "start"
-              ? "bg-primary text-primary-foreground"
-              : "bg-primary/10 text-primary group-hover:bg-primary/20"
-          )}>
+          <div className={iconClass(open && phase === "start")}>
             <CalendarDays className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
             <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
               Check-in
             </p>
-            <p className={cn(
-              "text-[13px] leading-tight truncate transition-colors",
-              hasStart ? "font-semibold text-foreground" : "text-muted-foreground/50 font-medium"
-            )}>
-              {hasStart ? fmt(value.start) : "Seleccionar"}
+            <p className={labelClass(hasStart && !disabled)}>
+              {hasStart && !disabled ? fmt(value.start) : "Seleccionar"}
             </p>
           </div>
         </button>
 
         <button
           type="button"
+          disabled={disabled}
           onClick={() => openFor("end")}
-          className={cn(
-            "group flex items-center gap-2.5 px-3 py-2.5 rounded-xl border text-left transition-all duration-150 focus:outline-none",
-            open && phase === "end"
-              ? "border-primary bg-primary/4 shadow-sm ring-1 ring-primary/20"
-              : hasEnd
-                ? "border-border bg-background hover:border-primary/50 hover:bg-primary/4"
-                : "border-dashed border-border bg-muted/30 hover:border-primary/40 hover:bg-primary/4"
-          )}
+          className={triggerClass(open && phase === "end", hasEnd)}
         >
-          <div className={cn(
-            "w-7 h-7 rounded-lg flex items-center justify-center shrink-0 transition-all duration-150",
-            open && phase === "end"
-              ? "bg-primary text-primary-foreground"
-              : "bg-primary/10 text-primary group-hover:bg-primary/20"
-          )}>
+          <div className={iconClass(open && phase === "end")}>
             <CalendarDays className="w-3.5 h-3.5" />
           </div>
           <div className="min-w-0">
             <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
               Check-out
             </p>
-            <p className={cn(
-              "text-[13px] leading-tight truncate transition-colors",
-              hasEnd ? "font-semibold text-foreground" : "text-muted-foreground/50 font-medium"
-            )}>
-              {hasEnd ? fmt(value.end) : "Seleccionar"}
+            <p className={labelClass(hasEnd && !disabled)}>
+              {hasEnd && !disabled ? fmt(value.end) : "Seleccionar"}
             </p>
           </div>
         </button>
       </div>
 
+      {/* Helper text when no cabin selected */}
+      {disabled && (
+        <p className="text-xs text-muted-foreground pl-0.5">
+          Seleccioná una cabaña para elegir fechas
+        </p>
+      )}
+
       {/* ── Inline calendar panel ── */}
-      {open && (
+      {open && !disabled && (
         <div
           ref={calendarRef}
           className="rounded-xl border border-border/60 bg-white shadow-sm p-4 animate-in fade-in-0 slide-in-from-top-1 duration-200"
@@ -295,8 +374,8 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
           <div className="flex items-center justify-center gap-2 mb-4">
             {(
               [
-                { key: "start", label: "Llegada",  done: hasStart, active: phase === "start", n: "1" },
-                { key: "end",   label: "Salida",   done: hasEnd,   active: phase === "end",   n: "2" },
+                { key: "start", label: "Llegada", done: hasStart, active: phase === "start", n: "1" },
+                { key: "end",   label: "Salida",  done: hasEnd,   active: phase === "end",   n: "2" },
               ] as const
             ).map(({ key, label, done, active, n }, idx) => (
               <Fragment key={key}>
@@ -308,12 +387,12 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
                     "flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold transition-all cursor-pointer",
                     active ? "bg-primary text-primary-foreground"
                       : done ? "bg-primary/10 text-primary hover:bg-primary/15"
-                        : "bg-muted text-muted-foreground"
+                             : "bg-muted text-muted-foreground",
                   )}
                 >
                   <span className={cn(
                     "w-3.5 h-3.5 rounded-full flex items-center justify-center text-[9px] font-bold",
-                    active ? "bg-white/25" : done ? "bg-primary text-white" : "bg-muted-foreground/20"
+                    active ? "bg-white/25" : done ? "bg-primary text-white" : "bg-muted-foreground/20",
                   )}>
                     {done ? "✓" : n}
                   </span>
@@ -384,6 +463,12 @@ export function AdminDatePicker({ value, onChange, minDate }: AdminDatePickerPro
               {nights && (
                 <span className="px-2 py-0.5 rounded-full bg-primary/8 text-primary font-semibold text-[11px]">
                   {nights} {nights === 1 ? "noche" : "noches"}
+                </span>
+              )}
+              {occupied.size > 0 && (
+                <span className="flex items-center gap-1 text-[10px] text-muted-foreground/60">
+                  <span className="text-rose-300 font-bold text-[11px]">●</span>
+                  Ocupada
                 </span>
               )}
             </div>

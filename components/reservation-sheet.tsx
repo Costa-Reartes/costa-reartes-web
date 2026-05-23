@@ -84,6 +84,7 @@ export function ReservationSheet({
   const [form, setForm] = useState<ReservationForm>(DEFAULT_FORM);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [occupiedDates, setOccupiedDates] = useState<Date[]>([]);
 
   // Populate form when editing
   useEffect(() => {
@@ -114,6 +115,42 @@ export function ReservationSheet({
     }
     setError(null);
   }, [open, editing]);
+
+  // Fetch occupied dates whenever the selected cabin changes
+  useEffect(() => {
+    if (!open || !form.cabinId) {
+      setOccupiedDates([]);
+      return;
+    }
+    let cancelled = false;
+    api
+      .get<{ data: Reservation[] }>(`/reservations/cabin/${form.cabinId}?limit=200`)
+      .then((result) => {
+        if (cancelled) return;
+        const dates: Date[] = [];
+        for (const r of result?.data ?? []) {
+          if (r.status === ReservationStatus.CANCELLED) continue;
+          if (editing && r.id === editing.id) continue; // exclude self
+          const parts = (iso: string) => iso.split("T")[0].split("-").map(Number);
+          const [sy, sm, sd] = parts(r.checkIn);
+          const [ey, em, ed] = parts(r.checkOut);
+          const cur = new Date(sy, sm - 1, sd);
+          const end = new Date(ey, em - 1, ed);
+          while (cur < end) {
+            dates.push(new Date(cur));
+            cur.setDate(cur.getDate() + 1);
+          }
+        }
+        setOccupiedDates(dates);
+      })
+      .catch(() => { if (!cancelled) setOccupiedDates([]); });
+    return () => { cancelled = true; };
+  }, [open, form.cabinId, editing?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // min selectable date: today for new reservations, existing checkIn for edits
+  const minDate = editing ? parseLocalDate(editing.checkIn) : (() => {
+    const d = new Date(); d.setHours(0, 0, 0, 0); return d;
+  })();
 
   const nights = useMemo(() => {
     if (!form.dates.start || !form.dates.end) return 0;
@@ -224,7 +261,13 @@ export function ReservationSheet({
               <CabinSelect
                 cabins={cabins}
                 value={form.cabinId}
-                onChange={(id) => set("cabinId", id)}
+                onChange={(id) =>
+                  setForm((prev) => ({
+                    ...prev,
+                    cabinId: id,
+                    dates: id !== prev.cabinId ? { start: null, end: null } : prev.dates,
+                  }))
+                }
               />
             </div>
 
@@ -233,6 +276,9 @@ export function ReservationSheet({
               <AdminDatePicker
                 value={form.dates}
                 onChange={(dates) => set("dates", dates)}
+                minDate={minDate}
+                disabledDates={occupiedDates}
+                disabled={!form.cabinId}
               />
             </div>
 
