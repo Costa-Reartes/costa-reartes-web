@@ -1,4 +1,4 @@
 export enum ReservationStatus {
-  CONFIRMED,
-  CANCELLED,
+  CONFIRMED = "CONFIRMED",
+  CANCELLED = "CANCELLED",
 }

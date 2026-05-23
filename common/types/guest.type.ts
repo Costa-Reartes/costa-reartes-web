@@ -3,5 +3,6 @@ export type Guest = {
   email: string;
   firstName: string;
   lastName: string;
-  phone: string;
+  phone: string | null;
+  dni: string | null;
 };

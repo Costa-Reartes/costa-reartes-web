@@ -1,109 +1,96 @@
 "use client";
 
-import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import {
-  BarChart3,
-  Calendar,
-  Users,
-  Home,
-  LogOut,
-  Menu,
-  X,
-} from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { BarChart3, Calendar, Users, Home, LogOut } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 
 const navItems = [
-  { href: "/admin/reservations", label: "Reservas", icon: Calendar },
-  { href: "/admin/cabins", label: "Cabañas", icon: Home },
-  { href: "/admin/guests", label: "Usuarios", icon: Users },
-  { href: "/admin", label: "Dashboard", icon: BarChart3 },
+  { href: "/admin/reservations", label: "Reservas",  icon: Calendar  },
+  { href: "/admin/cabins",        label: "Cabañas",   icon: Home      },
+  { href: "/admin/guests",        label: "Usuarios",  icon: Users     },
+  { href: "/admin",               label: "Dashboard", icon: BarChart3 },
 ];
 
-export default function AdminLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+function NavTooltip({ label }: { label: string }) {
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "pointer-events-none absolute left-full ml-3 top-1/2 -translate-y-1/2 z-50",
+        "rounded-lg border border-border bg-popover px-2.5 py-1.5",
+        "text-xs font-medium text-popover-foreground shadow-md whitespace-nowrap",
+        "opacity-0 translate-x-1",
+        "group-hover:opacity-100 group-hover:translate-x-0",
+        "transition-all duration-150 ease-out",
+      )}
+    >
+      {label}
+    </span>
+  );
+}
+
+export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
-  const [sidebarOpen, setSidebarOpen] = useState(true);
 
   return (
-    <div className="flex h-screen bg-background">
-      {/* Sidebar */}
-      <div
-        className={`${
-          sidebarOpen ? "w-64" : "w-20"
-        } bg-primary text-primary-foreground transition-all duration-300 flex flex-col border-r border-primary/20`}
-      >
-        <div className="p-4 flex items-center justify-between h-20 border-b border-primary/20">
-          {sidebarOpen && <h1 className="text-lg font-bold">Las Cumbres</h1>}
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={() => setSidebarOpen(!sidebarOpen)}
-            className="text-primary-foreground hover:bg-primary/80"
-          >
-            {sidebarOpen ? (
-              <X className="w-5 h-5" />
-            ) : (
-              <Menu className="w-5 h-5" />
-            )}
-          </Button>
-        </div>
+    <ProtectedRoute>
+      <div className="flex h-screen bg-background">
 
-        <nav className="flex-1 space-y-2 p-4">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = pathname === item.href;
-            return (
-              <Link key={item.href} href={item.href}>
-                <Button
-                  variant={isActive ? "secondary" : "ghost"}
-                  className={`w-full justify-start ${
-                    isActive
-                      ? "bg-primary-foreground text-primary"
-                      : "text-primary-foreground hover:bg-primary/80"
-                  }`}
-                >
-                  <Icon className="w-5 h-5" />
-                  {sidebarOpen && <span className="ml-3">{item.label}</span>}
-                </Button>
-              </Link>
-            );
-          })}
-        </nav>
+        {/* ── Sidebar ── */}
+        <aside className="w-16 shrink-0 flex flex-col bg-primary border-r border-primary/20">
 
-        <div className="p-4 border-t border-primary/20">
-          <Button
-            variant="ghost"
-            className="w-full justify-start text-primary-foreground hover:bg-primary/80"
-          >
-            <LogOut className="w-5 h-5" />
-            {sidebarOpen && <span className="ml-3">Salir</span>}
-          </Button>
-        </div>
-      </div>
-
-      {/* Main Content */}
-      <div className="flex-1 flex flex-col overflow-hidden">
-        {/* Top Bar */}
-        <div className="bg-white border-b border-border h-20 flex items-center px-6">
-          <div className="flex-1">
-            <h1 className="text-xl font-semibold text-foreground">
-              Panel de Administración
-            </h1>
+          {/* Logo mark */}
+          <div className="h-16 flex items-center justify-center border-b border-primary/20 shrink-0">
+            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
+              <span className="text-primary-foreground font-bold text-sm select-none">C</span>
+            </div>
           </div>
-          <div className="text-sm text-muted-foreground">Admin User</div>
-        </div>
 
-        {/* Page Content */}
+          {/* Nav items */}
+          <nav className="flex-1 flex flex-col items-center gap-1 py-4 px-3">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = pathname === item.href;
+              return (
+                <div key={item.href} className="relative group w-full">
+                  <Link
+                    href={item.href}
+                    className={cn(
+                      "flex h-10 w-full items-center justify-center rounded-xl transition-all duration-150",
+                      isActive
+                        ? "bg-white text-primary shadow-sm"
+                        : "text-white/60 hover:bg-white/10 hover:text-white",
+                    )}
+                  >
+                    <Icon className="w-4.5 h-4.5" />
+                  </Link>
+                  <NavTooltip label={item.label} />
+                </div>
+              );
+            })}
+          </nav>
+
+          {/* Logout */}
+          <div className="pb-4 px-3 shrink-0">
+            <div className="relative group w-full">
+              <button
+                className="flex h-10 w-full items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white transition-all duration-150"
+              >
+                <LogOut className="w-4.5 h-4.5" />
+              </button>
+              <NavTooltip label="Salir" />
+            </div>
+          </div>
+        </aside>
+
+        {/* ── Main content ── */}
         <div className="flex-1 overflow-auto">
           <div className="max-w-7xl mx-auto px-6 py-8">{children}</div>
         </div>
+
       </div>
-    </div>
+    </ProtectedRoute>
   );
 }

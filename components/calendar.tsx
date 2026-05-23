@@ -118,7 +118,7 @@ export function Calendar({
               <button
                 disabled={disabled}
                 className={[
-                  'w-full h-full rounded-md text-sm font-medium transition-colors',
+                  'w-full h-full rounded-md text-xs font-medium transition-colors',
                   blocked
                     ? 'bg-rose-100 text-rose-700 cursor-not-allowed'
                     : disabled

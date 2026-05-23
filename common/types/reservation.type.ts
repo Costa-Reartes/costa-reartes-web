@@ -9,19 +9,22 @@ export type Reservation = {
   totalAmount: number;
   deposit: number;
   status: ReservationStatus;
-  createdAt: Date;
+  notes: string | null;
+  bank: string | null;
+  createdAt: string;
   guest: {
     id: string;
     email: string;
     firstName: string;
     lastName: string;
-    phone: string;
+    phone: string | null;
+    dni: string | null;
   };
   cabin: {
     id: string;
-    createdAt: Date;
+    createdAt: string;
     name: string;
-    description: string;
+    description: string | null;
     capacity: number;
     basePrice: number;
     isActive: boolean;

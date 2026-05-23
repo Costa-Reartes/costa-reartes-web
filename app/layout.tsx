@@ -16,7 +16,7 @@ export const viewport: Viewport = {
 };
 
 export const metadata: Metadata = {
-  title: "Complejo Las Cumbres — Reservas de Cabañas",
+  title: "Complejo Costa Reartes — Reservas de Cabañas",
   description:
     "Reserva tu cabaña ideal en el corazón de la naturaleza. Disfruta de paz, tranquilidad y confort en nuestro complejo de cabañas.",
   generator: "v0.app",

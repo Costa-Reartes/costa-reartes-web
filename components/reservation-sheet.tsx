@@ -1,0 +1,399 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { format } from "date-fns";
+import { Loader2, Moon, AlertCircle } from "lucide-react";
+import { api } from "@/lib/api";
+import { formatARS } from "@/common/helpers";
+import { ReservationStatus } from "@/common/enums";
+import type { Reservation } from "@/common/types";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Separator } from "@/components/ui/separator";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetFooter,
+} from "@/components/ui/sheet";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { GuestCombobox, type GuestFormData } from "@/components/guest-combobox";
+import { CabinSelect, type CabinOption } from "@/components/cabin-select";
+import { AdminDatePicker, type DateRange } from "@/components/admin-date-picker";
+
+function parseLocalDate(iso: string): Date {
+  const [y, m, d] = iso.split("T")[0].split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
+type ReservationForm = {
+  guest: GuestFormData;
+  cabinId: string;
+  dates: DateRange;
+  totalAmount: string;
+  deposit: string;
+  bank: string;
+  notes: string;
+  status: ReservationStatus;
+};
+
+const EMPTY_GUEST: GuestFormData = {
+  id: undefined,
+  email: "",
+  firstName: "",
+  lastName: "",
+  phone: "",
+  dni: "",
+};
+
+const DEFAULT_FORM: ReservationForm = {
+  guest: EMPTY_GUEST,
+  cabinId: "",
+  dates: { start: null, end: null },
+  totalAmount: "",
+  deposit: "",
+  bank: "",
+  notes: "",
+  status: ReservationStatus.CONFIRMED,
+};
+
+interface ReservationSheetProps {
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  cabins: CabinOption[];
+  editing?: Reservation | null;
+  onSaved: () => void;
+}
+
+export function ReservationSheet({
+  open,
+  onOpenChange,
+  cabins,
+  editing,
+  onSaved,
+}: ReservationSheetProps) {
+  const [form, setForm] = useState<ReservationForm>(DEFAULT_FORM);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Populate form when editing
+  useEffect(() => {
+    if (!open) return;
+    if (editing) {
+      setForm({
+        guest: {
+          id: editing.guest.id,
+          email: editing.guest.email,
+          firstName: editing.guest.firstName,
+          lastName: editing.guest.lastName,
+          phone: editing.guest.phone ?? "",
+          dni: editing.guest.dni ?? "",
+        },
+        cabinId: editing.cabinId,
+        dates: {
+          start: parseLocalDate(editing.checkIn),
+          end: parseLocalDate(editing.checkOut),
+        },
+        totalAmount: String(editing.totalAmount ?? ""),
+        deposit: String(editing.deposit ?? ""),
+        bank: editing.bank ?? "",
+        notes: editing.notes ?? "",
+        status: editing.status as ReservationStatus,
+      });
+    } else {
+      setForm(DEFAULT_FORM);
+    }
+    setError(null);
+  }, [open, editing]);
+
+  const nights = useMemo(() => {
+    if (!form.dates.start || !form.dates.end) return 0;
+    return Math.max(0, Math.round(
+      (form.dates.end.getTime() - form.dates.start.getTime()) / 86_400_000
+    ));
+  }, [form.dates]);
+
+  const suggestedTotal = useMemo(() => {
+    if (!form.cabinId || nights <= 0) return 0;
+    const cabin = cabins.find((c) => c.id === form.cabinId);
+    return cabin ? nights * cabin.basePrice : 0;
+  }, [form.cabinId, nights, cabins]);
+
+  const totalNum = Number(form.totalAmount) || 0;
+  const depositNum = Number(form.deposit) || 0;
+  const remaining = totalNum - depositNum;
+
+  const isValid =
+    form.guest.email &&
+    form.guest.firstName &&
+    form.guest.lastName &&
+    form.cabinId &&
+    form.dates.start &&
+    form.dates.end &&
+    form.totalAmount &&
+    nights > 0;
+
+  async function handleSave() {
+    if (!isValid) return;
+    setSaving(true);
+    setError(null);
+
+    const base = {
+      email: form.guest.email,
+      firstName: form.guest.firstName,
+      lastName: form.guest.lastName,
+      phone: form.guest.phone || undefined,
+      dni: form.guest.dni || undefined,
+      cabinId: form.cabinId,
+      checkIn: format(form.dates.start!, "yyyy-MM-dd"),
+      checkOut: format(form.dates.end!, "yyyy-MM-dd"),
+      totalAmount: Number(form.totalAmount),
+      deposit: Number(form.deposit || 0),
+      bank: form.bank || undefined,
+      notes: form.notes || undefined,
+    };
+
+    // Only send status on updates — backend defaults to CONFIRMED on create
+    const payload = editing ? { ...base, status: form.status } : base;
+
+    try {
+      if (editing) {
+        await api.patch(`/reservations/${editing.id}`, payload);
+      } else {
+        await api.post("/reservations", payload);
+      }
+      onSaved();
+      onOpenChange(false);
+    } catch (err: unknown) {
+      const msg =
+        err instanceof Error
+          ? err.message
+          : "Ocurrió un error al guardar la reserva.";
+      setError(msg);
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  const set = <K extends keyof ReservationForm>(key: K, val: ReservationForm[K]) =>
+    setForm((prev) => ({ ...prev, [key]: val }));
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent className="w-full sm:max-w-[540px] flex flex-col p-0 gap-0">
+        <SheetHeader className="px-6 pt-6 pb-4 border-b border-border shrink-0">
+          <SheetTitle className="text-lg">
+            {editing ? "Editar reserva" : "Nueva reserva"}
+          </SheetTitle>
+          {editing && (
+            <p className="text-xs text-muted-foreground font-mono mt-0.5">
+              #{editing.id.slice(0, 8).toUpperCase()}
+            </p>
+          )}
+        </SheetHeader>
+
+        {/* Scrollable body */}
+        <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+
+          {/* ── Section: Cliente ── */}
+          <section className="space-y-3">
+            <SectionTitle>Cliente</SectionTitle>
+            <GuestCombobox
+              value={form.guest}
+              onChange={(g) => set("guest", g)}
+            />
+          </section>
+
+          <Separator />
+
+          {/* ── Section: Cabaña y fechas ── */}
+          <section className="space-y-3">
+            <SectionTitle>Cabaña y fechas</SectionTitle>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Cabaña *</Label>
+              <CabinSelect
+                cabins={cabins}
+                value={form.cabinId}
+                onChange={(id) => set("cabinId", id)}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Fechas *</Label>
+              <AdminDatePicker
+                value={form.dates}
+                onChange={(dates) => set("dates", dates)}
+              />
+            </div>
+
+            {nights > 0 && (
+              <div className="flex items-center gap-1.5 text-xs text-muted-foreground bg-muted/40 rounded-md px-3 py-2">
+                <Moon className="w-3.5 h-3.5" />
+                <span>{nights} {nights === 1 ? "noche" : "noches"}</span>
+              </div>
+            )}
+          </section>
+
+          <Separator />
+
+          {/* ── Section: Importes ── */}
+          <section className="space-y-3">
+            <SectionTitle>Importes</SectionTitle>
+
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label className="text-xs">Total *</Label>
+                {suggestedTotal > 0 && String(suggestedTotal) !== form.totalAmount && (
+                  <button
+                    type="button"
+                    onClick={() => set("totalAmount", String(suggestedTotal))}
+                    className="text-xs text-primary hover:underline cursor-pointer"
+                  >
+                    Usar sugerido: {formatARS(suggestedTotal)}
+                  </button>
+                )}
+              </div>
+              <Input
+                type="number"
+                min={0}
+                value={form.totalAmount}
+                onChange={(e) => set("totalAmount", e.target.value)}
+                placeholder="0"
+              />
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <Label className="text-xs">Seña / Depósito</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  value={form.deposit}
+                  onChange={(e) => set("deposit", e.target.value)}
+                  placeholder="0"
+                />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-xs">Banco / Medio de pago</Label>
+                <Input
+                  value={form.bank}
+                  onChange={(e) => set("bank", e.target.value)}
+                  placeholder="Ej. Transferencia"
+                />
+              </div>
+            </div>
+
+            {totalNum > 0 && (
+              <div className="rounded-lg bg-muted/40 border border-border px-4 py-3 space-y-1.5 text-sm">
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Total</span>
+                  <span>{formatARS(totalNum)}</span>
+                </div>
+                <div className="flex justify-between text-muted-foreground">
+                  <span>Seña</span>
+                  <span>- {formatARS(depositNum)}</span>
+                </div>
+                <Separator className="my-1" />
+                <div className="flex justify-between font-semibold">
+                  <span>Saldo restante</span>
+                  <span className={remaining > 0 ? "text-amber-600" : "text-emerald-600"}>
+                    {formatARS(remaining)}
+                  </span>
+                </div>
+              </div>
+            )}
+          </section>
+
+          <Separator />
+
+          {/* ── Section: Estado y notas ── */}
+          <section className="space-y-3">
+            <SectionTitle>Estado y notas</SectionTitle>
+
+            {editing && (
+              <div className="space-y-1.5">
+                <Label className="text-xs">Estado</Label>
+                <Select
+                  value={form.status}
+                  onValueChange={(v) => set("status", v as ReservationStatus)}
+                >
+                  <SelectTrigger className="h-9">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={ReservationStatus.CONFIRMED}>Confirmada</SelectItem>
+                    <SelectItem value={ReservationStatus.CANCELLED}>Cancelada</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+
+            <div className="space-y-1.5">
+              <Label className="text-xs">Notas internas</Label>
+              <Textarea
+                value={form.notes}
+                onChange={(e) => set("notes", e.target.value)}
+                placeholder="Observaciones, requerimientos especiales..."
+                rows={3}
+                className="resize-none text-sm"
+              />
+            </div>
+          </section>
+
+          {error && (
+            <div className="flex items-start gap-2 rounded-lg bg-destructive/10 border border-destructive/30 px-4 py-3 text-sm text-destructive">
+              <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+              <p>{error}</p>
+            </div>
+          )}
+        </div>
+
+        {/* Footer */}
+        <SheetFooter className="px-6 py-4 border-t border-border shrink-0 flex-row gap-2">
+          <Button
+            variant="outline"
+            className="flex-1"
+            onClick={() => onOpenChange(false)}
+            disabled={saving}
+          >
+            Cancelar
+          </Button>
+          <Button
+            className="flex-1"
+            onClick={handleSave}
+            disabled={!isValid || saving}
+          >
+            {saving ? (
+              <>
+                <Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />
+                Guardando…
+              </>
+            ) : editing ? (
+              "Guardar cambios"
+            ) : (
+              "Crear reserva"
+            )}
+          </Button>
+        </SheetFooter>
+      </SheetContent>
+    </Sheet>
+  );
+}
+
+function SectionTitle({ children }: { children: React.ReactNode }) {
+  return (
+    <h3 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
+      {children}
+    </h3>
+  );
+}
