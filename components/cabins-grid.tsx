@@ -33,7 +33,8 @@ export function CabinsGrid({ cabins, nightCount, cartItems, onAdd, onRemove }: C
         {cabins.map((cabin) => {
           const added = isInCart(cabin.id);
           const price = Number(cabin.price) || 0;
-          const totalPrice = price * nightCount;
+          const totalPrice = cabin.total ?? price * nightCount;
+          const avgNightlyPrice = nightCount > 0 ? totalPrice / nightCount : price;
           const imageUrl = cabin.images?.[0] || "/placeholder.jpg";
 
           return (
@@ -142,7 +143,7 @@ export function CabinsGrid({ cabins, nightCount, cartItems, onAdd, onRemove }: C
                       {formatARS(totalPrice)}
                     </p>
                     <p className="text-xs text-muted-foreground mt-0.5">
-                      {formatARS(price)} / noche
+                      {formatARS(avgNightlyPrice)} / noche
                     </p>
                   </div>
 

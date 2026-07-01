@@ -73,7 +73,8 @@ export function CabinDetailModal({
   const touchStartX = useRef<number | null>(null);
   const images = cabin.images?.length ? cabin.images : ["/images/placeholder.jpg"];
   const price = Number(cabin.price) || 0;
-  const totalPrice = price * nightCount;
+  const totalPrice = cabin.total ?? price * nightCount;
+  const avgNightlyPrice = nightCount > 0 ? totalPrice / nightCount : price;
 
   const prev = useCallback(
     () => setCurrentImage((i) => (i - 1 + images.length) % images.length),
@@ -266,7 +267,7 @@ export function CabinDetailModal({
               {/* Mobile: compact price row (name is in fixed header above) */}
               <div className="md:hidden flex items-center justify-between gap-3">
                 <div className="flex items-baseline gap-1">
-                  <span className="text-xl font-bold text-foreground">{formatARS(price)}</span>
+                  <span className="text-xl font-bold text-foreground">{formatARS(avgNightlyPrice)}</span>
                   <span className="text-sm text-muted-foreground">/ noche</span>
                 </div>
                 <p className="text-xs text-muted-foreground text-right shrink-0">
@@ -285,7 +286,7 @@ export function CabinDetailModal({
                   </div>
                 </div>
                 <div className="flex items-baseline gap-1.5">
-                  <span className="text-2xl font-bold text-foreground">{formatARS(price)}</span>
+                  <span className="text-2xl font-bold text-foreground">{formatARS(avgNightlyPrice)}</span>
                   <span className="text-sm text-muted-foreground">/ noche</span>
                 </div>
               </div>
@@ -339,7 +340,7 @@ export function CabinDetailModal({
               <div className="bg-secondary/40 rounded-xl p-4 space-y-2.5 text-sm">
                 <div className="flex justify-between text-muted-foreground">
                   <span>
-                    {formatARS(price)} × {nightCount}{" "}
+                    {formatARS(avgNightlyPrice)} × {nightCount}{" "}
                     {nightCount === 1 ? "noche" : "noches"}
                   </span>
                   <span className="font-medium text-foreground">{formatARS(totalPrice)}</span>

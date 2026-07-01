@@ -159,11 +159,31 @@ export function ReservationSheet({
     ));
   }, [form.dates]);
 
-  const suggestedTotal = useMemo(() => {
-    if (!form.cabinId || nights <= 0) return 0;
-    const cabin = cabins.find((c) => c.id === form.cabinId);
-    return cabin ? nights * cabin.basePrice : 0;
-  }, [form.cabinId, nights, cabins]);
+  const [suggestedTotal, setSuggestedTotal] = useState(0);
+
+  useEffect(() => {
+    if (!form.cabinId || !form.dates.start || !form.dates.end || nights <= 0) {
+      setSuggestedTotal(0);
+      return;
+    }
+    let cancelled = false;
+    const checkIn = format(form.dates.start, "yyyy-MM-dd");
+    const checkOut = format(form.dates.end, "yyyy-MM-dd");
+    api
+      .get<{ total: number }>(
+        `/pricing/calculate?cabinId=${form.cabinId}&checkIn=${checkIn}&checkOut=${checkOut}`,
+      )
+      .then((result) => {
+        if (cancelled) return;
+        setSuggestedTotal(result?.total ?? 0);
+      })
+      .catch(() => {
+        if (!cancelled) setSuggestedTotal(0);
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [form.cabinId, form.dates, nights]);
 
   const totalNum = Number(form.totalAmount) || 0;
   const depositNum = Number(form.deposit) || 0;

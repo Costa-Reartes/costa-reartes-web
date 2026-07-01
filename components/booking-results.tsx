@@ -119,7 +119,7 @@ export function BookingResults() {
     if (cartItems.some((item) => item.cabin.id === cabin.id)) return;
     setCartItems((prev) => [
       ...prev,
-      { cabin, nights: nightCount, total: (Number(cabin.price) || 0) * nightCount },
+      { cabin, nights: nightCount, total: cabin.total ?? (Number(cabin.price) || 0) * nightCount },
     ]);
   };
 

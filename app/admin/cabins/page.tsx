@@ -36,6 +36,7 @@ import {
 import { Plus, Pencil, Trash2, Users, X, ImagePlus, Star } from "lucide-react";
 import { Cabin } from "@/common/types/cabin.type";
 import { formatCOP } from "@/common/helpers";
+import { CabinPricingSection } from "@/components/cabin-pricing-section";
 
 type CabinFormData = {
   name: string;
@@ -110,7 +111,7 @@ export default function AdminCabinsPage() {
       name: cabin.name,
       description: cabin.description || "",
       capacity: cabin.capacity,
-      basePrice: cabin.basePrice,
+      basePrice: cabin.basePrice ?? 0,
       image: cabin.images?.[0] || "",
       images: cabin.images || [],
       amenities: cabin.amenities || [],
@@ -282,7 +283,7 @@ export default function AdminCabinsPage() {
                   </div>
                 </TableCell>
 
-                <TableCell>{formatCOP(cabin.basePrice)}</TableCell>
+                <TableCell>{formatCOP(cabin.basePrice ?? 0)}</TableCell>
 
                 <TableCell>
                   <div className="flex flex-wrap gap-1">
@@ -405,6 +406,24 @@ export default function AdminCabinsPage() {
                   </p>
                 </div>
               </div>
+            </div>
+
+            {/* PRECIOS POR FECHA */}
+            <div className="space-y-4">
+              <h4 className="text-sm font-semibold text-muted-foreground">
+                Precios por fecha
+              </h4>
+
+              {editingCabin ? (
+                <CabinPricingSection
+                  cabinId={editingCabin.id}
+                  basePrice={form.basePrice}
+                />
+              ) : (
+                <p className="text-xs text-muted-foreground">
+                  Guardá la cabaña primero para poder asignar precios especiales por fecha.
+                </p>
+              )}
             </div>
 
             {/* AMENITIES */}
