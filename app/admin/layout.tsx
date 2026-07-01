@@ -7,10 +7,10 @@ import { cn } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 
 const navItems = [
-  { href: "/admin/reservations", label: "Reservas",  icon: Calendar  },
-  { href: "/admin/cabins",        label: "Cabañas",   icon: Home      },
-  { href: "/admin/guests",        label: "Usuarios",  icon: Users     },
-  { href: "/admin",               label: "Dashboard", icon: BarChart3 },
+  { href: "/admin",            label: "Reservas",  icon: Calendar  },
+  { href: "/admin/cabins",     label: "Cabañas",   icon: Home      },
+  { href: "/admin/guests",     label: "Usuarios",  icon: Users     },
+  { href: "/admin/statistics", label: "Dashboard", icon: BarChart3 },
 ];
 
 function NavTooltip({ label }: { label: string }) {

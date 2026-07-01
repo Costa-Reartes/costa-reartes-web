@@ -17,7 +17,7 @@ type Cabin = {
   name: string
 }
 
-export default function ReservationsPage() {
+export function ReservationsView() {
   const [cabins, setCabins] = useState<Cabin[]>([])
   const [selectedCabin, setSelectedCabin] = useState<string | undefined>()
 
