@@ -1,16 +1,18 @@
 "use client";
 
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { BarChart3, Calendar, Users, Home, LogOut } from "lucide-react";
+import { usePathname, useRouter } from "next/navigation";
+import { BarChart3, Calendar, Users, Home, LogOut, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/auth/protected-route";
+import { useAuth } from "@/lib/auth";
 
 const navItems = [
-  { href: "/admin",            label: "Reservas",  icon: Calendar  },
-  { href: "/admin/cabins",     label: "Cabañas",   icon: Home      },
-  { href: "/admin/guests",     label: "Usuarios",  icon: Users     },
-  { href: "/admin/statistics", label: "Dashboard", icon: BarChart3 },
+  { href: "/admin",            label: "Reservas",        icon: Calendar    },
+  { href: "/admin/cabins",     label: "Cabañas",         icon: Home        },
+  { href: "/admin/guests",     label: "Usuarios",        icon: Users       },
+  { href: "/admin/statistics", label: "Dashboard",       icon: BarChart3   },
+  { href: "/admin/settings",   label: "Administradores",  icon: ShieldCheck },
 ];
 
 function NavTooltip({ label }: { label: string }) {
@@ -33,6 +35,13 @@ function NavTooltip({ label }: { label: string }) {
 
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { user, logout } = useAuth();
+
+  function handleLogout() {
+    logout();
+    router.replace("/login");
+  }
 
   return (
     <ProtectedRoute>
@@ -72,15 +81,28 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             })}
           </nav>
 
-          {/* Logout */}
-          <div className="pb-4 px-3 shrink-0">
+          {/* Identity + logout */}
+          <div className="pb-4 px-3 shrink-0 flex flex-col items-center gap-2">
+            {user?.picture ? (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img
+                src={user.picture}
+                alt={user.email}
+                className="w-8 h-8 rounded-full border border-white/20"
+              />
+            ) : (
+              <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-primary-foreground text-xs font-semibold">
+                {(user?.name?.[0] ?? user?.email?.[0] ?? "?").toUpperCase()}
+              </div>
+            )}
             <div className="relative group w-full">
               <button
+                onClick={handleLogout}
                 className="flex h-10 w-full items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white transition-all duration-150"
               >
                 <LogOut className="w-4.5 h-4.5" />
               </button>
-              <NavTooltip label="Salir" />
+              <NavTooltip label={user?.email ? `Salir (${user.email})` : "Salir"} />
             </div>
           </div>
         </aside>

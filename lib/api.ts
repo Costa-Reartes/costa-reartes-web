@@ -1,13 +1,5 @@
-let API_BASE_URL: string | null = null;
-
-async function getBackendUrl() {
-  if (API_BASE_URL) return API_BASE_URL;
-
-  const res = await fetch("/api/config");
-  const data = await res.json();
-  API_BASE_URL = data.backendUrl;
-  return API_BASE_URL;
-}
+import { getBackendUrl } from "./config";
+import { clearSession } from "./auth-storage";
 
 export async function apiFetch<T>(
   url: string,
@@ -40,11 +32,11 @@ export async function apiFetch<T>(
       headers,
     });
 
-    // Si el backend responde con 401, redirigimos al login
+    // Si el backend responde con 401, la sesión ya no es válida: limpiamos y
+    // mandamos al login.
     if (res.status === 401) {
       if (typeof window !== "undefined") {
-        localStorage.removeItem("auth_token");
-        localStorage.removeItem("user");
+        clearSession();
         window.location.href = "/login";
       }
       throw new Error("Sesión expirada. Por favor, inicia sesión nuevamente.");

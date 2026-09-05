@@ -1,3 +1,4 @@
+import { Suspense } from 'react'
 import { BookingResults } from '@/components/booking-results'
 
 export const metadata = {
@@ -6,5 +7,9 @@ export const metadata = {
 }
 
 export default function ResultsPage() {
-  return <BookingResults />
+  return (
+    <Suspense fallback={<div className="min-h-screen" />}>
+      <BookingResults />
+    </Suspense>
+  )
 }
