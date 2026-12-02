@@ -31,7 +31,20 @@ interface AdminDatePickerProps {
   disabledDates?: Date[];
   /** Disables the entire picker (e.g. when no cabin is selected). */
   disabled?: boolean;
+  /** Textos de los campos y del stepper (default: Check-in / Check-out, Llegada / Salida). */
+  labels?: Partial<typeof DEFAULT_LABELS>;
+  /** Muestra la cantidad de noches en el pie (default `true`; el filtro de fechas lo oculta). */
+  showNights?: boolean;
+  /** Texto cuando el picker está deshabilitado. */
+  disabledHint?: string;
 }
+
+const DEFAULT_LABELS = {
+  start: "Check-in",
+  end: "Check-out",
+  startStep: "Llegada",
+  endStep: "Salida",
+};
 
 const WEEKDAYS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sa", "Do"];
 
@@ -181,7 +194,11 @@ export function AdminDatePicker({
   minDate,
   disabledDates = [],
   disabled = false,
+  labels: labelsProp,
+  showNights = true,
+  disabledHint = "Seleccioná una cabaña para elegir fechas",
 }: AdminDatePickerProps) {
+  const labels = { ...DEFAULT_LABELS, ...labelsProp };
   const min = minDate ? startOfDay(minDate) : new Date(2000, 0, 1);
 
   const [open, setOpen]         = useState(false);
@@ -329,7 +346,7 @@ export function AdminDatePicker({
           </div>
           <div className="min-w-0">
             <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
-              Check-in
+              {labels.start}
             </p>
             <p className={labelClass(hasStart && !disabled)}>
               {hasStart && !disabled ? fmt(value.start) : "Seleccionar"}
@@ -348,7 +365,7 @@ export function AdminDatePicker({
           </div>
           <div className="min-w-0">
             <p className="text-[9px] font-bold uppercase tracking-widest text-muted-foreground/60 leading-none mb-0.5">
-              Check-out
+              {labels.end}
             </p>
             <p className={labelClass(hasEnd && !disabled)}>
               {hasEnd && !disabled ? fmt(value.end) : "Seleccionar"}
@@ -360,7 +377,7 @@ export function AdminDatePicker({
       {/* Helper text when no cabin selected */}
       {disabled && (
         <p className="text-xs text-muted-foreground pl-0.5">
-          Seleccioná una cabaña para elegir fechas
+          {disabledHint}
         </p>
       )}
 
@@ -374,8 +391,8 @@ export function AdminDatePicker({
           <div className="flex items-center justify-center gap-2 mb-4">
             {(
               [
-                { key: "start", label: "Llegada", done: hasStart, active: phase === "start", n: "1" },
-                { key: "end",   label: "Salida",  done: hasEnd,   active: phase === "end",   n: "2" },
+                { key: "start", label: labels.startStep, done: hasStart, active: phase === "start", n: "1" },
+                { key: "end",   label: labels.endStep,   done: hasEnd,   active: phase === "end",   n: "2" },
               ] as const
             ).map(({ key, label, done, active, n }, idx) => (
               <Fragment key={key}>
@@ -460,7 +477,7 @@ export function AdminDatePicker({
               {hasEnd && (
                 <span className="font-semibold text-foreground">{fmt(value.end)}</span>
               )}
-              {nights && (
+              {showNights && nights && (
                 <span className="px-2 py-0.5 rounded-full bg-primary/8 text-primary font-semibold text-[11px]">
                   {nights} {nights === 1 ? "noche" : "noches"}
                 </span>

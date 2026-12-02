@@ -2,14 +2,16 @@
 
 import { CalendarRange, X } from "lucide-react";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Input } from "@/components/ui/input";
+import { AdminDatePicker, type DateRange } from "@/components/admin-date-picker";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
   DEFAULT_DATE_FILTER,
   describeDateFilter,
   isValidRange,
+  fromDateKey,
   presetFilter,
+  toDateKey,
   type DateFilter,
 } from "@/lib/reservation-date-filter";
 
@@ -84,30 +86,25 @@ export function ReservationDateFilterBar({ value, onChange }: Props) {
       </div>
 
       {showRangeInputs && (
-        <div className="flex flex-wrap items-end gap-3">
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-            Desde
-            <Input
-              type="date"
-              className="h-8 w-40 text-xs"
-              value={value.from ?? ""}
-              max={value.to || undefined}
-              onChange={(e) => onChange({ preset: "custom", from: e.target.value || undefined, to: value.to })}
-            />
-          </label>
-          <label className="flex flex-col gap-1 text-[11px] font-medium text-muted-foreground">
-            Hasta
-            <Input
-              type="date"
-              className="h-8 w-40 text-xs"
-              value={value.to ?? ""}
-              min={value.from || undefined}
-              onChange={(e) => onChange({ preset: "custom", from: value.from, to: e.target.value || undefined })}
-            />
-          </label>
-          <p className="text-[11px] text-muted-foreground pb-2">
-            Muestra las reservas que se solapan con el rango (incluye check-in o check-out en esas fechas). Con una sola fecha, las activas ese día.
-            También podés hacer clic en el calendario.
+        <div className="space-y-2 max-w-xl">
+          <AdminDatePicker
+            value={{
+              start: value.from ? fromDateKey(value.from) : null,
+              end: value.to ? fromDateKey(value.to) : null,
+            }}
+            onChange={(range: DateRange) =>
+              onChange({
+                preset: "custom",
+                from: range.start ? toDateKey(range.start) : undefined,
+                to: range.end ? toDateKey(range.end) : undefined,
+              })
+            }
+            labels={{ start: "Desde", end: "Hasta", startStep: "Desde", endStep: "Hasta" }}
+            showNights={false}
+          />
+          <p className="text-[11px] text-muted-foreground">
+            Muestra las reservas que se solapan con el rango (incluye check-in o check-out en esas
+            fechas). Con una sola fecha, las activas ese día. También podés hacer clic en el calendario.
           </p>
         </div>
       )}

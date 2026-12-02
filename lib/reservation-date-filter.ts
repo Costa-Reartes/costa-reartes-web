@@ -26,6 +26,12 @@ export const DEFAULT_DATE_FILTER: DateFilter = { preset: "upcoming" };
 /** Años hacia adelante que cubre "Histórico / Todas". */
 const HISTORY_YEARS_AHEAD = 5;
 
+/** `YYYY-MM-DD` → `Date` a medianoche local. */
+export function fromDateKey(key: string): Date {
+  const [y, m, d] = key.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}
+
 /** `Date` → `YYYY-MM-DD` en hora local (sin corrimientos de `toISOString`). */
 export function toDateKey(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;

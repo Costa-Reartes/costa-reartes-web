@@ -295,6 +295,7 @@ export function ReservationsTable({
   const [cabins, setCabins] = useState<CabinOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
+  const [error, setError] = useState<string | null>(null);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(ReservationStatus.CONFIRMED);
   const [reloadToken, setReloadToken] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -334,6 +335,7 @@ export function ReservationsTable({
       : `/reservations?${params}`;
 
     setLoading(true);
+    setError(null);
     api
       .get<{ data: Reservation[]; meta: PaginationMeta }>(url)
       .then((result) => {
@@ -341,10 +343,13 @@ export function ReservationsTable({
         setReservations(result?.data ?? []);
         setMeta(result?.meta ?? null);
       })
-      .catch(() => {
+      .catch((err: unknown) => {
         if (id !== requestId.current) return;
+        // No ocultar el error como "sin reservas": un 400 del backend (p. ej. un
+        // backend viejo que no conoce `from`/`to`) tiene que verse.
         setReservations([]);
         setMeta(null);
+        setError(err instanceof Error ? err.message : "No se pudieron cargar las reservas");
       })
       .finally(() => {
         if (id === requestId.current) setLoading(false);
@@ -507,9 +512,15 @@ export function ReservationsTable({
               {(!loading || !rangeValid) && (reservations.length === 0 || !rangeValid) && (
                 <TableRow>
                   <TableCell colSpan={colCount} className="py-12 text-center text-sm text-muted-foreground">
-                    {rangeValid
-                      ? "Sin reservas para mostrar con estos filtros"
-                      : "Corregí el rango de fechas para ver reservas"}
+                    {!rangeValid ? (
+                      "Corregí el rango de fechas para ver reservas"
+                    ) : error ? (
+                      <span className="text-destructive">
+                        Error al cargar las reservas: {error}
+                      </span>
+                    ) : (
+                      "Sin reservas para mostrar con estos filtros"
+                    )}
                   </TableCell>
                 </TableRow>
               )}
