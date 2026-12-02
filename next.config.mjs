@@ -9,7 +9,9 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
-  output: "standalone",
+  // Vercel maneja el output de forma nativa; "standalone" solo hace falta para
+  // la imagen Docker (ver Dockerfile). Vercel define VERCEL=1 durante el build.
+  ...(process.env.VERCEL ? {} : { output: "standalone" }),
 };
 
 export default nextConfig;
