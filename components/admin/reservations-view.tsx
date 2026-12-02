@@ -11,6 +11,11 @@ import {
 import { CabinCalendar } from '@/components/cabin-calendar'
 import { ReservationsTable } from '@/components/reservations-table'
 import { api } from '@/lib/api'
+import {
+  DEFAULT_DATE_FILTER,
+  toDateKey,
+  type DateFilter,
+} from '@/lib/reservation-date-filter'
 
 type Cabin = {
   id: string
@@ -20,6 +25,17 @@ type Cabin = {
 export function ReservationsView() {
   const [cabins, setCabins] = useState<Cabin[]>([])
   const [selectedCabin, setSelectedCabin] = useState<string | undefined>()
+  const [dateFilter, setDateFilter] = useState<DateFilter>(DEFAULT_DATE_FILTER)
+
+  // Día suelto → reservas activas ese día; rango → reservas que se solapan.
+  function handleCalendarRange(start: Date | null, end: Date | null) {
+    if (!start) {
+      setDateFilter(DEFAULT_DATE_FILTER)
+      return
+    }
+    const from = toDateKey(start)
+    setDateFilter({ preset: 'calendar', from, to: end ? toDateKey(end) : from })
+  }
 
   useEffect(() => {
     api.get<Cabin[]>('/cabin').then((data) => setCabins(data ?? []))
@@ -56,8 +72,16 @@ export function ReservationsView() {
       </div>
 
       <div className="grid lg:grid-cols-[1fr_3fr] gap-6 items-start">
-        <CabinCalendar cabinId={selectedCabin} />
-        <ReservationsTable cabinId={selectedCabin} />
+        <CabinCalendar
+          cabinId={selectedCabin}
+          onRangeChange={handleCalendarRange}
+          selectionActive={dateFilter.preset === 'calendar'}
+        />
+        <ReservationsTable
+          cabinId={selectedCabin}
+          dateFilter={dateFilter}
+          onDateFilterChange={setDateFilter}
+        />
       </div>
     </div>
   )

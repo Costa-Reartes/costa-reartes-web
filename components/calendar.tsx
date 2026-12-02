@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { ChevronLeft, ChevronRight, Users, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
@@ -18,6 +18,14 @@ interface CalendarProps {
   availableCabinsByDate?: Record<string, CabinAvailability[]>
   /** Full cabin list — enables the range availability panel in "all cabins" mode. */
   allCabins?: CabinAvailability[]
+  /**
+   * Modo filtro: se llama con el día elegido (`end = null`) o el rango completo,
+   * y con `(null, null)` al limpiar. En este modo los días ocupados también se
+   * pueden elegir y el rango no se recorta en el primer día bloqueado.
+   */
+  onRangeChange?: (start: Date | null, end: Date | null) => void
+  /** Si pasa a `false` desde afuera (p. ej. se limpió el filtro), se borra la selección. */
+  selectionActive?: boolean
 }
 
 const MONTH_NAMES = [
@@ -73,7 +81,10 @@ export function Calendar({
   blockedDates = [],
   availableCabinsByDate,
   allCabins,
+  onRangeChange,
+  selectionActive,
 }: CalendarProps) {
+  const filterMode = onRangeChange !== undefined
   const now = new Date()
   const [currentDate, setCurrentDate] = useState(
     new Date(now.getFullYear(), now.getMonth(), 1)
@@ -81,6 +92,13 @@ export function Calendar({
   const [rangeStart, setRangeStart] = useState<Date | null>(null)
   const [rangeEnd, setRangeEnd] = useState<Date | null>(null)
   const [hoveredDate, setHoveredDate] = useState<Date | null>(null)
+
+  useEffect(() => {
+    if (selectionActive === false) {
+      setRangeStart(null)
+      setRangeEnd(null)
+    }
+  }, [selectionActive])
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
@@ -101,8 +119,8 @@ export function Calendar({
   // While range-selecting, clamp the hover endpoint so it never crosses a blocked day
   const effectiveHoverEnd = useMemo(() => {
     if (!rangeStart || rangeEnd || !hoveredDate) return null
-    return clampToBlocked(rangeStart, hoveredDate, blockedSet)
-  }, [rangeStart, rangeEnd, hoveredDate, blockedSet])
+    return filterMode ? hoveredDate : clampToBlocked(rangeStart, hoveredDate, blockedSet)
+  }, [rangeStart, rangeEnd, hoveredDate, blockedSet, filterMode])
 
   // Cabins available for every night in the confirmed range
   const rangeAvailableCabins = useMemo<CabinAvailability[]>(() => {
@@ -179,15 +197,17 @@ export function Calendar({
     if (!rangeStart || rangeEnd) {
       setRangeStart(clicked)
       setRangeEnd(null)
+      onRangeChange?.(clicked, null)
       return
     }
 
-    const effective = clampToBlocked(rangeStart, clicked, blockedSet)
+    const effective = filterMode ? clicked : clampToBlocked(rangeStart, clicked, blockedSet)
 
-    // Can't extend past a blocked day right next to rangeStart → restart
+    // Mismo día (filtro) o no se puede extender (bloqueado al lado) → reinicia
     if (sameDay(effective, rangeStart)) {
       setRangeStart(clicked)
       setRangeEnd(null)
+      onRangeChange?.(clicked, null)
       return
     }
 
@@ -196,12 +216,16 @@ export function Calendar({
       : [rangeStart, effective]
     setRangeStart(s)
     setRangeEnd(e)
+    onRangeChange?.(s, e)
   }
 
   const clearRange = () => {
     setRangeStart(null)
     setRangeEnd(null)
+    onRangeChange?.(null, null)
   }
+
+  const canClick = (blocked: boolean, disabled: boolean) => !disabled && (filterMode || !blocked)
 
   const prevMonth = () => setCurrentDate(new Date(year, month - 1, 1))
   const nextMonth = () => setCurrentDate(new Date(year, month + 1, 1))
@@ -261,12 +285,17 @@ export function Calendar({
               onMouseEnter={() => setHoveredDate(dayDate(day))}
             >
               <button
-                onClick={() => !blocked && !disabled && handleDayClick(day)}
+                onClick={() => canClick(blocked, disabled) && handleDayClick(day)}
                 className={cn(
                   'w-full h-full rounded-md text-xs font-medium transition-colors',
-                  blocked || disabled ? 'cursor-not-allowed' : 'cursor-pointer',
+                  canClick(blocked, disabled) ? 'cursor-pointer' : 'cursor-not-allowed',
+                  // Endpoint sobre un día ocupado (solo modo filtro)
+                  blocked && isEndpoint && 'bg-primary text-primary-foreground',
+                  // Dentro del rango sobre un día ocupado (solo modo filtro)
+                  blocked && !isEndpoint && (inSelected || inPreview) && 'bg-rose-200 text-rose-800 ring-1 ring-primary/40',
                   // Fully blocked
-                  blocked && 'bg-rose-100 text-rose-700',
+                  blocked && !isEndpoint && !inSelected && !inPreview && 'bg-rose-100 text-rose-700',
+                  blocked && filterMode && !isEndpoint && 'hover:bg-rose-200',
                   // Disabled (not blocked)
                   !blocked && disabled && 'bg-muted text-muted-foreground',
                   // Range / preview endpoint — solid primary
@@ -291,9 +320,21 @@ export function Calendar({
 
       {/* Range-selecting hint */}
       {isRangeSelecting && (
-        <p className="mt-2 text-[10px] text-center text-muted-foreground">
-          Seleccioná el día de salida
-        </p>
+        <div className="mt-2 flex items-center justify-center gap-2 text-[10px] text-muted-foreground">
+          <span>
+            {filterMode
+              ? `Filtrando ${dateLabel(rangeStart!)} · clic en otro día para un rango`
+              : 'Seleccioná el día de salida'}
+          </span>
+          {filterMode && (
+            <button
+              onClick={clearRange}
+              className="cursor-pointer inline-flex items-center gap-0.5 hover:text-foreground"
+            >
+              <X className="w-3 h-3" /> Limpiar
+            </button>
+          )}
+        </div>
       )}
 
       {/* Range availability panel */}

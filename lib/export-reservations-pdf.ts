@@ -20,7 +20,14 @@ function ell(text: string | null | undefined, max: number): string {
   return text.length > max ? text.slice(0, max - 1) + "…" : text;
 }
 
-export type ExportFilter = { status: string; cabinId?: string };
+export type ExportFilter = {
+  status: string;
+  cabinId?: string;
+  /** Descripción del filtro de fechas (p. ej. "1 dic 2026 → 31 dic 2026"). */
+  dateLabel?: string;
+  from?: string;
+  to?: string;
+};
 
 export async function exportReservationsPdf(
   reservations: Reservation[],
@@ -47,7 +54,7 @@ export async function exportReservationsPdf(
   doc.setFontSize(9);
   doc.setTextColor(...MUTED);
   doc.text(
-    `${filterLabel}  ·  ${dateStr}  ·  ${reservations.length} ${reservations.length === 1 ? "reserva" : "reservas"}`,
+    `${filterLabel}${filter.dateLabel ? `  ·  ${filter.dateLabel}` : ""}  ·  Generado ${dateStr}  ·  ${reservations.length} ${reservations.length === 1 ? "reserva" : "reservas"}`,
     14, 21,
   );
 
@@ -158,5 +165,9 @@ export async function exportReservationsPdf(
   const slug =
     filter.status === "ALL"                       ? "todas"       :
     filter.status === ReservationStatus.CONFIRMED ? "confirmadas" : "canceladas";
-  doc.save(`reservas-${slug}-${isoDate}.pdf`);
+  const range =
+    filter.from || filter.to
+      ? `-${filter.from ?? filter.to}${filter.to && filter.to !== filter.from ? `_${filter.to}` : ""}`
+      : "";
+  doc.save(`reservas-${slug}${range}-${isoDate}.pdf`);
 }

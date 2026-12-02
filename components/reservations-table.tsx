@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { formatARS, formatDate, nightsBetween } from "@/common/helpers";
@@ -47,6 +47,17 @@ import {
 import { ReservationSheet } from "@/components/reservation-sheet";
 import type { CabinOption } from "@/components/cabin-select";
 import { exportReservationsPdf } from "@/lib/export-reservations-pdf";
+import { ReservationDateFilterBar } from "@/components/admin/reservation-date-filter-bar";
+import {
+  DEFAULT_DATE_FILTER,
+  applyDateParams,
+  describeDateFilter,
+  isValidRange,
+  type DateFilter,
+} from "@/lib/reservation-date-filter";
+
+/** Reservas por página (coincide con el default del backend). */
+const PAGE_SIZE = 50;
 
 // ── Types ─────────────────────────────────────────────────────────────────
 
@@ -207,52 +218,156 @@ function NotesPopover({
   );
 }
 
+// ── PaginationBar ─────────────────────────────────────────────────────────
+
+function PaginationBar({
+  meta,
+  pageSize,
+  disabled,
+  onPageChange,
+  className,
+}: {
+  meta: PaginationMeta;
+  pageSize: number;
+  disabled: boolean;
+  onPageChange: (page: number) => void;
+  className?: string;
+}) {
+  const first = meta.total === 0 ? 0 : (meta.currentPage - 1) * pageSize + 1;
+  const last = Math.min(meta.currentPage * pageSize, meta.total);
+
+  return (
+    <div className={cn("px-5 py-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2", className)}>
+      <p className="text-xs text-muted-foreground tabular-nums">
+        {meta.total === 0
+          ? "Sin resultados"
+          : <>Mostrando <span className="font-medium text-foreground">{first}–{last}</span> de{" "}
+              <span className="font-medium text-foreground">{meta.total}</span>{" "}
+              {meta.total === 1 ? "reserva" : "reservas"}</>}
+      </p>
+      <div className="flex items-center gap-1.5">
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 px-2.5 text-xs gap-1"
+          disabled={!meta.hasPreviousPage || disabled}
+          onClick={() => onPageChange(meta.currentPage - 1)}
+        >
+          <ChevronLeft className="w-3.5 h-3.5" />
+          Anterior
+        </Button>
+        <span className="text-xs text-muted-foreground tabular-nums px-1.5 whitespace-nowrap">
+          Página <span className="font-medium text-foreground">{meta.currentPage}</span> de {meta.totalPages}
+        </span>
+        <Button
+          variant="outline"
+          size="sm"
+          className="h-7 px-2.5 text-xs gap-1"
+          disabled={!meta.hasNextPage || disabled}
+          onClick={() => onPageChange(meta.currentPage + 1)}
+        >
+          Siguiente
+          <ChevronRight className="w-3.5 h-3.5" />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 // ── ReservationsTable ─────────────────────────────────────────────────────
 
 interface ReservationsTableProps {
   cabinId?: string;
+  /** Filtro de fechas (controlado por `ReservationsView`, compartido con el calendario). */
+  dateFilter?: DateFilter;
+  onDateFilterChange?: (filter: DateFilter) => void;
 }
 
 // hasCabinCol=true → 9 cols; false → 8 cols
 const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 9 : 8);
 
-export function ReservationsTable({ cabinId }: ReservationsTableProps) {
+export function ReservationsTable({
+  cabinId,
+  dateFilter = DEFAULT_DATE_FILTER,
+  onDateFilterChange,
+}: ReservationsTableProps) {
   const [reservations, setReservations] = useState<Reservation[]>([]);
   const [cabins, setCabins] = useState<CabinOption[]>([]);
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
-  const [page, setPage] = useState(1);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>(ReservationStatus.CONFIRMED);
+  const [reloadToken, setReloadToken] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Reservation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Reservation | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
+  const cardRef = useRef<HTMLDivElement>(null);
+  const requestId = useRef(0);
 
-  const fetchReservations = useCallback(async (p = page) => {
-    const params = new URLSearchParams({ page: String(p), limit: "20" });
+  const rangeValid = isValidRange(dateFilter);
+  const from = dateFilter.preset === "upcoming" ? undefined : dateFilter.from;
+  const to = dateFilter.preset === "upcoming" ? undefined : dateFilter.to;
+
+  // La página queda atada a los filtros: si cambia cabaña, estado o fechas,
+  // vuelve sola a 1 (sin un fetch intermedio con la página vieja).
+  const filterKey = JSON.stringify([cabinId ?? null, statusFilter, from ?? null, to ?? null]);
+  const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
+  const page = pageState.key === filterKey ? pageState.page : 1;
+  const setPage = (p: number) => setPageState({ key: filterKey, page: p });
+
+  function buildParams(): URLSearchParams {
+    const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
+    applyDateParams(params, dateFilter);
+    return params;
+  }
+
+  useEffect(() => {
+    if (!rangeValid) return;
+    const id = ++requestId.current;
+    const params = buildParams();
+    params.set("page", String(page));
+    params.set("limit", String(PAGE_SIZE));
     const url = cabinId
       ? `/reservations/cabin/${cabinId}?${params}`
       : `/reservations?${params}`;
-    const result = await api.get<{ data: Reservation[]; meta: PaginationMeta }>(url);
-    setReservations(result?.data ?? []);
-    setMeta(result?.meta ?? null);
-  }, [cabinId, statusFilter, page]);
 
-  const fetchCabins = useCallback(async () => {
-    const data = await api.get<CabinOption[]>("/cabin");
-    setCabins(data ?? []);
-  }, []);
+    setLoading(true);
+    api
+      .get<{ data: Reservation[]; meta: PaginationMeta }>(url)
+      .then((result) => {
+        if (id !== requestId.current) return; // respuesta vieja: la ignora
+        setReservations(result?.data ?? []);
+        setMeta(result?.meta ?? null);
+      })
+      .catch(() => {
+        if (id !== requestId.current) return;
+        setReservations([]);
+        setMeta(null);
+      })
+      .finally(() => {
+        if (id === requestId.current) setLoading(false);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cabinId, statusFilter, from, to, page, rangeValid, reloadToken]);
 
   useEffect(() => {
-    setLoading(true);
-    Promise.all([fetchReservations(), fetchCabins()]).finally(() => setLoading(false));
-  }, [fetchReservations, fetchCabins]);
+    api.get<CabinOption[]>("/cabin").then((data) => setCabins(data ?? []));
+  }, []);
 
   function handleStatusChange(v: string) {
     setStatusFilter(v as StatusFilter);
+  }
+
+  function goToPage(p: number, scroll = false) {
+    setPage(p);
+    if (scroll) cardRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  function reloadFirstPage() {
     setPage(1);
+    setReloadToken((t) => t + 1);
   }
 
   function openCreate() { setEditing(null); setSheetOpen(true); }
@@ -270,29 +385,32 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
     setDeleting(true);
     try {
       await api.delete(`/reservations/${deleteTarget.id}`);
-      await fetchReservations(1);
-      setPage(1);
+      reloadFirstPage();
     } finally {
       setDeleting(false);
       setDeleteTarget(null);
     }
   }
 
-  async function handleSaved() {
-    await fetchReservations(1);
-    setPage(1);
+  function handleSaved() {
+    reloadFirstPage();
   }
 
   async function handleExport() {
     setExporting(true);
     try {
-      const params = new URLSearchParams();
-      if (statusFilter !== "ALL") params.set("status", statusFilter);
+      const params = buildParams();
       const url = cabinId
         ? `/reservations/cabin/${cabinId}/export?${params}`
         : `/reservations/export?${params}`;
       const data = await api.get<Reservation[]>(url);
-      await exportReservationsPdf(data ?? [], { status: statusFilter, cabinId });
+      await exportReservationsPdf(data ?? [], {
+        status: statusFilter,
+        cabinId,
+        dateLabel: describeDateFilter(dateFilter),
+        from,
+        to,
+      });
     } finally {
       setExporting(false);
     }
@@ -302,16 +420,18 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
 
   return (
     <>
-      <Card className="overflow-hidden">
+      <Card ref={cardRef} className="overflow-hidden scroll-mt-4">
         {/* Toolbar */}
         <div className="px-5 py-4 border-b border-border flex flex-col sm:flex-row sm:items-center gap-3 justify-between">
           <div>
             <h3 className="font-semibold text-sm leading-none">Reservas</h3>
             <p className="text-xs text-muted-foreground mt-1">
-              {meta ? `${meta.total} ${meta.total === 1 ? "reserva" : "reservas"}` : "…"}
+              {!rangeValid ? "—" : meta ? `${meta.total} ${meta.total === 1 ? "reserva" : "reservas"}` : "…"}
+              {" · "}
+              {describeDateFilter(dateFilter) || "Rango personalizado"}
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2">
             <Select value={statusFilter} onValueChange={handleStatusChange}>
               <SelectTrigger className="h-8 w-36 text-xs">
                 <SelectValue />
@@ -327,7 +447,7 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
               variant="outline"
               className="h-8 gap-1.5 text-xs"
               onClick={handleExport}
-              disabled={exporting || loading}
+              disabled={exporting || loading || !rangeValid}
             >
               {exporting
                 ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -340,6 +460,20 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
             </Button>
           </div>
         </div>
+
+        {onDateFilterChange && (
+          <ReservationDateFilterBar value={dateFilter} onChange={onDateFilterChange} />
+        )}
+
+        {rangeValid && meta && meta.total > 0 && (
+          <PaginationBar
+            meta={meta}
+            pageSize={PAGE_SIZE}
+            disabled={loading}
+            onPageChange={(p) => goToPage(p)}
+            className="border-b border-border"
+          />
+        )}
 
         {/* Table */}
         <div className="overflow-x-auto">
@@ -359,7 +493,7 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
             </TableHeader>
 
             <TableBody>
-              {loading &&
+              {loading && rangeValid &&
                 Array.from({ length: 5 }).map((_, i) => (
                   <TableRow key={i}>
                     {Array.from({ length: colCount }).map((_, j) => (
@@ -370,15 +504,17 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
                   </TableRow>
                 ))}
 
-              {!loading && reservations.length === 0 && (
+              {(!loading || !rangeValid) && (reservations.length === 0 || !rangeValid) && (
                 <TableRow>
                   <TableCell colSpan={colCount} className="py-12 text-center text-sm text-muted-foreground">
-                    Sin reservas para mostrar
+                    {rangeValid
+                      ? "Sin reservas para mostrar con estos filtros"
+                      : "Corregí el rango de fechas para ver reservas"}
                   </TableCell>
                 </TableRow>
               )}
 
-              {!loading && reservations.map((r) => {
+              {!loading && rangeValid && reservations.map((r) => {
                 const nights = nightsBetween(r.checkIn, r.checkOut);
                 const remaining = (r.totalAmount ?? 0) - (r.deposit ?? 0);
                 const isCancelled = r.status === ReservationStatus.CANCELLED;
@@ -454,35 +590,15 @@ export function ReservationsTable({ cabinId }: ReservationsTableProps) {
           </Table>
         </div>
 
-        {/* Pagination */}
-        {meta && meta.totalPages > 1 && (
-          <div className="px-5 py-3 border-t border-border flex items-center justify-between gap-4">
-            <p className="text-xs text-muted-foreground">
-              Página {meta.currentPage} de {meta.totalPages}
-            </p>
-            <div className="flex items-center gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 px-2.5 text-xs gap-1"
-                disabled={!meta.hasPreviousPage || loading}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft className="w-3.5 h-3.5" />
-                Anterior
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="h-7 px-2.5 text-xs gap-1"
-                disabled={!meta.hasNextPage || loading}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                Siguiente
-                <ChevronRight className="w-3.5 h-3.5" />
-              </Button>
-            </div>
-          </div>
+        {/* Pagination (pie) */}
+        {rangeValid && meta && meta.total > 0 && (
+          <PaginationBar
+            meta={meta}
+            pageSize={PAGE_SIZE}
+            disabled={loading}
+            onPageChange={(p) => goToPage(p, true)}
+            className="border-t border-border"
+          />
         )}
       </Card>
 

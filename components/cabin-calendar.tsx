@@ -42,9 +42,13 @@ function keyToDate(key: string): Date {
 
 interface CabinCalendarProps {
   cabinId?: string
+  /** Clic en un día / rango → filtra el listado de reservas (ver `Calendar`). */
+  onRangeChange?: (start: Date | null, end: Date | null) => void
+  /** `false` cuando el filtro activo no viene del calendario: limpia la selección. */
+  selectionActive?: boolean
 }
 
-export function CabinCalendar({ cabinId }: CabinCalendarProps) {
+export function CabinCalendar({ cabinId, onRangeChange, selectionActive }: CabinCalendarProps) {
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [cabins, setCabins] = useState<CabinMeta[]>([])
   const [loading, setLoading] = useState(true)
@@ -133,7 +137,15 @@ export function CabinCalendar({ cabinId }: CabinCalendarProps) {
         blockedDates={blockedDates}
         availableCabinsByDate={isAll ? availableCabinsByDate : undefined}
         allCabins={isAll ? cabins.map(c => ({ name: c.name, capacity: c.capacity })) : undefined}
+        onRangeChange={onRangeChange}
+        selectionActive={selectionActive}
       />
+
+      {onRangeChange && (
+        <p className="mt-2 text-[11px] text-muted-foreground">
+          Hacé clic en un día (o en dos, para un rango) para filtrar las reservas.
+        </p>
+      )}
 
       {isAll && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3">
