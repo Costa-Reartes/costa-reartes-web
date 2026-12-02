@@ -17,13 +17,16 @@ import {
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
+import { isAdminHost } from "@/lib/admin-host";
 import { getPublicConfig } from "@/lib/config";
 
 export function LoginForm() {
   const { loginWithGoogle } = useAuth();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get("redirect") || "/admin";
+  const redirect =
+    searchParams.get("redirect") ||
+    (typeof window !== "undefined" && isAdminHost(window.location.host) ? "/" : "/admin");
 
   const [clientId, setClientId] = useState<string | null>(null);
   const [configError, setConfigError] = useState(false);

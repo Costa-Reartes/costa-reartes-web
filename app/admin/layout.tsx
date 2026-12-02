@@ -6,13 +6,17 @@ import { BarChart3, Calendar, Users, Home, LogOut, ShieldCheck } from "lucide-re
 import { cn } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { useAuth } from "@/lib/auth";
+import { stripAdminPrefix } from "@/lib/admin-host";
+import { useAdminBasePath } from "@/hooks/use-admin-base-path";
 
+// Rutas relativas a la raíz del panel. El prefijo (`/admin` o nada, en el
+// subdominio de admin) lo pone `useAdminBasePath`.
 const navItems = [
-  { href: "/admin",            label: "Reservas",        icon: Calendar    },
-  { href: "/admin/cabins",     label: "Cabañas",         icon: Home        },
-  { href: "/admin/guests",     label: "Usuarios",        icon: Users       },
-  { href: "/admin/statistics", label: "Dashboard",       icon: BarChart3   },
-  { href: "/admin/settings",   label: "Administradores",  icon: ShieldCheck },
+  { path: "/",           label: "Reservas",        icon: Calendar    },
+  { path: "/cabins",     label: "Cabañas",         icon: Home        },
+  { path: "/guests",     label: "Usuarios",        icon: Users       },
+  { path: "/statistics", label: "Dashboard",       icon: BarChart3   },
+  { path: "/settings",   label: "Administradores",  icon: ShieldCheck },
 ];
 
 function NavTooltip({ label }: { label: string }) {
@@ -37,6 +41,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
+  const basePath = useAdminBasePath();
+  const currentPath = stripAdminPrefix(pathname ?? "/");
 
   function handleLogout() {
     logout();
@@ -61,11 +67,12 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
           <nav className="flex-1 flex flex-col items-center gap-1 py-4 px-3">
             {navItems.map((item) => {
               const Icon = item.icon;
-              const isActive = pathname === item.href;
+              const isActive = currentPath === item.path;
+              const href = item.path === "/" ? basePath || "/" : `${basePath}${item.path}`;
               return (
-                <div key={item.href} className="relative group w-full">
+                <div key={item.path} className="relative group w-full">
                   <Link
-                    href={item.href}
+                    href={href}
                     className={cn(
                       "flex h-10 w-full items-center justify-center rounded-xl transition-all duration-150",
                       isActive
