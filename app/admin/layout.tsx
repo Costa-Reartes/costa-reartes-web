@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { BarChart3, Calendar, Users, Home, LogOut, ShieldCheck } from "lucide-react";
@@ -37,12 +38,54 @@ function NavTooltip({ label }: { label: string }) {
   );
 }
 
+/** Foto de Google del admin; si no hay o falla al cargar, muestra la inicial. */
+function UserAvatar({
+  name,
+  picture,
+  className,
+}: {
+  name: string;
+  picture?: string | null;
+  className?: string;
+}) {
+  const [failed, setFailed] = useState(false);
+  const initial = (name.trim()[0] ?? "?").toUpperCase();
+
+  if (picture && !failed) {
+    return (
+      // eslint-disable-next-line @next/next/no-img-element
+      <img
+        src={picture}
+        alt={name}
+        referrerPolicy="no-referrer"
+        onError={() => setFailed(true)}
+        className={cn("rounded-full object-cover ring-2 ring-white/25", className)}
+      />
+    );
+  }
+
+  return (
+    <div
+      aria-label={name}
+      className={cn(
+        "rounded-full bg-white/15 ring-2 ring-white/25 flex items-center justify-center",
+        "text-primary-foreground text-sm font-semibold select-none",
+        className,
+      )}
+    >
+      {initial}
+    </div>
+  );
+}
+
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
   const { user, logout } = useAuth();
   const basePath = useAdminBasePath();
   const currentPath = stripAdminPrefix(pathname ?? "/");
+  const displayName =
+    [user?.name, user?.lastName].filter(Boolean).join(" ") || user?.email || "Administrador";
 
   function handleLogout() {
     logout();
@@ -56,10 +99,15 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
         {/* ── Sidebar ── */}
         <aside className="w-16 shrink-0 flex flex-col bg-primary border-r border-primary/20">
 
-          {/* Logo mark */}
-          <div className="h-16 flex items-center justify-center border-b border-primary/20 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-white/10 flex items-center justify-center">
-              <span className="text-primary-foreground font-bold text-sm select-none">C</span>
+          {/* Identidad del admin (reemplaza al logo "C") */}
+          <div className="h-16 flex items-center justify-center border-b border-primary/20 shrink-0 px-3">
+            <div className="relative group">
+              <UserAvatar
+                name={displayName}
+                picture={user?.picture}
+                className="w-9 h-9"
+              />
+              <NavTooltip label={user?.email && displayName !== user.email ? `${displayName} · ${user.email}` : displayName} />
             </div>
           </div>
 
@@ -88,28 +136,17 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
             })}
           </nav>
 
-          {/* Identity + logout */}
-          <div className="pb-4 px-3 shrink-0 flex flex-col items-center gap-2">
-            {user?.picture ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={user.picture}
-                alt={user.email}
-                className="w-8 h-8 rounded-full border border-white/20"
-              />
-            ) : (
-              <div className="w-8 h-8 rounded-full bg-white/10 flex items-center justify-center text-primary-foreground text-xs font-semibold">
-                {(user?.name?.[0] ?? user?.email?.[0] ?? "?").toUpperCase()}
-              </div>
-            )}
+          {/* Logout */}
+          <div className="pb-4 px-3 shrink-0 flex flex-col items-center">
             <div className="relative group w-full">
               <button
                 onClick={handleLogout}
+                aria-label="Cerrar sesión"
                 className="flex h-10 w-full items-center justify-center rounded-xl text-white/50 hover:bg-white/10 hover:text-white transition-all duration-150"
               >
                 <LogOut className="w-4.5 h-4.5" />
               </button>
-              <NavTooltip label={user?.email ? `Salir (${user.email})` : "Salir"} />
+              <NavTooltip label="Cerrar sesión" />
             </div>
           </div>
         </aside>
