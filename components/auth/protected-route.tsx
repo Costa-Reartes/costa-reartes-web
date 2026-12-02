@@ -12,15 +12,16 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children }: ProtectedRouteProps) {
-  const { user, loading } = useAuth();
+  const { user, token, loading } = useAuth();
+  const authenticated = Boolean(user && token);
   const router = useRouter();
   const pathname = usePathname();
 
   useEffect(() => {
-    if (!loading && !user) {
+    if (!loading && !authenticated) {
       router.replace(`/login?redirect=${encodeURIComponent(pathname || "/admin")}`);
     }
-  }, [user, loading, router, pathname]);
+  }, [authenticated, loading, router, pathname]);
 
   if (loading) {
     return (
@@ -33,7 +34,7 @@ export function ProtectedRoute({ children }: ProtectedRouteProps) {
     );
   }
 
-  if (!user) {
+  if (!authenticated) {
     return null;
   }
 

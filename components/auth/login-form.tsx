@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import {
   GoogleOAuthProvider,
   GoogleLogin,
@@ -21,17 +21,20 @@ import { isAdminHost } from "@/lib/admin-host";
 import { getPublicConfig } from "@/lib/config";
 
 export function LoginForm() {
-  const { loginWithGoogle } = useAuth();
-  const router = useRouter();
+  const { loginWithGoogle, user, token, loading: authLoading } = useAuth();
   const searchParams = useSearchParams();
-  const redirect =
-    searchParams.get("redirect") ||
-    (typeof window !== "undefined" && isAdminHost(window.location.host) ? "/" : "/admin");
+  const redirect = resolveRedirect(searchParams.get("redirect"));
 
   const [clientId, setClientId] = useState<string | null>(null);
   const [configError, setConfigError] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
+
+  // Si ya hay sesión válida (readSession descarta las expiradas y resincroniza la
+  // cookie del middleware), no tiene sentido quedarse en /login.
+  useEffect(() => {
+    if (!authLoading && user && token) goTo(redirect);
+  }, [authLoading, user, token, redirect]);
 
   useEffect(() => {
     getPublicConfig()
@@ -51,7 +54,7 @@ export function LoginForm() {
     setLoading(true);
     try {
       await loginWithGoogle(response.credential);
-      router.replace(redirect);
+      goTo(redirect);
     } catch (err) {
       setError(
         err instanceof Error
@@ -122,4 +125,25 @@ export function LoginForm() {
       </CardContent>
     </Card>
   );
+}
+
+/**
+ * Destino post-login. Solo rutas internas (empiezan con `/`, no con `//`), para
+ * no abrir un open redirect. Default: `/` en el subdominio de admin, `/admin` en el resto.
+ */
+function resolveRedirect(raw: string | null): string {
+  if (raw && raw.startsWith("/") && !raw.startsWith("//") && !raw.startsWith("/login")) {
+    return raw;
+  }
+  return typeof window !== "undefined" && isAdminHost(window.location.host) ? "/" : "/admin";
+}
+
+/**
+ * Navegación completa (no `router.replace`): el router del App Router puede
+ * reutilizar un prefetch de la ruta destino hecho *antes* de tener la cookie de
+ * sesión, que el middleware respondió con un redirect a `/login` — eso dejaba al
+ * usuario clavado en `/login?redirect=%2F`. Un request nuevo ya lleva la cookie.
+ */
+function goTo(path: string) {
+  window.location.replace(path);
 }

@@ -32,12 +32,17 @@ export async function apiFetch<T>(
       headers,
     });
 
-    // Si el backend responde con 401, la sesión ya no es válida: limpiamos y
-    // mandamos al login.
-    if (res.status === 401) {
+    // 401 con token: la sesión ya no es válida → limpiamos y mandamos al login,
+    // conservando la ruta actual para volver después.
+    // 401 sin token (p. ej. POST /auth/google con un email fuera de la whitelist):
+    // es un error del intento de login, se propaga para que el form lo muestre.
+    if (res.status === 401 && token) {
       if (typeof window !== "undefined") {
         clearSession();
-        window.location.href = "/login";
+        const here = window.location.pathname + window.location.search;
+        window.location.href = here.startsWith("/login")
+          ? "/login"
+          : `/login?redirect=${encodeURIComponent(here)}`;
       }
       throw new Error("Sesión expirada. Por favor, inicia sesión nuevamente.");
     }

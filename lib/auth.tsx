@@ -20,7 +20,8 @@ type User = StoredUser;
 
 interface GoogleAuthResponse {
   access_token: string;
-  user: User;
+  /** El backend lo devuelve hoy; se trata como opcional por robustez. */
+  user?: User;
 }
 
 interface AuthContextType {
@@ -40,19 +41,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    const session = readSession();
-    if (session) {
-      setToken(session.token);
-      setUser(session.user);
+    try {
+      // readSession ya descarta sesiones corruptas ("undefined", JSON inválido) o expiradas.
+      const session = readSession();
+      if (session) {
+        setToken(session.token);
+        setUser(session.user);
+      }
+    } catch {
+      clearSession();
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   const loginWithGoogle = useCallback(async (idToken: string) => {
     const data = await api.post<GoogleAuthResponse>("/auth/google", { idToken });
-    persistSession(data.access_token, data.user);
+    // `persistSession` valida la respuesta: si falta `user`, lo arma desde el JWT
+    // (`sub`, `email`); nunca guarda `undefined`.
+    const user = persistSession(data?.access_token, data?.user);
     setToken(data.access_token);
-    setUser(data.user);
+    setUser(user);
   }, []);
 
   const logout = useCallback(() => {
