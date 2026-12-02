@@ -332,9 +332,9 @@ export function AdminDatePicker({
     );
 
   return (
-    <div className="space-y-2">
-      {/* ── Trigger fields ── */}
-      <div className="grid grid-cols-2 gap-2">
+    <div className="space-y-2 @container">
+      {/* ── Trigger fields ── (se apilan si el contenedor es angosto) */}
+      <div className="grid grid-cols-1 @xs:grid-cols-2 gap-2">
         <button
           type="button"
           disabled={disabled}

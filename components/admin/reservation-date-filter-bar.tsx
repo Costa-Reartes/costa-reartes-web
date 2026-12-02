@@ -64,13 +64,10 @@ export function ReservationDateFilterBar({ value, onChange }: Props) {
         {isFiltered && (
           <div className="flex items-center gap-2 text-xs min-w-0 max-w-full">
             <CalendarRange className="w-3.5 h-3.5 text-primary shrink-0" />
-            <span className={cn("truncate", invalid ? "text-destructive" : "text-foreground")}>
+            <span className={cn("min-w-0 wrap-break-word", invalid ? "text-destructive" : "text-foreground")}>
               {invalid
                 ? "Rango inválido: “Desde” es posterior a “Hasta”"
                 : describeDateFilter(value) || "Elegí al menos una fecha"}
-              {value.preset === "calendar" && !invalid && (
-                <span className="text-muted-foreground"> · desde el calendario</span>
-              )}
             </span>
             <Button
               variant="ghost"
