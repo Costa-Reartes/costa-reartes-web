@@ -15,7 +15,7 @@ import { useAdminBasePath } from "@/hooks/use-admin-base-path";
 const navItems = [
   { path: "/",           label: "Reservas",        icon: Calendar    },
   { path: "/cabins",     label: "Cabañas",         icon: Home        },
-  { path: "/guests",     label: "Usuarios",        icon: Users       },
+  { path: "/guests",     label: "Huéspedes",       icon: Users       },
   { path: "/statistics", label: "Dashboard",       icon: BarChart3   },
   { path: "/settings",   label: "Administradores",  icon: ShieldCheck },
 ];

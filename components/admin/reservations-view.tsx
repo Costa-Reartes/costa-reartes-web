@@ -1,6 +1,9 @@
 'use client'
 
 import { useEffect, useState } from 'react'
+import { usePathname, useRouter, useSearchParams } from 'next/navigation'
+import { UserRound, X } from 'lucide-react'
+import { Button } from '@/components/ui/button'
 import {
   Select,
   SelectContent,
@@ -22,10 +25,43 @@ type Cabin = {
   name: string
 }
 
+type GuestSummary = { id: string; firstName: string; lastName: string; email: string }
+
 export function ReservationsView() {
   const [cabins, setCabins] = useState<Cabin[]>([])
   const [selectedCabin, setSelectedCabin] = useState<string | undefined>()
   const [dateFilter, setDateFilter] = useState<DateFilter>(DEFAULT_DATE_FILTER)
+
+  // Filtro por huésped (llega desde la pantalla de Huéspedes: `?guestId=`)
+  const router = useRouter()
+  const pathname = usePathname()
+  const searchParams = useSearchParams()
+  const guestId = searchParams.get('guestId') || undefined
+  const [guest, setGuest] = useState<GuestSummary | null>(null)
+  const [guestMissing, setGuestMissing] = useState(false)
+
+  useEffect(() => {
+    setGuest(null)
+    setGuestMissing(false)
+    if (!guestId) return
+    let cancelled = false
+    api
+      .get<GuestSummary>(`/guests/${encodeURIComponent(guestId)}`)
+      .then((g) => !cancelled && setGuest(g ?? null))
+      .catch(() => !cancelled && setGuestMissing(true))
+    return () => {
+      cancelled = true
+    }
+  }, [guestId])
+
+  function clearGuestFilter() {
+    const params = new URLSearchParams(searchParams.toString())
+    params.delete('guestId')
+    const qs = params.toString()
+    router.replace(qs ? `${pathname}?${qs}` : pathname || '/')
+  }
+
+  const guestName = guest ? `${guest.firstName} ${guest.lastName}` : undefined
 
   // Día suelto → reservas activas ese día; rango → reservas que se solapan.
   function handleCalendarRange(start: Date | null, end: Date | null) {
@@ -77,11 +113,42 @@ export function ReservationsView() {
           onRangeChange={handleCalendarRange}
           selectionActive={dateFilter.preset === 'calendar'}
         />
-        <ReservationsTable
-          cabinId={selectedCabin}
-          dateFilter={dateFilter}
-          onDateFilterChange={setDateFilter}
-        />
+        <div className="space-y-3 min-w-0">
+          {guestId && (
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-primary/20 bg-primary/5 px-4 py-2.5">
+              <p className="flex items-center gap-2 text-sm min-w-0">
+                <UserRound className="w-4 h-4 text-primary shrink-0" />
+                <span className="min-w-0">
+                  {guestMissing ? (
+                    <span className="text-destructive">El huésped del filtro no existe.</span>
+                  ) : (
+                    <>
+                      Mostrando reservas de{' '}
+                      <strong className="font-semibold">{guestName ?? '…'}</strong>
+                      {guest && <span className="text-muted-foreground"> · {guest.email}</span>}
+                    </>
+                  )}
+                </span>
+              </p>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="h-7 px-2 text-xs gap-1 shrink-0"
+                onClick={clearGuestFilter}
+              >
+                <X className="w-3.5 h-3.5" />
+                Limpiar filtro
+              </Button>
+            </div>
+          )}
+          <ReservationsTable
+            cabinId={selectedCabin}
+            guestId={guestId}
+            guestName={guestName}
+            dateFilter={dateFilter}
+            onDateFilterChange={setDateFilter}
+          />
+        </div>
       </div>
     </div>
   )

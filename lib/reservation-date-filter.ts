@@ -77,9 +77,12 @@ export function formatDateKey(key: string): string {
   return `${d} ${SHORT_MONTHS[m - 1]} ${y}`;
 }
 
-/** Descripción legible del filtro activo (para la UI y el PDF). */
-export function describeDateFilter(filter: DateFilter): string {
-  if (filter.preset === "upcoming") return "En curso y próximas";
+/**
+ * Descripción legible del filtro activo (para la UI y el PDF). Con filtro por
+ * huésped, el preset por defecto no limita fechas: es "Todas las fechas".
+ */
+export function describeDateFilter(filter: DateFilter, guestActive = false): string {
+  if (filter.preset === "upcoming") return guestActive ? "Todas las fechas" : "En curso y próximas";
   const from = filter.from ?? filter.to;
   const to = filter.to ?? filter.from;
   if (!from || !to) return "";

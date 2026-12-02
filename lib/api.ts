@@ -49,7 +49,11 @@ export async function apiFetch<T>(
 
     if (!res.ok) {
       const err = await res.json().catch(() => ({}));
-      throw new Error(err.message || `Error ${res.status}: ${res.statusText}`);
+      // class-validator devuelve `message` como array: se unen sin repetir.
+      const message = Array.isArray(err.message)
+        ? Array.from(new Set(err.message as string[])).join(". ")
+        : err.message;
+      throw new Error(message || `Error ${res.status}: ${res.statusText}`);
     }
 
     const text = await res.text();

@@ -278,6 +278,10 @@ function PaginationBar({
 
 interface ReservationsTableProps {
   cabinId?: string;
+  /** Solo reservas de este huésped (sin filtro de fechas: todas, pasadas incluidas). */
+  guestId?: string;
+  /** Nombre del huésped filtrado (para el PDF). */
+  guestName?: string;
   /** Filtro de fechas (controlado por `ReservationsView`, compartido con el calendario). */
   dateFilter?: DateFilter;
   onDateFilterChange?: (filter: DateFilter) => void;
@@ -288,6 +292,8 @@ const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 9 : 8);
 
 export function ReservationsTable({
   cabinId,
+  guestId,
+  guestName,
   dateFilter = DEFAULT_DATE_FILTER,
   onDateFilterChange,
 }: ReservationsTableProps) {
@@ -296,7 +302,16 @@ export function ReservationsTable({
   const [loading, setLoading] = useState(true);
   const [meta, setMeta] = useState<PaginationMeta | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>(ReservationStatus.CONFIRMED);
+  // Con filtro por huésped se muestran todos los estados (para poder gestionar
+  // también las canceladas); sin él, el default sigue siendo "Confirmadas".
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>(
+    guestId ? "ALL" : ReservationStatus.CONFIRMED,
+  );
+  const [statusFor, setStatusFor] = useState(guestId);
+  if (statusFor !== guestId) {
+    setStatusFor(guestId);
+    setStatusFilter(guestId ? "ALL" : ReservationStatus.CONFIRMED);
+  }
   const [reloadToken, setReloadToken] = useState(0);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Reservation | null>(null);
@@ -312,7 +327,7 @@ export function ReservationsTable({
 
   // La página queda atada a los filtros: si cambia cabaña, estado o fechas,
   // vuelve sola a 1 (sin un fetch intermedio con la página vieja).
-  const filterKey = JSON.stringify([cabinId ?? null, statusFilter, from ?? null, to ?? null]);
+  const filterKey = JSON.stringify([cabinId ?? null, guestId ?? null, statusFilter, from ?? null, to ?? null]);
   const [pageState, setPageState] = useState({ key: filterKey, page: 1 });
   const page = pageState.key === filterKey ? pageState.page : 1;
   const setPage = (p: number) => setPageState({ key: filterKey, page: p });
@@ -320,6 +335,7 @@ export function ReservationsTable({
   function buildParams(): URLSearchParams {
     const params = new URLSearchParams();
     if (statusFilter !== "ALL") params.set("status", statusFilter);
+    if (guestId) params.set("guestId", guestId);
     applyDateParams(params, dateFilter);
     return params;
   }
@@ -355,7 +371,7 @@ export function ReservationsTable({
         if (id === requestId.current) setLoading(false);
       });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [cabinId, statusFilter, from, to, page, rangeValid, reloadToken]);
+  }, [cabinId, guestId, statusFilter, from, to, page, rangeValid, reloadToken]);
 
   useEffect(() => {
     api.get<CabinOption[]>("/cabin").then((data) => setCabins(data ?? []));
@@ -412,7 +428,9 @@ export function ReservationsTable({
       await exportReservationsPdf(data ?? [], {
         status: statusFilter,
         cabinId,
-        dateLabel: describeDateFilter(dateFilter),
+        dateLabel: [guestName && `Huésped: ${guestName}`, describeDateFilter(dateFilter, !!guestId)]
+          .filter(Boolean)
+          .join("  ·  "),
         from,
         to,
       });
@@ -433,7 +451,7 @@ export function ReservationsTable({
             <p className="text-xs text-muted-foreground mt-1">
               {!rangeValid ? "—" : meta ? `${meta.total} ${meta.total === 1 ? "reserva" : "reservas"}` : "…"}
               {" · "}
-              {describeDateFilter(dateFilter) || "Rango personalizado"}
+              {describeDateFilter(dateFilter, !!guestId) || "Rango personalizado"}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2">
@@ -467,7 +485,11 @@ export function ReservationsTable({
         </div>
 
         {onDateFilterChange && (
-          <ReservationDateFilterBar value={dateFilter} onChange={onDateFilterChange} />
+          <ReservationDateFilterBar
+            value={dateFilter}
+            onChange={onDateFilterChange}
+            guestActive={!!guestId}
+          />
         )}
 
         {rangeValid && meta && meta.total > 0 && (

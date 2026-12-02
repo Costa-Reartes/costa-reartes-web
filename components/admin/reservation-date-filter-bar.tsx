@@ -28,9 +28,11 @@ type TabValue = (typeof TABS)[number]["value"];
 interface Props {
   value: DateFilter;
   onChange: (filter: DateFilter) => void;
+  /** Filtro por huésped activo: el tab por defecto muestra todas sus reservas. */
+  guestActive?: boolean;
 }
 
-export function ReservationDateFilterBar({ value, onChange }: Props) {
+export function ReservationDateFilterBar({ value, onChange, guestActive = false }: Props) {
   // El día/rango elegido en el calendario se muestra como "Rango personalizado".
   const activeTab: TabValue = value.preset === "calendar" ? "custom" : value.preset;
   const isFiltered = value.preset !== "upcoming";
@@ -54,7 +56,7 @@ export function ReservationDateFilterBar({ value, onChange }: Props) {
             <TabsList className="h-8">
               {TABS.map((t) => (
                 <TabsTrigger key={t.value} value={t.value} className="text-xs h-7 px-2.5 whitespace-nowrap">
-                  {t.label}
+                  {t.value === "upcoming" && guestActive ? "Todas las fechas" : t.label}
                 </TabsTrigger>
               ))}
             </TabsList>
@@ -67,7 +69,7 @@ export function ReservationDateFilterBar({ value, onChange }: Props) {
             <span className={cn("min-w-0 wrap-break-word", invalid ? "text-destructive" : "text-foreground")}>
               {invalid
                 ? "Rango inválido: “Desde” es posterior a “Hasta”"
-                : describeDateFilter(value) || "Elegí al menos una fecha"}
+                : describeDateFilter(value, guestActive) || "Elegí al menos una fecha"}
             </span>
             <Button
               variant="ghost"
