@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import {
   Pencil, Plus, Trash2, Mail, Phone, CreditCard,
-  StickyNote, ChevronLeft, ChevronRight, FileDown, Loader2, Users,
+  StickyNote, ChevronLeft, ChevronRight, FileDown, Loader2, Users, Wallet,
 } from "lucide-react";
 import { ReservationSheet } from "@/components/reservation-sheet";
 import type { CabinOption } from "@/components/cabin-select";
@@ -288,7 +288,7 @@ interface ReservationsTableProps {
 }
 
 // hasCabinCol=true → 9 cols; false → 8 cols
-const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 10 : 9);
+const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 11 : 10);
 
 export function ReservationsTable({
   cabinId,
@@ -515,6 +515,7 @@ export function ReservationsTable({
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-20 text-center">Huéspedes</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Total</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Seña</TableHead>
+                <TableHead className="text-[11px] font-semibold whitespace-nowrap min-w-28 text-center">Medio de pago</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Saldo</TableHead>
                 <TableHead className="w-24" />
               </TableRow>
@@ -600,6 +601,16 @@ export function ReservationsTable({
                     </TableCell>
                     <TableCell className="text-[13px] tabular-nums whitespace-nowrap text-center text-muted-foreground">
                       {formatARS(r.deposit ?? 0)}
+                    </TableCell>
+                    <TableCell className="text-[13px] whitespace-nowrap text-center text-muted-foreground">
+                      {r.paymentMethod ? (
+                        <span className="inline-flex items-center gap-1 max-w-36" title={r.paymentMethod.name}>
+                          <Wallet className="w-3.5 h-3.5 shrink-0" />
+                          <span className="truncate">{r.paymentMethod.name}</span>
+                        </span>
+                      ) : (
+                        <span className="text-muted-foreground/50">—</span>
+                      )}
                     </TableCell>
                     <TableCell className={cn(
                       "text-[13px] tabular-nums font-medium whitespace-nowrap text-center",

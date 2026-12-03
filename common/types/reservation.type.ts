@@ -1,4 +1,5 @@
 import { ReservationStatus } from "../enums";
+import type { PaymentMethod } from "./payment-method.type";
 
 export type Reservation = {
   id: string;
@@ -12,7 +13,9 @@ export type Reservation = {
   guestsCount: number;
   status: ReservationStatus;
   notes: string | null;
-  bank: string | null;
+  /** Medio de pago (catálogo `PaymentMethod`); `null` si no se definió. */
+  paymentMethodId: string | null;
+  paymentMethod: PaymentMethod | null;
   createdAt: string;
   guest: {
     id: string;

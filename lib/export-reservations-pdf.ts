@@ -12,7 +12,7 @@ const CANCELLED:   [number, number, number] = [160, 174, 192];  // slate-400 –
 const AMBER:       [number, number, number] = [217, 119,   6];  // amber-600
 const EMERALD:     [number, number, number] = [5,   150, 105];  // emerald-600
 
-// Columns: Huésped (nombre, email, tel.) | Cabaña | Check-in | Check-out | Noches | Pers. | Total | Seña | Saldo | Notas
+// Columns: Huésped (nombre, email, tel.) | Cabaña | Check-in | Check-out | Noches | Pers. | Total | Seña | Medio de pago | Saldo | Notas
 // Indices:    0         1        2       3         4          5          6        7       8      9      10
 
 function ell(text: string | null | undefined, max: number): string {
@@ -59,8 +59,8 @@ export async function exportReservationsPdf(
   );
 
   // ── Rows ────────────────────────────────────────────────────────────────
-  // Columns: Huésped | Cabaña | Check-in | Check-out | Noches | Pers. | Total | Seña | Saldo | Notas
-  // Indices:    0         1        2          3           4       5       6      7      8       9
+  // Columns: Huésped | Cabaña | Check-in | Check-out | Noches | Pers. | Total | Seña | Medio de pago | Saldo | Notas
+  // Indices:    0         1        2          3           4       5       6      7          8           9      10
   const rows = reservations.map((r) => {
     const nights    = nightsBetween(r.checkIn, r.checkOut);
     const remaining = (r.totalAmount ?? 0) - (r.deposit ?? 0);
@@ -80,6 +80,7 @@ export async function exportReservationsPdf(
       String(r.guestsCount ?? 1),
       formatARS(r.totalAmount ?? 0),
       formatARS(r.deposit ?? 0),
+      r.paymentMethod?.name ?? "—",
       formatARS(remaining),
       r.notes ?? "—",
     ];
@@ -88,7 +89,7 @@ export async function exportReservationsPdf(
   // ── Table ────────────────────────────────────────────────────────────────
   autoTable(doc, {
     startY: 27,
-    head: [["Huésped", "Cabaña", "Check-in", "Check-out", "Noches", "Pers.", "Total", "Seña", "Saldo", "Notas"]],
+    head: [["Huésped", "Cabaña", "Check-in", "Check-out", "Noches", "Pers.", "Total", "Seña", "Medio de pago", "Saldo", "Notas"]],
     body: rows,
     theme: "grid",
     styles: {
@@ -112,16 +113,17 @@ export async function exportReservationsPdf(
       fillColor: ALT_ROW,
     },
     columnStyles: {
-      0: { cellWidth: 54, overflow: "linebreak", valign: "top" }, // Huésped – multi-line
-      1: { cellWidth: 22, halign: "center" },                     // Cabaña
+      0: { cellWidth: 50, overflow: "linebreak", valign: "top" }, // Huésped – multi-line
+      1: { cellWidth: 20, halign: "center" },                     // Cabaña
       2: { cellWidth: 22, halign: "center" },                     // Check-in
       3: { cellWidth: 22, halign: "center" },                     // Check-out
       4: { cellWidth: 16, halign: "center" },                     // Noches
       5: { cellWidth: 13, halign: "center" },                     // Pers. (cantidad de huéspedes)
       6: { cellWidth: 24, halign: "right"  },                     // Total
       7: { cellWidth: 22, halign: "right"  },                     // Seña
-      8: { cellWidth: 22, halign: "right"  },                     // Saldo
-      9: { cellWidth: "auto", overflow: "linebreak", valign: "top" }, // Notas – wraps (~52 mm)
+      8: { cellWidth: 24, halign: "center", overflow: "linebreak" }, // Medio de pago
+      9: { cellWidth: 22, halign: "right"  },                     // Saldo
+      10: { cellWidth: "auto", overflow: "linebreak", valign: "top" }, // Notas – wraps (~34 mm)
     },
     margin: { top: 27, left: 14, right: 14 },
     didParseCell(data) {
@@ -137,7 +139,7 @@ export async function exportReservationsPdf(
       }
 
       // Saldo: color-coded for confirmed rows only
-      if (data.column.index === 8) {
+      if (data.column.index === 9) {
         const rem = (r.totalAmount ?? 0) - (r.deposit ?? 0);
         data.cell.styles.textColor = rem > 0 ? AMBER : EMERALD;
         data.cell.styles.fontStyle = "bold";

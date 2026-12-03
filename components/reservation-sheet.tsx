@@ -28,6 +28,7 @@ import {
 } from "@/components/ui/select";
 import { GuestCombobox, type GuestFormData } from "@/components/guest-combobox";
 import { CabinSelect, type CabinOption } from "@/components/cabin-select";
+import { PaymentMethodCombobox } from "@/components/payment-method-combobox";
 import { AdminDatePicker, type DateRange } from "@/components/admin-date-picker";
 
 function parseLocalDate(iso: string): Date {
@@ -42,7 +43,7 @@ type ReservationForm = {
   guestsCount: string;
   totalAmount: string;
   deposit: string;
-  bank: string;
+  paymentMethodId: string | null;
   notes: string;
   status: ReservationStatus;
 };
@@ -63,7 +64,7 @@ const DEFAULT_FORM: ReservationForm = {
   guestsCount: "2",
   totalAmount: "",
   deposit: "",
-  bank: "",
+  paymentMethodId: null,
   notes: "",
   status: ReservationStatus.CONFIRMED,
 };
@@ -113,7 +114,7 @@ export function ReservationSheet({
         guestsCount: String(editing.guestsCount ?? 1),
         totalAmount: String(editing.totalAmount ?? ""),
         deposit: String(editing.deposit ?? ""),
-        bank: editing.bank ?? "",
+        paymentMethodId: editing.paymentMethodId ?? null,
         notes: editing.notes ?? "",
         status: editing.status as ReservationStatus,
       });
@@ -230,12 +231,14 @@ export function ReservationSheet({
       guestsCount: guestsNum,
       totalAmount: Number(form.totalAmount),
       deposit: Number(form.deposit || 0),
-      bank: form.bank || undefined,
       notes: form.notes || undefined,
     };
 
     // Only send status on updates — backend defaults to CONFIRMED on create
-    const payload = editing ? { ...base, status: form.status } : base;
+    // Al editar se manda siempre (`null` quita el medio de pago); al crear, solo si hay uno.
+    const payload = editing
+      ? { ...base, status: form.status, paymentMethodId: form.paymentMethodId }
+      : { ...base, paymentMethodId: form.paymentMethodId ?? undefined };
 
     try {
       if (editing) {
@@ -416,11 +419,11 @@ export function ReservationSheet({
                 />
               </div>
               <div className="space-y-1.5">
-                <Label className="text-xs">Banco / Medio de pago</Label>
-                <Input
-                  value={form.bank}
-                  onChange={(e) => set("bank", e.target.value)}
-                  placeholder="Ej. Transferencia"
+                <Label className="text-xs">Medio de pago</Label>
+                <PaymentMethodCombobox
+                  value={form.paymentMethodId}
+                  onChange={(id) => set("paymentMethodId", id)}
+                  selectedName={editing?.paymentMethod?.name}
                 />
               </div>
             </div>
