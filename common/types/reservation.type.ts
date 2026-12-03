@@ -8,6 +8,8 @@ export type Reservation = {
   checkOut: string;
   totalAmount: number;
   deposit: number;
+  /** Personas que se alojan (puede diferir de `cabin.capacity`). */
+  guestsCount: number;
   status: ReservationStatus;
   notes: string | null;
   bank: string | null;

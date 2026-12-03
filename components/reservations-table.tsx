@@ -42,7 +42,7 @@ import {
 } from "@/components/ui/select";
 import {
   Pencil, Plus, Trash2, Mail, Phone, CreditCard,
-  StickyNote, ChevronLeft, ChevronRight, FileDown, Loader2,
+  StickyNote, ChevronLeft, ChevronRight, FileDown, Loader2, Users,
 } from "lucide-react";
 import { ReservationSheet } from "@/components/reservation-sheet";
 import type { CabinOption } from "@/components/cabin-select";
@@ -288,7 +288,7 @@ interface ReservationsTableProps {
 }
 
 // hasCabinCol=true → 9 cols; false → 8 cols
-const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 9 : 8);
+const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 10 : 9);
 
 export function ReservationsTable({
   cabinId,
@@ -512,6 +512,7 @@ export function ReservationsTable({
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Check-in</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Check-out</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-16 text-center">Noches</TableHead>
+                <TableHead className="text-[11px] font-semibold whitespace-nowrap w-20 text-center">Huéspedes</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Total</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Seña</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Saldo</TableHead>
@@ -577,6 +578,22 @@ export function ReservationsTable({
                     </TableCell>
                     <TableCell className="text-[13px] tabular-nums whitespace-nowrap text-center text-muted-foreground">
                       {nights}
+                    </TableCell>
+                    <TableCell
+                      className={cn(
+                        "text-[13px] tabular-nums whitespace-nowrap text-center text-muted-foreground",
+                        !isCancelled && (r.guestsCount ?? 1) > r.cabin.capacity && "text-amber-600",
+                      )}
+                      title={
+                        (r.guestsCount ?? 1) > r.cabin.capacity
+                          ? `Supera la capacidad habitual (${r.cabin.capacity})`
+                          : `Capacidad habitual: ${r.cabin.capacity}`
+                      }
+                    >
+                      <span className="inline-flex items-center gap-1">
+                        <Users className="w-3.5 h-3.5" />
+                        {r.guestsCount ?? 1} pers.
+                      </span>
                     </TableCell>
                     <TableCell className="text-[13px] font-medium tabular-nums whitespace-nowrap text-center">
                       {formatARS(r.totalAmount ?? 0)}

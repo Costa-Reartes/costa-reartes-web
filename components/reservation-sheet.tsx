@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { format } from "date-fns";
-import { Loader2, Moon, AlertCircle } from "lucide-react";
+import { Loader2, Moon, AlertCircle, Users, Info } from "lucide-react";
 import { api } from "@/lib/api";
 import { formatARS } from "@/common/helpers";
 import { ReservationStatus } from "@/common/enums";
@@ -39,6 +39,7 @@ type ReservationForm = {
   guest: GuestFormData;
   cabinId: string;
   dates: DateRange;
+  guestsCount: string;
   totalAmount: string;
   deposit: string;
   bank: string;
@@ -59,6 +60,7 @@ const DEFAULT_FORM: ReservationForm = {
   guest: EMPTY_GUEST,
   cabinId: "",
   dates: { start: null, end: null },
+  guestsCount: "2",
   totalAmount: "",
   deposit: "",
   bank: "",
@@ -85,10 +87,14 @@ export function ReservationSheet({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [occupiedDates, setOccupiedDates] = useState<Date[]>([]);
+  // Al crear, la cantidad de huéspedes sigue la capacidad habitual de la cabaña
+  // elegida hasta que el admin la edita a mano.
+  const guestsTouched = useRef(false);
 
   // Populate form when editing
   useEffect(() => {
     if (!open) return;
+    guestsTouched.current = false;
     if (editing) {
       setForm({
         guest: {
@@ -104,6 +110,7 @@ export function ReservationSheet({
           start: parseLocalDate(editing.checkIn),
           end: parseLocalDate(editing.checkOut),
         },
+        guestsCount: String(editing.guestsCount ?? 1),
         totalAmount: String(editing.totalAmount ?? ""),
         deposit: String(editing.deposit ?? ""),
         bank: editing.bank ?? "",
@@ -189,7 +196,14 @@ export function ReservationSheet({
   const depositNum = Number(form.deposit) || 0;
   const remaining = totalNum - depositNum;
 
+  const guestsNum = Number(form.guestsCount);
+  const guestsValid = Number.isInteger(guestsNum) && guestsNum >= 1;
+  const selectedCabin = cabins.find((c) => c.id === form.cabinId);
+  const overCapacity =
+    guestsValid && !!selectedCabin && guestsNum > selectedCabin.capacity;
+
   const isValid =
+    guestsValid &&
     form.guest.email &&
     form.guest.firstName &&
     form.guest.lastName &&
@@ -213,6 +227,7 @@ export function ReservationSheet({
       cabinId: form.cabinId,
       checkIn: format(form.dates.start!, "yyyy-MM-dd"),
       checkOut: format(form.dates.end!, "yyyy-MM-dd"),
+      guestsCount: guestsNum,
       totalAmount: Number(form.totalAmount),
       deposit: Number(form.deposit || 0),
       bank: form.bank || undefined,
@@ -282,11 +297,17 @@ export function ReservationSheet({
                 cabins={cabins}
                 value={form.cabinId}
                 onChange={(id) =>
-                  setForm((prev) => ({
-                    ...prev,
-                    cabinId: id,
-                    dates: id !== prev.cabinId ? { start: null, end: null } : prev.dates,
-                  }))
+                  setForm((prev) => {
+                    const capacity = cabins.find((c) => c.id === id)?.capacity;
+                    const followCapacity =
+                      !editing && !guestsTouched.current && capacity && capacity > 0;
+                    return {
+                      ...prev,
+                      cabinId: id,
+                      dates: id !== prev.cabinId ? { start: null, end: null } : prev.dates,
+                      guestsCount: followCapacity ? String(capacity) : prev.guestsCount,
+                    };
+                  })
                 }
               />
             </div>
@@ -308,6 +329,51 @@ export function ReservationSheet({
                 <span>{nights} {nights === 1 ? "noche" : "noches"}</span>
               </div>
             )}
+
+            <div className="space-y-1.5">
+              <Label htmlFor="guests-count" className="text-xs">
+                Cantidad de huéspedes *
+              </Label>
+              <div className="flex items-center gap-3">
+                <div className="relative w-28 shrink-0">
+                  <Users className="absolute left-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-muted-foreground pointer-events-none" />
+                  <Input
+                    id="guests-count"
+                    type="number"
+                    min={1}
+                    step={1}
+                    inputMode="numeric"
+                    value={form.guestsCount}
+                    onChange={(e) => {
+                      guestsTouched.current = true;
+                      set("guestsCount", e.target.value);
+                    }}
+                    className="pl-8"
+                    aria-invalid={!guestsValid}
+                  />
+                </div>
+                {selectedCabin && (
+                  <span className="text-xs text-muted-foreground">
+                    Capacidad habitual: {selectedCabin.capacity}{" "}
+                    {selectedCabin.capacity === 1 ? "persona" : "personas"}
+                  </span>
+                )}
+              </div>
+              {!guestsValid && (
+                <p className="text-xs text-destructive">
+                  Ingresá un número entero de al menos 1 huésped.
+                </p>
+              )}
+              {overCapacity && (
+                <div className="flex items-start gap-1.5 rounded-md border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-800">
+                  <Info className="w-3.5 h-3.5 mt-px shrink-0" />
+                  <span>
+                    Supera la capacidad habitual de la cabaña (p. ej. con cama extra). Podés
+                    guardar la reserva igual.
+                  </span>
+                </div>
+              )}
+            </div>
           </section>
 
           <Separator />
