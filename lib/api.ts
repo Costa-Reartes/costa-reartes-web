@@ -96,3 +96,40 @@ export const api = {
   delete: <T>(url: string, options?: RequestInit) =>
     apiFetch<T>(url, { ...options, method: "DELETE" }),
 };
+
+/**
+ * Igual que `apiFetch` pero devuelve el cuerpo como `Blob` (p. ej. un PDF
+ * generado por el backend). Los errores se leen como JSON si es posible.
+ */
+export async function apiFetchBlob(
+  url: string,
+  options: RequestInit = {},
+): Promise<Blob> {
+  const token =
+    typeof window !== "undefined" ? localStorage.getItem("auth_token") : null;
+  const headers: Record<string, string> = {
+    ...(options.headers as Record<string, string> | undefined),
+  };
+  if (token) headers["Authorization"] = `Bearer ${token}`;
+  if (options.body && !(options.body instanceof FormData)) {
+    headers["Content-Type"] = "application/json";
+  }
+
+  const baseUrl = await getBackendUrl();
+  const res = await fetch(`${baseUrl}${url}`, { ...options, headers });
+
+  if (res.status === 401 && token && typeof window !== "undefined") {
+    clearSession();
+    const here = window.location.pathname + window.location.search;
+    window.location.href = `/login?redirect=${encodeURIComponent(here)}`;
+    throw new Error("Sesión expirada. Por favor, inicia sesión nuevamente.");
+  }
+  if (!res.ok) {
+    const err = await res.json().catch(() => ({}));
+    const message = Array.isArray(err.message)
+      ? Array.from(new Set(err.message as string[])).join(". ")
+      : err.message;
+    throw new Error(message || `Error ${res.status}: ${res.statusText}`);
+  }
+  return res.blob();
+}

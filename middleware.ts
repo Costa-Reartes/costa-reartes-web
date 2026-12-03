@@ -5,7 +5,7 @@ import { ADMIN_SECTIONS, isAdminHost, isLocalHost, stripAdminPrefix } from "@/li
 
 /**
  * 1. Separa el backoffice por subdominio (ver `lib/admin-host.ts`):
- *    - Host de admin: `/` y `/cabins|guests|statistics|settings` se reescriben a
+ *    - Host de admin: `/` y `/cabins|guests|statistics|communications|settings` se reescriben a
  *      `/admin/...` (la URL del navegador no cambia). `/login`, `/api/*` y
  *      `/admin/*` pasan tal cual.
  *    - Host público: `/admin/*` redirige a `ADMIN_HOST` si está definida; si no, 404.

@@ -10,7 +10,13 @@
  */
 
 /** Secciones del panel que en el subdominio de admin se sirven sin prefijo. */
-export const ADMIN_SECTIONS = ["cabins", "guests", "statistics", "settings"] as const;
+export const ADMIN_SECTIONS = [
+  "cabins",
+  "guests",
+  "statistics",
+  "communications",
+  "settings",
+] as const;
 
 export function isAdminHost(host: string | null | undefined): boolean {
   const hostname = (host ?? "").split(":")[0].toLowerCase();

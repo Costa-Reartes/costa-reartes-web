@@ -3,7 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { BarChart3, Calendar, Users, Home, LogOut, ShieldCheck } from "lucide-react";
+import { BarChart3, Calendar, Users, Home, LogOut, Mail, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ProtectedRoute } from "@/components/auth/protected-route";
 import { useAuth } from "@/lib/auth";
@@ -17,6 +17,7 @@ const navItems = [
   { path: "/cabins",     label: "Cabañas",         icon: Home        },
   { path: "/guests",     label: "Huéspedes",       icon: Users       },
   { path: "/statistics", label: "Dashboard",       icon: BarChart3   },
+  { path: "/communications", label: "Comunicaciones", icon: Mail     },
   { path: "/settings",   label: "Administradores",  icon: ShieldCheck },
 ];
 
