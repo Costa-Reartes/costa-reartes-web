@@ -62,9 +62,8 @@ function fmt(date: Date | null): string {
 }
 
 /**
- * Walking forward from `start` toward `target`, return the last date that does
- * NOT cross an occupied night. Equal to `target` when there are none in between.
- * Occupied checkout = the day BEFORE the first occupied night in the path.
+ * Walking forward from `start` toward `target`, clamp the endpoint to the first
+ * occupied day. That day is a valid checkout because it is excluded from the stay.
  */
 function clampToOccupied(start: Date, target: Date, occupied: Set<string>): Date {
   if (!isAfter(target, start)) return target;
@@ -72,13 +71,21 @@ function clampToOccupied(start: Date, target: Date, occupied: Set<string>): Date
   cur.setDate(cur.getDate() + 1);
   while (!isAfter(cur, target)) {
     if (occupied.has(format(cur, "yyyy-MM-dd"))) {
-      const prev = new Date(cur);
-      prev.setDate(prev.getDate() - 1);
-      return isAfter(prev, start) ? prev : start;
+      return cur;
     }
     cur.setDate(cur.getDate() + 1);
   }
   return target;
+}
+
+function hasOccupiedNightBetween(start: Date, end: Date, occupied: Set<string>): boolean {
+  const cur = new Date(start);
+  cur.setDate(cur.getDate() + 1);
+  while (isBefore(cur, end)) {
+    if (occupied.has(format(cur, "yyyy-MM-dd"))) return true;
+    cur.setDate(cur.getDate() + 1);
+  }
+  return false;
 }
 
 // ── MonthGrid ─────────────────────────────────────────────────────────────
@@ -100,7 +107,11 @@ function MonthGrid({ month, value, phase, hover, min, occupied, onDayClick, onDa
 
   const isPast     = (d: Date) => isBefore(d, min);
   const isOccupied = (d: Date) => occupied.has(format(d, "yyyy-MM-dd"));
-  const isDisabled = (d: Date) => isPast(d) || isOccupied(d);
+  const isDisabled = (d: Date) => {
+    if (isPast(d)) return true;
+    if (phase === "start" || !value.start || !isAfter(d, value.start)) return isOccupied(d);
+    return hasOccupiedNightBetween(value.start, d, occupied);
+  };
 
   const isRangeStart = (d: Date) => !!value.start && isSameDay(d, value.start);
   const isRangeEnd   = (d: Date) => !!value.end   && isSameDay(d, value.end);
@@ -132,7 +143,7 @@ function MonthGrid({ month, value, phase, hover, min, occupied, onDayClick, onDa
 
           const past_     = isPast(d);
           const occ       = isOccupied(d);
-          const disabled  = past_ || occ;
+          const disabled  = isDisabled(d);
           const start     = isRangeStart(d);
           const end       = isRangeEnd(d) || isHoverEnd(d);
           const inRange   = isInRange(d);
@@ -161,7 +172,7 @@ function MonthGrid({ month, value, phase, hover, min, occupied, onDayClick, onDa
                   "relative w-9 h-9 rounded-full text-[13px] flex flex-col items-center justify-center z-10 transition-all duration-100",
                   // Text / cursor
                   past_    ? "text-muted-foreground/25 cursor-not-allowed"
-                  : occ    ? "text-rose-300 cursor-not-allowed"
+                  : disabled ? occ ? "text-rose-300 cursor-not-allowed" : "text-muted-foreground/40 cursor-not-allowed"
                   : dim    ? "text-muted-foreground/40 cursor-pointer"
                            : "text-foreground cursor-pointer",
                   // Endpoint highlight
