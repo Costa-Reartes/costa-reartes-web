@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from "react";
 import { api } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { formatARS, formatDate, nightsBetween } from "@/common/helpers";
@@ -42,9 +42,10 @@ import {
 } from "@/components/ui/select";
 import {
   Pencil, Plus, Trash2, Mail, Phone, CreditCard,
-  StickyNote, ChevronLeft, ChevronRight, FileDown, Loader2, Users, Wallet,
+  StickyNote, ChevronLeft, ChevronRight, FileDown, Loader2, Users, Wallet, Eye,
 } from "lucide-react";
 import { ReservationSheet } from "@/components/reservation-sheet";
+import { ReservationDetailDialog } from "@/components/reservation-detail-dialog";
 import type { CabinOption } from "@/components/cabin-select";
 import { exportReservationsPdf } from "@/lib/export-reservations-pdf";
 import { ReservationDateFilterBar } from "@/components/admin/reservation-date-filter-bar";
@@ -287,7 +288,21 @@ interface ReservationsTableProps {
   onDateFilterChange?: (filter: DateFilter) => void;
 }
 
-// hasCabinCol=true → 9 cols; false → 8 cols
+/**
+ * Clic en una fila → abre el detalle, salvo que el clic venga de un control
+ * propio de la fila (popover del huésped, notas, editar, eliminar) o de algo
+ * renderizado en un portal (los eventos de React atraviesan portales, pero esos
+ * nodos no están dentro de la fila en el DOM), o si se estaba seleccionando texto.
+ */
+function isRowActivation(e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>): boolean {
+  const target = e.target as HTMLElement;
+  if (!e.currentTarget.contains(target)) return false;
+  if (target !== e.currentTarget && target.closest("button, a, input, textarea, select, [role='button'], [role='combobox']")) return false;
+  if (e.type === "click" && window.getSelection()?.toString()) return false;
+  return true;
+}
+
+// hasCabinCol=true → 11 cols; false → 10 cols
 const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 11 : 10);
 
 export function ReservationsTable({
@@ -316,6 +331,7 @@ export function ReservationsTable({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editing, setEditing] = useState<Reservation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Reservation | null>(null);
+  const [viewing, setViewing] = useState<Reservation | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [exporting, setExporting] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
@@ -393,6 +409,8 @@ export function ReservationsTable({
 
   function openCreate() { setEditing(null); setSheetOpen(true); }
   function openEdit(r: Reservation) { setEditing(r); setSheetOpen(true); }
+  function openDetail(r: Reservation) { setViewing(r); }
+  function editFromDetail(r: Reservation) { setViewing(null); openEdit(r); }
 
   // Optimistic update after inline note save
   function handleNoteSaved(id: string, newNotes: string | null) {
@@ -517,7 +535,7 @@ export function ReservationsTable({
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Seña</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap min-w-28 text-center">Medio de pago</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Saldo</TableHead>
-                <TableHead className="w-24" />
+                <TableHead className="w-28" />
               </TableRow>
             </TableHeader>
 
@@ -557,7 +575,17 @@ export function ReservationsTable({
                 return (
                   <TableRow
                     key={r.id}
+                    tabIndex={0}
+                    aria-label={`Ver detalle de la reserva de ${r.guest.firstName} ${r.guest.lastName}`}
+                    onClick={(e) => isRowActivation(e) && openDetail(r)}
+                    onKeyDown={(e) => {
+                      if ((e.key === "Enter" || e.key === " ") && e.target === e.currentTarget) {
+                        e.preventDefault();
+                        openDetail(r);
+                      }
+                    }}
                     className={cn(
+                      "cursor-pointer transition-colors hover:bg-primary/[0.04] focus-visible:outline-none focus-visible:bg-primary/[0.06]",
                       isCancelled && "opacity-60 bg-muted/20",
                     )}
                   >
@@ -621,6 +649,16 @@ export function ReservationsTable({
 
                     <TableCell>
                       <div className="flex items-center justify-center gap-0.5">
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          className="h-7 w-7 text-muted-foreground hover:text-primary"
+                          onClick={() => openDetail(r)}
+                          aria-label="Ver detalle"
+                          title="Ver detalle"
+                        >
+                          <Eye className="w-3.5 h-3.5" />
+                        </Button>
                         <NotesPopover
                           reservationId={r.id}
                           notes={r.notes}
@@ -631,6 +669,8 @@ export function ReservationsTable({
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-foreground"
                           onClick={() => openEdit(r)}
+                          aria-label="Editar reserva"
+                          title="Editar reserva"
                         >
                           <Pencil className="w-3.5 h-3.5" />
                         </Button>
@@ -639,6 +679,8 @@ export function ReservationsTable({
                           size="icon"
                           className="h-7 w-7 text-muted-foreground hover:text-destructive"
                           onClick={() => setDeleteTarget(r)}
+                          aria-label="Eliminar reserva"
+                          title="Eliminar reserva"
                         >
                           <Trash2 className="w-3.5 h-3.5" />
                         </Button>
@@ -662,6 +704,12 @@ export function ReservationsTable({
           />
         )}
       </Card>
+
+      <ReservationDetailDialog
+        reservation={viewing}
+        onOpenChange={(v) => { if (!v) setViewing(null); }}
+        onEdit={editFromDetail}
+      />
 
       <ReservationSheet
         open={sheetOpen}

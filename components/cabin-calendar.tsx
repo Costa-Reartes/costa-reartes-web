@@ -1,7 +1,9 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
+import { PanelLeftClose } from 'lucide-react'
 import { Card } from '@/components/ui/card'
+import { Button } from '@/components/ui/button'
 import { Calendar } from './calendar'
 import { api } from '@/lib/api'
 import type { Reservation } from '@/common/types'
@@ -46,9 +48,11 @@ interface CabinCalendarProps {
   onRangeChange?: (start: Date | null, end: Date | null) => void
   /** `false` cuando el filtro activo no viene del calendario: limpia la selección. */
   selectionActive?: boolean
+  /** Si se pasa, el encabezado muestra el botón "Ocultar calendario". */
+  onHide?: () => void
 }
 
-export function CabinCalendar({ cabinId, onRangeChange, selectionActive }: CabinCalendarProps) {
+export function CabinCalendar({ cabinId, onRangeChange, selectionActive, onHide }: CabinCalendarProps) {
   const [reservations, setReservations] = useState<Reservation[]>([])
   const [cabins, setCabins] = useState<CabinMeta[]>([])
   const [loading, setLoading] = useState(true)
@@ -121,9 +125,28 @@ export function CabinCalendar({ cabinId, onRangeChange, selectionActive }: Cabin
 
   // ── Render ────────────────────────────────────────────────────────────
 
+  const header = (
+    <div className="flex items-center justify-between gap-2 mb-4">
+      <h3 className="text-base font-semibold text-foreground">Disponibilidad</h3>
+      {onHide && (
+        <Button
+          variant="ghost"
+          size="sm"
+          className="h-7 -mr-2 px-2 gap-1.5 text-xs text-muted-foreground hover:text-foreground"
+          onClick={onHide}
+          title="Ocultar el calendario para ver la tabla a todo el ancho"
+        >
+          <PanelLeftClose className="w-3.5 h-3.5" />
+          Ocultar calendario
+        </Button>
+      )}
+    </div>
+  )
+
   if (loading) {
     return (
       <Card className="p-5">
+        {header}
         <p className="text-sm text-muted-foreground">Cargando disponibilidad…</p>
       </Card>
     )
@@ -131,7 +154,7 @@ export function CabinCalendar({ cabinId, onRangeChange, selectionActive }: Cabin
 
   return (
     <Card className="p-5">
-      <h3 className="text-base font-semibold text-foreground mb-4">Disponibilidad</h3>
+      {header}
 
       <Calendar
         blockedDates={blockedDates}
