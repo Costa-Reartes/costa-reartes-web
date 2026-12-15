@@ -54,8 +54,8 @@ const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00 hs`;
 
 function daysLabel(days: number) {
   if (days === 0) return "Se envía el mismo día del check-in";
-  if (days === 1) return "Se envía 1 día antes del check-in";
-  return `Se envía ${days} días antes del check-in`;
+  if (days === 1) return "Se envía desde 1 día antes del check-in";
+  return `Se envía desde ${days} días antes del check-in`;
 }
 
 function shortDate(value: string) {
