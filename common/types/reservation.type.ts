@@ -17,6 +17,16 @@ export type Reservation = {
   paymentMethodId: string | null;
   paymentMethod: PaymentMethod | null;
   createdAt: string;
+  voucherToken: string;
+  emailSentAt: string | null;
+  emailDeliveredAt: string | null;
+  emailOpenedAt: string | null;
+  emailBouncedAt: string | null;
+  emailBounceReason: string | null;
+  emailDeliveryDelayedAt: string | null;
+  emailDeliveryDelayedReason: string | null;
+  voucherOpenedAt: string | null;
+  voucherOpenCount: number;
   guest: {
     id: string;
     email: string;

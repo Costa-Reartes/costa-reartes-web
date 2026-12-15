@@ -1,25 +1,31 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   BedDouble,
   CalendarDays,
   CircleCheck,
   CircleDollarSign,
+  Copy,
   CreditCard,
+  Loader2,
   Mail,
   Pencil,
   Phone,
+  Send,
   StickyNote,
   UserRound,
   Users,
   Wallet,
 } from "lucide-react";
+import { toast } from "sonner";
 import { cn } from "@/lib/utils";
+import { api } from "@/lib/api";
 import { formatARS, nightsBetween } from "@/common/helpers";
 import { ReservationStatus } from "@/common/enums";
 import type { Reservation } from "@/common/types";
 import { Button } from "@/components/ui/button";
+import { formatTrackingDate } from "@/components/admin/voucher-tracking";
 import {
   Dialog,
   DialogContent,
@@ -117,6 +123,7 @@ interface ReservationDetailDialogProps {
   onOpenChange: (open: boolean) => void;
   /** "Editar reserva": cierra la vista y abre el formulario de esa reserva. */
   onEdit: (reservation: Reservation) => void;
+  onVoucherSent: (reservation: Reservation) => void;
 }
 
 /** Vista de solo lectura de una reserva (se abre al hacer clic en una fila). */
@@ -124,11 +131,19 @@ export function ReservationDetailDialog({
   reservation: r,
   onOpenChange,
   onEdit,
+  onVoucherSent,
 }: ReservationDetailDialogProps) {
   return (
     <Dialog open={!!r} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-xl max-h-[90vh] overflow-y-auto p-0 gap-0">
-        {r && <DetailBody r={r} onClose={() => onOpenChange(false)} onEdit={onEdit} />}
+        {r && (
+          <DetailBody
+            r={r}
+            onClose={() => onOpenChange(false)}
+            onEdit={onEdit}
+            onVoucherSent={onVoucherSent}
+          />
+        )}
       </DialogContent>
     </Dialog>
   );
@@ -138,11 +153,15 @@ function DetailBody({
   r,
   onClose,
   onEdit,
+  onVoucherSent,
 }: {
   r: Reservation;
   onClose: () => void;
   onEdit: (reservation: Reservation) => void;
+  onVoucherSent: (reservation: Reservation) => void;
 }) {
+  const [copyingVoucherLink, setCopyingVoucherLink] = useState(false);
+  const [sendingVoucher, setSendingVoucher] = useState(false);
   const nights = nightsBetween(r.checkIn, r.checkOut);
   const total = r.totalAmount ?? 0;
   const deposit = r.deposit ?? 0;
@@ -151,6 +170,57 @@ function DetailBody({
   const guests = r.guestsCount ?? 1;
   const overCapacity = guests > r.cabin.capacity;
   const notes = r.notes?.trim();
+  const email = r.guest.email.trim().toLowerCase();
+  const voucherEmailError = !email
+    ? "El huésped no tiene un email cargado."
+    : email.endsWith("@sin-email.local")
+      ? "El email cargado es un dato de reemplazo, no una dirección real."
+      : !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)
+        ? "El email del huésped no es válido."
+        : null;
+  const sendVoucherDisabledReason = isCancelled
+    ? "No se puede enviar el voucher de una reserva cancelada."
+    : voucherEmailError;
+
+  async function copyVoucherLink() {
+    if (!r.voucherToken || isCancelled) return;
+    if (!navigator.clipboard?.writeText) {
+      toast.error("Este navegador no permite copiar el enlace.");
+      return;
+    }
+
+    setCopyingVoucherLink(true);
+    try {
+      const url = new URL(
+        `/voucher/${encodeURIComponent(r.voucherToken)}`,
+        window.location.origin,
+      );
+      await navigator.clipboard.writeText(url.toString());
+      toast.success("Enlace público del voucher copiado.");
+    } catch {
+      toast.error("No se pudo copiar el enlace del voucher.");
+    } finally {
+      setCopyingVoucherLink(false);
+    }
+  }
+
+  async function sendVoucher() {
+    if (sendVoucherDisabledReason || sendingVoucher) return;
+    setSendingVoucher(true);
+    try {
+      const updated = await api.post<Reservation>(
+        `/communications/reservations/${r.id}/send-voucher`,
+      );
+      onVoucherSent(updated);
+      toast.success(`Voucher enviado a ${updated.guest.email}.`);
+    } catch (error) {
+      toast.error(
+        error instanceof Error ? error.message : "No se pudo enviar el voucher.",
+      );
+    } finally {
+      setSendingVoucher(false);
+    }
+  }
 
   return (
     <>
@@ -216,6 +286,79 @@ function DetailBody({
             <Field icon={<Mail className="w-3.5 h-3.5" />} label="Email" value={r.guest.email} />
             <Field icon={<Phone className="w-3.5 h-3.5" />} label="Teléfono" value={r.guest.phone} />
             <Field icon={<CreditCard className="w-3.5 h-3.5" />} label="DNI" value={r.guest.dni} />
+          </div>
+        </Section>
+
+        <Section title="Seguimiento de voucher y email" icon={<Mail className="w-3.5 h-3.5" />}>
+          <div className="space-y-2 rounded-lg border border-border bg-muted/20 p-3 text-sm">
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+              <span className="text-muted-foreground">Envío</span>
+              <span>{r.emailSentAt ? formatTrackingDate(r.emailSentAt) : "Pendiente de envío"}</span>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+              <span className="text-muted-foreground">Entrega del email</span>
+              <span>{r.emailDeliveredAt ? formatTrackingDate(r.emailDeliveredAt) : "Sin confirmar"}</span>
+            </div>
+            {r.emailDeliveryDelayedAt && (
+              <p className="rounded-md bg-amber-50 px-2.5 py-2 text-xs text-amber-800">
+                Entrega demorada ({formatTrackingDate(r.emailDeliveryDelayedAt)})
+                {r.emailDeliveryDelayedReason && `: ${r.emailDeliveryDelayedReason}`}
+              </p>
+            )}
+            {r.emailBouncedAt && (
+              <p className="rounded-md bg-rose-50 px-2.5 py-2 text-xs text-rose-800">
+                Rebote ({formatTrackingDate(r.emailBouncedAt)})
+                {r.emailBounceReason && `: ${r.emailBounceReason}`}
+              </p>
+            )}
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+              <span className="text-muted-foreground">Email abierto</span>
+              <span>{formatTrackingDate(r.emailOpenedAt)}</span>
+            </div>
+            <div className="flex flex-wrap justify-between gap-x-4 gap-y-1">
+              <span className="text-muted-foreground">Voucher PDF visto</span>
+              <span className={cn(r.voucherOpenCount > 0 && "font-medium text-emerald-700")}>
+                {r.voucherOpenCount > 0
+                  ? `${r.voucherOpenCount} ${r.voucherOpenCount === 1 ? "apertura" : "aperturas"} · primera ${formatTrackingDate(r.voucherOpenedAt)}`
+                  : "Aún no visto"}
+              </span>
+            </div>
+            <div className="flex flex-wrap gap-2 pt-1">
+              <span
+                className="inline-flex"
+                title={sendVoucherDisabledReason ?? undefined}
+              >
+                <Button
+                  type="button"
+                  size="sm"
+                  className="gap-1.5"
+                  onClick={sendVoucher}
+                  disabled={Boolean(sendVoucherDisabledReason) || sendingVoucher}
+                >
+                  {sendingVoucher ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Send className="h-3.5 w-3.5" />
+                  )}
+                  {sendingVoucher
+                    ? "Enviando…"
+                    : r.emailSentAt
+                      ? "Reenviar voucher"
+                      : "Enviar voucher"}
+                </Button>
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="gap-1.5"
+                onClick={copyVoucherLink}
+                disabled={isCancelled || copyingVoucherLink}
+              >
+                <Copy className="h-3.5 w-3.5" />
+                {copyingVoucherLink ? "Copiando…" : "Copiar enlace público del voucher"}
+              </Button>
+            </div>
           </div>
         </Section>
 

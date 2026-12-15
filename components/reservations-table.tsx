@@ -46,6 +46,7 @@ import {
 } from "lucide-react";
 import { ReservationSheet } from "@/components/reservation-sheet";
 import { ReservationDetailDialog } from "@/components/reservation-detail-dialog";
+import { VoucherTrackingBadge } from "@/components/admin/voucher-tracking";
 import type { CabinOption } from "@/components/cabin-select";
 import { exportReservationsPdf } from "@/lib/export-reservations-pdf";
 import { ReservationDateFilterBar } from "@/components/admin/reservation-date-filter-bar";
@@ -302,8 +303,8 @@ function isRowActivation(e: MouseEvent<HTMLElement> | KeyboardEvent<HTMLElement>
   return true;
 }
 
-// hasCabinCol=true → 11 cols; false → 10 cols
-const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 11 : 10);
+// hasCabinCol=true → 12 cols; false → 11 cols
+const COLS = (hasCabinCol: boolean) => (hasCabinCol ? 12 : 11);
 
 export function ReservationsTable({
   cabinId,
@@ -417,6 +418,13 @@ export function ReservationsTable({
     setReservations((prev) =>
       prev.map((r) => (r.id === id ? { ...r, notes: newNotes } : r)),
     );
+  }
+
+  function handleVoucherSent(updated: Reservation) {
+    setReservations((prev) =>
+      prev.map((r) => (r.id === updated.id ? updated : r)),
+    );
+    setViewing((current) => (current?.id === updated.id ? updated : current));
   }
 
   async function handleDelete() {
@@ -535,6 +543,7 @@ export function ReservationsTable({
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Seña</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap min-w-28 text-center">Medio de pago</TableHead>
                 <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Saldo</TableHead>
+                <TableHead className="text-[11px] font-semibold whitespace-nowrap w-28 text-center">Voucher</TableHead>
                 <TableHead className="w-28" />
               </TableRow>
             </TableHeader>
@@ -646,6 +655,9 @@ export function ReservationsTable({
                     )}>
                       {formatARS(remaining)}
                     </TableCell>
+                    <TableCell className="text-center">
+                      <VoucherTrackingBadge reservation={r} />
+                    </TableCell>
 
                     <TableCell>
                       <div className="flex items-center justify-center gap-0.5">
@@ -709,6 +721,7 @@ export function ReservationsTable({
         reservation={viewing}
         onOpenChange={(v) => { if (!v) setViewing(null); }}
         onEdit={editFromDetail}
+        onVoucherSent={handleVoucherSent}
       />
 
       <ReservationSheet
