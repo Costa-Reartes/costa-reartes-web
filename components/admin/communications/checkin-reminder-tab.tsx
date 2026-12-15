@@ -54,8 +54,8 @@ const hourLabel = (h: number) => `${String(h).padStart(2, "0")}:00 hs`;
 
 function daysLabel(days: number) {
   if (days === 0) return "Se envía el mismo día del check-in";
-  if (days === 1) return "Se envía desde 1 día antes del check-in";
-  return `Se envía desde ${days} días antes del check-in`;
+  if (days === 1) return "Se envía 1 día antes del check-in";
+  return `Se envía ${days} días antes del check-in`;
 }
 
 function shortDate(value: string) {
@@ -276,7 +276,7 @@ export function CheckinReminderTab() {
               </Label>
               <p className="text-xs text-muted-foreground">
                 {form.enabled
-                  ? "Incluye reservas confirmadas cargadas con menos anticipación."
+                  ? "Se envía a cada reserva confirmada."
                   : "No se enviará ningún voucher."}
               </p>
             </div>
@@ -284,7 +284,7 @@ export function CheckinReminderTab() {
 
           <div className="flex flex-col sm:flex-row gap-5 sm:gap-8 flex-1">
             <div className="space-y-1.5">
-              <Label className="text-xs text-muted-foreground">Anticipación máxima</Label>
+              <Label className="text-xs text-muted-foreground">Días de anticipación</Label>
               <div className="flex items-center gap-2">
                 <div className="flex items-center rounded-md border border-input">
                   <Button
