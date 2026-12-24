@@ -454,6 +454,7 @@ export function ReservationsTable({
       await exportReservationsPdf(data ?? [], {
         status: statusFilter,
         cabinId,
+        cabins: cabins.map(({ id, name }) => ({ id, name })),
         dateLabel: [guestName && `Huésped: ${guestName}`, describeDateFilter(dateFilter, !!guestId)]
           .filter(Boolean)
           .join("  ·  "),
