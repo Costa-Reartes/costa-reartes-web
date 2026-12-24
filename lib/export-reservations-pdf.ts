@@ -110,9 +110,9 @@ export async function exportReservationsPdf(
             day < dateKey(reservation.checkOut),
         )
         .map((reservation) =>
-          `${reservation.guest.firstName} ${reservation.guest.lastName}`.trim(),
+          reservation.guest.lastName.trim() || reservation.guest.firstName.trim(),
         )
-        .join("\n"),
+        .join(", "),
     ),
   ]);
 
@@ -151,9 +151,9 @@ export async function exportReservationsPdf(
     body: rows,
     theme: "grid",
     styles: {
-      fontSize: 7.5,
-      cellPadding: { top: 2.5, bottom: 2.5, left: 1.5, right: 1.5 },
-      overflow: "linebreak",
+      fontSize: 6.5,
+      cellPadding: { top: 0.6, bottom: 0.6, left: 1, right: 1 },
+      overflow: "ellipsize",
       valign: "middle",
       textColor: [30, 41, 59],
       lineColor: [226, 232, 240],
@@ -163,9 +163,9 @@ export async function exportReservationsPdf(
       fillColor: HEADER_BG,
       textColor: [255, 255, 255],
       fontStyle: "bold",
-      fontSize: 7.5,
+      fontSize: 6.5,
       halign: "center",
-      cellPadding: { top: 3.5, bottom: 3.5, left: 1.5, right: 1.5 },
+      cellPadding: { top: 1.5, bottom: 1.5, left: 1, right: 1 },
     },
     alternateRowStyles: {
       fillColor: ALT_ROW,
@@ -179,7 +179,7 @@ export async function exportReservationsPdf(
         ]),
       ),
     },
-    margin: { top: 27, left: 14, right: 14 },
+    margin: { top: 27, right: 14, bottom: 14, left: 14 },
   });
 
   const pageCount = (doc as jsPDF & { internal: { getNumberOfPages(): number } })
